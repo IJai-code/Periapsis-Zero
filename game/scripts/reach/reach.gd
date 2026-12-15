@@ -646,6 +646,17 @@ func _environment() -> void:
 	env.adjustment_brightness = 1.02
 	env.adjustment_contrast = 1.06
 	env.adjustment_saturation = 1.06
+	# A film's grade: shadows cooled toward teal, highlights warmed, a soft
+	# S in between (each channel looked up through the curve). What makes
+	# a frame read as photographed rather than rendered.
+	if not "--nograde" in OS.get_cmdline_user_args():
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.22, 0.5, 0.78, 1.0])
+		g.colors = PackedColorArray([Color(0.0, 0.018, 0.035), Color(0.175, 0.212, 0.235), Color(0.5, 0.5, 0.49), Color(0.815, 0.79, 0.74), Color(1.0, 0.975, 0.91)])
+		var gt := GradientTexture1D.new()
+		gt.gradient = g
+		gt.width = 256
+		env.adjustment_color_correction = gt
 	env.fog_enabled = false
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
@@ -1340,6 +1351,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		KEY_P:
 			_photo()
 		KEY_H:
+			# The next step on the visor again, and the help page.
+			if hud:
+				hud.show_goal(20.0)
 			Hud.pause(true)
 		KEY_K:
 			if echoes:

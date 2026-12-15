@@ -348,6 +348,13 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 ## What to do next ("" for nothing).
+## Seconds the next step still shows for.
+var _goal_show_t := 0.0
+
+## Show the next step again (help, H).
+func show_goal(seconds := 12.0) -> void:
+	_goal_show_t = seconds
+
 func goal(text: String) -> void:
 	# "Lead: ..." is the log's; anything else is the next thing to do.
 	var kind := "NEXT"
@@ -379,6 +386,7 @@ func goal(text: String) -> void:
 	_goal.reset_size()
 	if text != "":
 		_goal.modulate.a = 0.0
+		_goal_show_t = 12.0
 
 ## Arriving somewhere: its name, large, and what it is above it.
 func place(title: String, what := "") -> void:
@@ -477,7 +485,10 @@ func _process(dt: float) -> void:
 		var walked := _plaque_at != Vector3.INF and (not pl or pl.global_position.distance_to(_plaque_at) > 4.5)
 		if _plaque_t <= 0.0 or walked:
 			_plaque.visible = false
-	var want_goal: bool = _goal_text.text != "" and pl != null and (pl.enabled or (reach.ship != null and reach.ship.piloted))
+	# The next step shows for a while when it changes (or H asks), then
+	# leaves the screen to the world; the marker still shows the way.
+	_goal_show_t -= dt
+	var want_goal: bool = _goal_text.text != "" and _goal_show_t > 0.0 and pl != null and (pl.enabled or (reach.ship != null and reach.ship.piloted))
 	_goal.modulate.a = move_toward(_goal.modulate.a, 0.9 if want_goal else 0.0, dt * 1.5)
 	_caption_t -= dt
 	_caption.modulate.a = clampf(_caption_t, 0.0, 1.0)
@@ -626,7 +637,11 @@ func _suit(vp: Vector2, p: Explorer) -> void:
 			busy = true
 	_last_fuel = p.fuel
 	_gauge_t = clampf(_gauge_t + (dt * 3.0 if busy else -dt * 0.8), 0.0, 1.0)
-	var alpha := 0.32 + 0.68 * _gauge_t
+	# Gone when all is well: a clean screen is most of what reads as a
+	# finished game. Back the moment air, fuel or the suit is short.
+	var alpha := _gauge_t
+	if alpha <= 0.01:
+		return
 	var h := 92.0
 	var w := 12.0
 	var base := Vector2(52, vp.y - 58)
