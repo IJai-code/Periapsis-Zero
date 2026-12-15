@@ -332,6 +332,31 @@ const FILM_SLOW_MS := 90000
 ## draws it, and the first time should not be the moment a world comes into
 ## view at two hundred metres a second. Plain meshes and multimeshes draw
 ## through different shaders, so each is drawn the way it is used.
+## What decides a material's shader, as a key: two materials with the same
+## key compile the same program and differ only in their textures and
+## numbers, so warming one warms both. (731 materials were warmed one by
+## one, a frame for every few; they come to far fewer shaders.)
+static var _key_props := {}
+static func _shader_key(m: Material) -> String:
+	if m is ShaderMaterial:
+		var sh := (m as ShaderMaterial).shader
+		return "S%d" % (sh.get_instance_id() if sh else 0)
+	if not (m is BaseMaterial3D):
+		return "M%d" % m.get_instance_id()
+	var cls := m.get_class()
+	if not _key_props.has(cls):
+		var names := []
+		for p: Dictionary in m.get_property_list():
+			var t: int = p.type
+			if p.usage & PROPERTY_USAGE_STORAGE and (t == TYPE_BOOL or t == TYPE_INT or (t == TYPE_OBJECT and String(p.hint_string).contains("Texture"))):
+				names.append(p.name)
+		_key_props[cls] = names
+	var parts := PackedStringArray([cls])
+	for n: String in _key_props[cls]:
+		var v = m.get(n)
+		parts.append(str(v != null) if v is Object or v == null else str(v))
+	return ",".join(parts)
+
 func _material_zoo(cam: Camera3D) -> void:
 	var seen := {}
 	var plain: Array[Material] = []
@@ -339,7 +364,7 @@ func _material_zoo(cam: Camera3D) -> void:
 	var add := func(m: Material, many: bool) -> void:
 		if m == null:
 			return
-		var k := "%d/%s" % [m.get_instance_id(), many]
+		var k := "%s/%s" % [Reach._shader_key(m), many]
 		if seen.has(k):
 			return
 		seen[k] = true
@@ -885,11 +910,12 @@ func _start_player() -> void:
 	# The morning plays for a player. A check places the camera itself and
 	# needs the world answering at once, so it starts already awake.
 	if not _testing(args) or "--intro" in args:
-		# The first time ever (or asked for): the film of the Reach first.
-		# `#reach/open` is the first morning without it, for looking at it.
-		# The film is new (2026-11-09): everyone who has not seen this one
-		# sees it once, returning pilots too.
-		if (not bool(Flow.progress(ReachIntro.SEEN, false)) and Flow.beat == "" and Time.get_ticks_msec() < FILM_SLOW_MS) or "--intro" in args or Flow.beat == "intro":
+		# The film of the Reach, only when asked for (the pause menu's
+		# "Opening film", `#reach/intro`). It used to play on the first
+		# visit: seventy seconds, opening on near-black, before a new
+		# player had touched anything, after half a minute of loading.
+		# People left. Now the first thing is the morning, in your hands.
+		if "--intro" in args or Flow.beat == "intro":
 			if Flow.beat == "intro":
 				Flow.beat = ""
 			var film := ReachIntro.new()
@@ -1153,7 +1179,8 @@ func _on_woke(n: int, _first: bool) -> void:
 			hud.plaque("The same morning", "The star (the Lantern) went out, and you woke here again, at the start of the same day. Nobody else remembers it, and everyone is back where they were. Only what you learned carries over: your ship's log (L) keeps it, and its leads point where to go next. From now on you wake in your ship. Twenty-two minutes each time: find out why it happens, and end it.", player.global_position)
 	_guided.clear()
 	if n == 1 and not Lore.known("hearth_codes"):
-		hud.guide("Your goal", "You are a pilot. Three days ago your ship crashed here, on a little world called Hearthstone, while you were escorting a freighter called the Aster. The villagers pulled you out and fixed your ship.\n\nGet your ship flying, then find out what happened to the Aster and her crew. Start with Mara, by the fire: look at her and press E.", 24.0)
+		# Two lines, not a page: the marker and the box top left say the rest.
+		hud.guide("Your goal", "Your ship crashed here three days ago. Find out what happened to the freighter you were guarding. Start with Mara by the fire: look at her and press E.", 9.0)
 	if n <= 2:
 		hud.hint("E  talk, use, read    X  signalscope    M  map\nL  ship log    H  help    Esc  every key", 20.0)
 

@@ -3,7 +3,6 @@ import { AccountButton } from './Account.jsx'
 import { Mark } from './Mark.jsx'
 import { logbookLine } from '../sim/logbook.js'
 import { LICENCES, earnedLicences } from '../game/core/pilot.js'
-import { SeasonBadge } from './Season.jsx'
 import './title.css'
 
 export const FEEDBACK_URL = 'https://github.com/IJai-code/Periapsis-Zero/issues/new?template=feedback.md'
@@ -188,7 +187,7 @@ function HowToPlay({ onClose }) {
       <h3>Keys</h3>
       <div className="lp-help-keys">
         <p><kbd>W A S D</kbd> walk or fly · <kbd>Mouse</kbd> look and steer · <kbd>Space</kbd> jump (hold for higher) / lift off · <kbd>Shift</kbd> run / sink and land</p>
-        <p><kbd>E</kbd> talk, use, read · <kbd>X</kbd> signalscope · <kbd>L</kbd> ship log · <kbd>M</kbd> map · <kbd>T</kbd> lock a world · <kbd>G</kbd> autopilot · <kbd>P</kbd> photograph · <kbd>F</kbd> torch · <kbd>V</kbd> first or third person · <kbd>H</kbd> help in the game · <kbd>Esc</kbd> pause and every key</p>
+        <p><kbd>E</kbd> talk, use, read · <kbd>X</kbd> signalscope · <kbd>L</kbd> ship log · <kbd>M</kbd> map · <kbd>T</kbd> lock a world · <kbd>G</kbd> autopilot · <kbd>P</kbd> photograph · <kbd>F</kbd> torch · <kbd>H</kbd> help in the game · <kbd>Esc</kbd> pause and every key</p>
       </div>
       <h3>Words you will meet</h3>
       <dl>
@@ -211,58 +210,42 @@ function HowToPlay({ onClose }) {
 function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame, onPlay, onNew, onSimulator, onSquadron, onTerminal, setTab }) {
   const toInstall = (e) => { e.preventDefault(); document.getElementById('install')?.scrollIntoView({ behavior: 'smooth' }) }
   const [help, setHelp] = useState(false)
+  // Footage of the game itself (its opening film, recorded in a browser):
+  // not for people who asked for less motion, and not on a slow link.
+  const still = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData, [])
   return <main className="tt-root lp-root">
     {help && <HowToPlay onClose={() => setHelp(false)} />}
-    <section className="lp-hero" style={{ backgroundImage: `url(${BASE}game/landing-lake.jpg)` }}>
+    <section className="lp-hero lp-cine">
+      {still
+        ? <img className="lp-reel" src={`${BASE}game/hero-poster.jpg`} alt="" />
+        : <video className="lp-reel" autoPlay muted loop playsInline preload="auto" poster={`${BASE}game/hero-poster.jpg`} aria-hidden>
+          <source src={`${BASE}game/hero-loop.webm`} type="video/webm" />
+          <source src={`${BASE}game/hero-loop.mp4`} type="video/mp4" />
+        </video>}
       <nav className="lp-top" aria-label="More">
         <button className="lp-top-help" onClick={() => setHelp(true)}>How to play</button>
         <AccountButton />
       </nav>
       <div className="lp-left">
         <Logo />
-        <p className="lp-tag">Every twenty-two minutes the star dies and the same morning comes back. Only you remember. And Rook.</p>
-        <p className="lp-goal">Fly a little ship between five tiny worlds on real orbits, and reach the Engine before Rook does.</p>
-        <ul className="lp-menu">
-          {/* One game on the front page: the Reach. The older projects are a
-              line at the bottom ("More from this project"). */}
-          {isPhone
-            ? <li className="lp-note">The game needs a keyboard and mouse. Come back on a computer, or try the orbital simulator below.</li>
-            : <>
-              {/* The game is the Godot build (game/, published to /play/); #reach goes straight in. */}
-              <li><a href={`${BASE}play/index.html#reach`}>Play in your browser</a></li>
-              <li><a href={`${DESKTOP}${download.file}`}>Download for {download.name}</a></li>
-              <li><a href={`${BASE}play/index.html#reach/intro`}>Watch the opening film</a></li>
-            </>}
-        </ul>
+        <p className="lp-tag">Every twenty-two minutes the star dies and the same morning comes back. Only you remember.</p>
+        {isPhone
+          ? <p className="lp-note">The game needs a keyboard and mouse. Come back on a computer.</p>
+          : <div className="lp-cta">
+            {/* The game is the Godot build (game/, published to /play/); #reach goes straight in. */}
+            <a className="lp-play" href={`${BASE}play/index.html#reach`}>Play free in your browser</a>
+            <span className="lp-cta-sub">No account, no install · <a href={`${DESKTOP}${download.file}`}>or download for {download.name}</a> (<a href="#install" onClick={toInstall}>how to open it</a>)</span>
+          </div>}
       </div>
-      <div className="lp-links">
-        {!isPhone && <p>Free in your browser, about 105 MB the first time · also for <a href={`${DESKTOP}PeriapsisZero-mac.zip`}>Mac</a>, <a href={`${DESKTOP}PeriapsisZero-windows.zip`}>Windows</a> and <a href={`${DESKTOP}PeriapsisZero-linux.tar.gz`}>Linux</a> · <a href="#install" onClick={toInstall}>how to open the download</a></p>}
-        <p className="lp-more">More from this project: <button onClick={() => onTerminal ? onTerminal() : (window.location.hash = '#terminal')}>the observatory terminal</button> · <button onClick={onSimulator}>the orbital simulator</button> · <button onClick={() => setTab('training')}>Apollo flight school</button> · <button onClick={onSquadron}>Squadron</button> · {save ? <>your career in the original flight game (<button onClick={onPlay}>continue</button>)</> : <button onClick={newGame}>the original flight game</button>}{flown ? ` · Flight log: ${flown}` : ''}</p>
-        {confirm && <p className="lp-confirm" role="alert">Replace your saved career with a new pilot? <button onClick={onNew}>Replace it</button> <button onClick={() => setConfirm(false)}>Keep my pilot</button></p>}
+      <p className="lp-scroll" aria-hidden>Real gameplay footage, recorded in a browser</p>
+    </section>
+    <section className="lp-pitch" aria-labelledby="lp-pitch-title">
+      <h2 id="lp-pitch-title">A whole solar system, small enough to learn by heart</h2>
+      <div className="lp-cards">
+        <article><img src={`${BASE}game/still-village.jpg`} alt="The village of Hearth by its campfire, a banded giant world in the sky" loading="lazy" /><h3>Wake by the fire</h3><p>A village in a crater, your ship on the launch tower. Every morning is the same morning. You are the only one who knows.</p></article>
+        <article><img src={`${BASE}game/still-star.jpg`} alt="A comet's two tails passing the dying star" loading="lazy" /><h3>Fly anywhere</h3><p>Five little worlds on real orbits round a dying star. No loading screens between them: lift off, point, go.</p></article>
+        <article><img src={`${BASE}game/still-nadir.jpg`} alt="A black hole bending the star's light into a ring" loading="lazy" /><h3>Find out why</h3><p>A wrecked freighter, a black hole that bends time, a machine that remembers. What you learn is the only thing you keep.</p></article>
       </div>
-      {!isPhone && <SeasonBadge href={`${BASE}play/index.html#reach`} />}
-      <div className="lp-version">Periapsis Zero · The Reach · early build</div>
-    </section>
-    <section className="lp-worlds lp-seasons" aria-labelledby="lp-seasons-title">
-      <h2 id="lp-seasons-title">The Reach has seasons</h2>
-      <p className="lp-lede">The game changes on the real calendar, the same for everyone. Everything you do earns starlight, and starlight climbs the season&rsquo;s thirty tiers: paints for the Kestrel, colours for the campfire, a title for your echo.</p>
-      <ol>
-        <li><strong>Weekly challenges</strong>Three new ones every Monday, the same three for every traveller: starstones, ring runs, far worlds.</li>
-        <li><strong>Transmissions</strong>Each week a new message comes through the Fold, and the season&rsquo;s story arrives a piece at a time.</li>
-        <li><strong>Echoes</strong>The faint lights you see on the worlds are other people, playing right now in their own mornings. Press <kbd>K</kbd> to wave.</li>
-        <li><strong>The live event</strong>Season 1 will end with the Homecoming, on a day announced well ahead. It happens once, for everyone at the same moment, and the Reach is different afterwards.</li>
-      </ol>
-    </section>
-    <section className="lp-worlds" aria-labelledby="lp-worlds-title">
-      <h2 id="lp-worlds-title">Five small worlds, one loop</h2>
-      <p className="lp-lede">You wake by Hearth&rsquo;s campfire. After that there are no waypoints: only rumours in your ship&rsquo;s log, signals on your scope, and twenty-two minutes before the star (the Lantern) goes out.</p>
-      <ol>
-        <li><strong>Hearthstone</strong>A village in a crater: houses on stilts, a lake and a pier, a waterfall, an observatory, and your ship on top of the launch tower. Isa&rsquo;s ring course for the Kestrel runs round its walls, and every morning stones fall from the dying star.</li>
-        <li><strong>Verdance</strong>Sandstone pillars and waterfalls, and a harmonica on the Travellers frequency that nobody in Hearth plays.</li>
-        <li><strong>Ashfall</strong>The Aster&rsquo;s wreck in a grey crater, drones sweeping it with searchlights, her captain&rsquo;s recorder still talking.</li>
-        <li><strong>The Phantom</strong>A little moon that is never where you left it, unless you keep its picture.</li>
-        <li><strong>The Wanderer</strong>A comet that dives past the Lantern at twenty and a half minutes. Something on it has been waiting a long time.</li>
-      </ol>
     </section>
     {!isPhone && <section className="lp-install" id="install" aria-labelledby="install-title">
       <h2 id="install-title">Opening the download</h2>
@@ -285,6 +268,11 @@ function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame,
         </ol></article>
       </div>
     </section>}
-    <footer className="lp-foot"><span>Made by Ishaan Jha · models built in Blender, game in Godot · NASA imagery for the simulator</span><a href={FEEDBACK_URL} target="_blank" rel="noreferrer">Report a problem ↗</a></footer>
+    <footer className="lp-foot">
+      <span>Made by Ishaan Jha · models built in Blender, game in Godot</span>
+      <span className="lp-more">Also here: <button onClick={() => onTerminal ? onTerminal() : (window.location.hash = '#terminal')}>observatory terminal</button> · <button onClick={onSimulator}>orbital simulator</button> · <button onClick={() => setTab('training')}>Apollo flight school</button> · <button onClick={onSquadron}>Squadron</button> · {save ? <button onClick={onPlay}>continue your flight career</button> : <button onClick={newGame}>the original flight game</button>}{flown ? ` · Flight log: ${flown}` : ''}</span>
+      {confirm && <span className="lp-confirm" role="alert">Replace your saved career with a new pilot? <button onClick={onNew}>Replace it</button> <button onClick={() => setConfirm(false)}>Keep my pilot</button></span>}
+      <a href={FEEDBACK_URL} target="_blank" rel="noreferrer">Report a problem ↗</a>
+    </footer>
   </main>
 }

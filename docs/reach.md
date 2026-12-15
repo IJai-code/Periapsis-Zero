@@ -493,6 +493,16 @@ first while you are there.
 
 ## The first-run film
 
+**Since 2026-12-14 it no longer plays by itself.** A first-time player
+waited half a minute for the load and then seventy seconds of film that
+opened on near-black, before touching anything; most left. Now the first
+morning starts at once (in control about 20 s after the page opens on a
+fast machine) and the film plays only when asked for: the pause menu's
+"Opening film", or `#reach/intro`. Its best seconds are the front page's
+background instead (`public/game/hero-loop.*`, cut from a recording made
+with `scripts/scratch/record.mjs`). The shader warm-up warms one material
+per shader (`Reach._shader_key`): 731 materials, 80 shaders.
+
 `ReachIntro` (game/scripts/reach/reach_intro.gd), 70 s, live in the engine,
 one unbroken camera: the Nadir and its disk, down the gleam toward the
 Lantern, round Hearthstone's night side as the star rises over the limb and

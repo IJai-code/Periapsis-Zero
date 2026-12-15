@@ -121,7 +121,7 @@ export async function launch({ width = 1280, height = 800 } = {}) {
     child.kill()
     try { rmSync(profile, { recursive: true, force: true }) } catch { /* Chrome may still hold it */ }
   }
-  return { send, evaluate, goto, key, mouse, shot, logs, close }
+  return { send, evaluate, goto, key, mouse, shot, logs, close, events }
 }
 
 /** Serve `dist` with Vite's preview server on a port; returns a stop function. */
