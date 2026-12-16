@@ -372,10 +372,12 @@ def cliff(name, seed, groove=False):
 # --- Buildings -----------------------------------------------------------------
 
 class Mats:
-    def __init__(self):
+    def __init__(self, remap=None):
         self.b = {}
+        self.remap = remap or {}
 
     def __call__(self, name):
+        name = self.remap.get(name, name)
         if name not in self.b:
             self.b[name] = bmesh.new()
         return self.b[name]
@@ -597,13 +599,221 @@ def stilt_house(name, two_floors, seed):
     m.done(name)
 
 
+# --- Hearth camp: the modules people live in ----------------------------------
+# Hearthstone is a cold moon with thin air: its people live in insulated
+# steel modules raised on screw piles over the frozen ground (heat kept out
+# of the permafrost), the way polar stations are built. Ribbed cladding,
+# rounded long edges, small lit windows, a steel door under a hood, a
+# porch of grating, steel stairs, pipe railings, a heater's flue, a dish.
+
+def rounded_box(bm, x0, x1, y0, y1, z0, z1, r, segments=3):
+    """A box whose four long edges (along X) are rounded with radius r."""
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    vs = res['verts']
+    m = Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1.0))
+    bmesh.ops.transform(bm, matrix=m, verts=vs)
+    vset = set(vs)
+    long_edges = [e for e in bm.edges if e.verts[0] in vset and e.verts[1] in vset
+                  and abs(e.verts[0].co.x - e.verts[1].co.x) > (x1 - x0) * 0.9]
+    bmesh.ops.bevel(bm, geom=long_edges, offset=r, segments=segments, affect='EDGES', profile=0.5)
+
+
+def hab_window(m, x, y, z, w, h, normal):
+    """A small triple-glazed window: a deep black frame, the room's warm
+    light behind, one mullion."""
+    n = V(normal)
+    rot = Matrix.Rotation(0.0 if abs(n.y) > 0.5 else math.pi / 2, 3, 'Z')
+    p = V((x, y, z))
+    kit.box(m('metal_dark'), p + n * 0.05, (w + 0.16, 0.1, h + 0.16), rot)
+    kit.box(m('window_glow'), p + n * 0.075, (w, 0.06, h), rot)
+    kit.box(m('metal_dark'), p + n * 0.115, (0.04, 0.03, h), rot)
+    kit.box(m('metal'), p + n * 0.13 - V((0, 0, h / 2 + 0.09)), (w + 0.26, 0.1, 0.03), rot)
+
+
+def hab_door(m, x, y, z, normal):
+    """A steel door with a porthole, a hood over it, a lamp."""
+    n = V(normal)
+    rot = Matrix.Rotation(0.0 if abs(n.y) > 0.5 else math.pi / 2, 3, 'Z')
+    p = V((x, y, z))
+    kit.box(m('metal_dark'), p + n * 0.04 + V((0, 0, 1.05)), (1.12, 0.08, 2.2), rot)
+    kit.box(m('paint_grey'), p + n * 0.08 + V((0, 0, 1.02)), (0.94, 0.05, 2.02), rot)
+    kit.cylinder(m('metal_dark'), p + n * 0.1 + V((0, 0, 1.55)), p + n * 0.12 + V((0, 0, 1.55)), 0.15, 16)
+    kit.cylinder(m('window_glow'), p + n * 0.12 + V((0, 0, 1.55)), p + n * 0.125 + V((0, 0, 1.55)), 0.11, 16)
+    side = rot @ V((1, 0, 0))
+    kit.box(m('metal'), p + n * 0.13 + side * 0.34 + V((0, 0, 1.0)), (0.04, 0.06, 0.3), rot)
+    kit.box(m('metal'), p + n * 0.11 + V((0, 0, 0.12)), (0.9, 0.02, 0.2), rot)
+    hood = p + n * 0.45 + V((0, 0, 2.38))
+    kit.box(m('metal_dark'), hood, (1.6, 0.85, 0.06), rot @ Matrix.Rotation(-0.12, 3, 'X') if abs(n.y) > 0.5 else rot)
+    kit.box(m('light'), p + n * 0.25 + V((0, 0, 2.3)), (0.22, 0.08, 0.04), rot)
+
+
+def steel_stairs(m, x, y, z_top, direction, width=1.0):
+    """Grating treads on two steel stringers, pipe handrails, and the
+    unseen ramp walked on ('collide_only')."""
+    d = V((direction[0], direction[1], 0)).normalized()
+    side = V((-d.y, d.x, 0))
+    steps = max(2, int(round(z_top / 0.19)))
+    rise = z_top / steps
+    run = 0.27
+    top = V((x, y, z_top))
+    rot = Matrix.Rotation(math.atan2(d.y, d.x), 3, 'Z')
+    for i in range(steps):
+        c = top + d * (run * (i + 0.5)) - V((0, 0, rise * (i + 1) - 0.03))
+        kit.box(m('grate'), c, (run + 0.02, width, 0.04), rot)
+        kit.box(m('hazard'), c - d * (run * 0.5 - 0.02) + V((0, 0, 0.022)), (0.04, width, 0.005), rot)
+    bottom = top + d * (run * steps) - V((0, 0, z_top))
+    for sgn in (-1, 1):
+        o = side * (sgn * (width / 2 + 0.03))
+        beam(m('metal_dark'), top + o - V((0, 0, 0.12)), bottom + o + V((0, 0, 0.06)), 0.05, 0.22)
+        kit.cylinder(m('pipe_steel'), top + o + V((0, 0, 0.95)), bottom + o + V((0, 0, 0.95)), 0.022, 8)
+        for k in range(0, steps + 1, 4):
+            q = top.lerp(bottom, k / steps) + o
+            kit.cylinder(m('pipe_steel'), q, q + V((0, 0, 0.95)), 0.02, 8)
+        q = bottom + o
+        kit.cylinder(m('pipe_steel'), q, q + V((0, 0, 0.95)), 0.02, 8)
+    a = top + d * 0.02
+    b = bottom + d * 0.3
+    mid = (a + b) / 2
+    ln = (b - a).length
+    rr = (b - a).normalized().to_track_quat('Y', 'Z').to_matrix()
+    kit.box(m('collide_only'), mid, (width, ln, 0.06), rr)
+
+
+def pipe_rail(m, pts, z, h=1.05, gap=None):
+    """Steel pipe railing: posts, a top rail, a knee rail, a toe plate."""
+    for i in range(len(pts) - 1):
+        if gap is not None and i == gap:
+            continue
+        a, b = V(pts[i]), V(pts[i + 1])
+        n = max(1, int((b - a).length / 1.6))
+        for k in range(n + 1):
+            q = a.lerp(b, k / n)
+            kit.cylinder(m('pipe_steel'), (q.x, q.y, z), (q.x, q.y, z + h), 0.024, 8)
+        for hh, r in ((h, 0.026), (h * 0.5, 0.018)):
+            kit.cylinder(m('pipe_steel'), (a.x, a.y, z + hh), (b.x, b.y, z + hh), r, 8)
+        mid = (a + b) / 2
+        ln = (b - a).length
+        rot = Matrix.Rotation(math.atan2(b.y - a.y, b.x - a.x), 3, 'Z')
+        kit.box(m('metal_dark'), (mid.x, mid.y, z + 0.06), (ln, 0.012, 0.12), rot)
+
+
+def pile_frame(m, x0, x1, y0, y1, z_top, xs, ys):
+    """Screw piles under a steel frame, braced: the module stands on it."""
+    for x in xs:
+        for y in ys:
+            kit.box(m('metal_dark'), (x, y, (z_top - 0.25 - 0.6) / 2), (0.2, 0.2, z_top - 0.25 + 0.6))
+            kit.cylinder(m('metal_dark'), (x, y, 0.05), (x, y, -0.05), 0.24, 10)
+    for y in ys:
+        kit.box(m('metal_dark'), ((x0 + x1) / 2, y, z_top - 0.16), (x1 - x0, 0.18, 0.3))
+    for x in xs:
+        kit.box(m('metal_dark'), (x, (y0 + y1) / 2, z_top - 0.16), (0.14, y1 - y0, 0.26))
+    for y in ys:
+        for i in range(len(xs) - 1):
+            a, b = xs[i], xs[i + 1]
+            kit.cylinder(m('metal'), (a, y, 0.25), (b, y, z_top - 0.5), 0.018, 6)
+            kit.cylinder(m('metal'), (b, y, 0.25), (a, y, z_top - 0.5), 0.018, 6)
+
+
+def module(m, paint, x0, x1, y0, y1, z0, h, seed):
+    """One insulated module: the rounded shell, a plinth band, panel seams
+    on the long walls, a roof walkway and a vent."""
+    rng = random.Random(seed)
+    rounded_box(m(paint), x0, x1, y0, y1, z0, z0 + h, 0.42)
+    kit.box(m('metal_dark'), ((x0 + x1) / 2, (y0 + y1) / 2, z0 + 0.08), (x1 - x0 + 0.04, y1 - y0 - 0.3, 0.16))
+    k = x0 + 1.2
+    while k < x1 - 0.6:
+        for y, sgn in ((y0, -1), (y1, 1)):
+            kit.box(m('seam'), (k, y + sgn * 0.005, z0 + h / 2), (0.05, 0.03, h - 0.95))
+        k += 1.2
+    kit.box(m('grate'), ((x0 + x1) / 2, (y0 + y1) / 2, z0 + h + 0.04), (x1 - x0 - 1.4, 0.7, 0.04))
+    vx = rng.uniform(x0 + 1.0, x1 - 1.0)
+    kit.box(m('metal'), (vx, y1 - 1.0, z0 + h + 0.25), (0.7, 0.6, 0.5))
+    kit.box(m('vent'), (vx, y1 - 1.0 - 0.31, z0 + h + 0.25), (0.6, 0.02, 0.38))
+
+
+def hab_house(name, two, seed):
+    kit.reset()
+    m = Mats()
+    H0 = 2.6
+    X0, X1, Y0, Y1 = -5.0, 5.0, -4.0, 4.2
+    hx0, hx1, hy0, hy1 = -4.4, 4.4, -1.0, 3.6
+    wall_h = 3.1
+    lower = 'hab_teal' if two else 'hab_red'
+    pile_frame(m, hx0, hx1, hy0, hy1, H0, (hx0 + 0.4, -1.4, 1.4, hx1 - 0.4), (hy0 + 0.35, hy1 - 0.35))
+    module(m, lower, hx0, hx1, hy0, hy1, H0, wall_h, seed)
+    hab_door(m, -1.0, hy0, H0, (0, -1, 0))
+    hab_window(m, 1.6, hy0, H0 + 1.65, 1.0, 0.8, (0, -1, 0))
+    hab_window(m, 3.2, hy0, H0 + 1.65, 0.7, 0.8, (0, -1, 0))
+    hab_window(m, -3.1, hy0, H0 + 1.65, 0.7, 0.8, (0, -1, 0))
+    for y in (0.6, 2.2):
+        hab_window(m, hx1, y, H0 + 1.65, 0.7, 0.8, (1, 0, 0))
+        hab_window(m, hx0, y, H0 + 1.65, 0.7, 0.8, (-1, 0, 0))
+    hab_window(m, 0.8, hy1, H0 + 1.65, 1.0, 0.8, (0, 1, 0))
+    # The porch: grating on a frame, railed, the stair down.
+    for x in (X0 + 0.3, X1 - 0.3):
+        kit.box(m('metal_dark'), (x, Y0 + 0.3, (H0 - 0.6) / 2), (0.16, 0.16, H0 + 0.6))
+    kit.box(m('metal_dark'), ((X0 + X1) / 2, Y0 + 0.08, H0 - 0.12), (X1 - X0, 0.16, 0.24))
+    kit.box(m('grate'), ((X0 + X1) / 2, (Y0 + hy0) / 2, H0 - 0.02), (X1 - X0, hy0 - Y0, 0.05))
+    edge = [(X0 + 1.4, Y0), (X0, Y0), (X0, hy0), (X1, hy0), (X1, Y0), (X0 + 2.7, Y0)]
+    pipe_rail(m, [(X0 + 1.4, Y0), (X0, Y0), (X0, hy0 + 0.05)], H0)
+    pipe_rail(m, [(X1, hy0 + 0.05), (X1, Y0), (X0 + 2.7, Y0)], H0)
+    steel_stairs(m, X0 + 2.05, Y0, H0, (0, -1), width=1.1)
+    # Utilities: an insulated line from the floor into the ground, a cable
+    # tray along the back, an antenna and a dish.
+    kit.cylinder(m('rubber'), (hx1 - 1.0, hy1 - 0.4, H0 - 0.2), (hx1 - 1.0, hy1 - 0.4, -0.3), 0.11, 10)
+    kit.cylinder(m('rubber'), (hx1 - 1.3, hy1 - 0.4, H0 - 0.2), (hx1 - 1.3, hy1 - 0.4, -0.3), 0.07, 10)
+    kit.box(m('metal_dark'), (0.0, hy1 + 0.12, H0 + wall_h - 0.55), (hx1 - hx0 - 1.2, 0.2, 0.08))
+    for i in range(3):
+        kit.cylinder(m('cable'), (hx0 + 0.6, hy1 + 0.12, H0 + wall_h - 0.5 + i * 0.03), (hx1 - 0.6, hy1 + 0.12, H0 + wall_h - 0.5 + i * 0.03), 0.018, 6)
+    top = H0 + wall_h
+    if two:
+        ux0, ux1, uy0, uy1 = -3.0, 2.6, 0.5, 3.6
+        module(m, 'hab_white', ux0, ux1, uy0, uy1, top + 0.1, 2.8, seed + 5)
+        hab_window(m, -0.6, uy0, top + 1.6, 1.2, 0.8, (0, -1, 0))
+        hab_window(m, 1.4, uy0, top + 1.6, 0.7, 0.8, (0, -1, 0))
+        hab_window(m, ux1, 2.1, top + 1.6, 0.7, 0.8, (1, 0, 0))
+        pipe_rail(m, [(hx0 + 0.3, hy0 + 0.3), (hx1 - 0.3, hy0 + 0.3)], top + 0.06)
+        flue = (-2.0, 3.2)
+        flue_base = top + 2.9
+    else:
+        flue = (-2.9, 3.0)
+        flue_base = top
+    # The heater's flue: a stack with a rain cap, guyed.
+    fz = flue_base + 1.7
+    kit.cylinder(m('metal'), (flue[0], flue[1], flue_base - 0.1), (flue[0], flue[1], fz), 0.13, 12)
+    kit.cylinder(m('metal_dark'), (flue[0], flue[1], fz + 0.12), (flue[0], flue[1], fz + 0.22), 0.26, 12, r2=0.05)
+    for a in (0.3, 2.4, 4.5):
+        kit.cylinder(m('cable'), (flue[0], flue[1], fz - 0.3), (flue[0] + math.cos(a) * 1.2, flue[1] + math.sin(a) * 1.2, flue_base), 0.008, 4)
+    # A dish and a whip antenna on the roof.
+    dish(m, (hx1 - 0.9, hy1 - 0.7, (top + 2.9 if two else top)), 0.55)
+    kit.cylinder(m('metal'), (hx0 + 0.6, hy1 - 0.4, top), (hx0 + 0.6, hy1 - 0.4, top + 3.2), 0.015, 6)
+    m.done(name)
+    return flue, fz
+
+
+def lamp_led():
+    """A path light: a galvanised pole on a concrete footing, an arm, an LED
+    head looking down."""
+    kit.reset()
+    m = Mats()
+    kit.cylinder(m('concrete'), (0, 0, -0.3), (0, 0, 0.12), 0.18, 10)
+    kit.cylinder(m('metal'), (0, 0, 0.1), (0, 0, 2.95), 0.045, 10)
+    beam(m('metal'), (0, 0, 2.9), (0.0, -0.66, 2.98), 0.05, 0.04)
+    kit.box(m('metal_dark'), (0, -0.72, 2.97), (0.22, 0.34, 0.07))
+    kit.box(m('light'), (0, -0.72, 2.93), (0.17, 0.27, 0.01))
+    kit.box(m('metal_dark'), (0, 0.06, 1.2), (0.14, 0.1, 0.26))
+    m.done('lamp2')
+
+
 def launch_tower():
     """A timber derrick 30 m tall, braced on every face, a deck on top big
     enough for the Kestrel (19 m square), struts out to its edges; beside it
     (toward -Y, the village) the lift's own shaft, the deck reaching over it
     with a hatch the car comes up through."""
     kit.reset()
-    m = Mats()
+    # Built in steel now, as a frontier camp's pad would be: galvanised box
+    # sections, a grated deck, safety-yellow paint, LED floods.
+    m = Mats({'beam': 'girder', 'planks': 'deck_grate', 'paint_ember': 'paint_safety', 'lantern': 'light'})
     T = 30.0
     SY = -11.0                      # the lift shaft's centre (y)
 
@@ -1158,7 +1368,17 @@ def campfire():
             base = V((0.66, 0.63, 0.58)) * (0.85 + 0.2 * noise.noise(n * 3.0 + off))
             col = base.lerp(V((0.1, 0.09, 0.08)), soot * 0.85)
             v[lay] = (col.x, col.y, col.z, 1.0)
-    _vcol_part('campfire_stones', stones, 'rock_vc')
+    stones.free()
+    # The ring itself is Poly Haven's scanned stone fire pit (CC0), sized to
+    # the old ring; the ash, logs and twigs below sit inside it.
+    pit = os.path.join(os.path.dirname(OUT.rstrip('/')), 'art', 'ph', 'ph-stone_fire_pit.glb')
+    if not os.path.exists(pit):
+        pit = os.path.join(OUT, 'ph', 'ph-stone_fire_pit.glb')
+    bpy.ops.import_scene.gltf(filepath=pit)
+    ring = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.name.startswith('stone_fire_pit')][0]
+    ring.name = 'campfire_stones'
+    ring.scale = (1.36, 1.36, 1.2)
+    ring.location = (0, 0, -0.04)
     # Ash and char: a low lumpy disc.
     ash = bmesh.new()
     alay = ash.verts.layers.float_color.new('col')
@@ -1422,14 +1642,14 @@ jobs = {
     'cliff_a': lambda: cliff('cliff_a', 5),
     'cliff_b': lambda: cliff('cliff_b', 9),
     'cliff_falls': lambda: cliff('cliff_falls', 13, groove=True),
-    'house_a': lambda: (stilt_house('house_a', False, 1), export_named('house_a')),
-    'house_b': lambda: (stilt_house('house_b', True, 2), export_named('house_b')),
+    'house_a': lambda: (hab_house('house_a', False, 1), export_named('house_a')),
+    'house_b': lambda: (hab_house('house_b', True, 2), export_named('house_b')),
     'tower2': lambda: (launch_tower(), export_named('tower2')),
     'lift': lambda: (lift(), export_named('lift')),
     'observatory2': lambda: (observatory(), export_named('observatory2')),
     'exhibit': lambda: (exhibit(), export_named('exhibit')),
     'signpost': lambda: (signpost(), export_named('signpost')),
-    'lamp2': lambda: (lamp2(), export_named('lamp2')),
+    'lamp2': lambda: (lamp_led(), export_named('lamp2')),
     'dock': lambda: (dock(), export_named('dock')),
     'woodpile': lambda: (woodpile(), export_named('woodpile')),
     'chair': lambda: (chair(), export_named('chair')),

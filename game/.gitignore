@@ -16,3 +16,6 @@ build.json
 # Made by art/audio/reach_music.py (scripts/godot-sync.mjs); the import
 # settings beside them are kept.
 audio/reach/*.wav
+# The cockpit atlas is printed by art/godot/kestrel_cockpit.py and kept: the
+# build gives it its own settings (scripts/godot-build.mjs).
+!art/cockpit-panels.png

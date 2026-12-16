@@ -43,191 +43,486 @@ def twin(o, side_name):
 
 
 # --------------------------------------------------------------------------
-# The Kestrel: a light escort fighter, 16 m nose to nozzles, 13 m span.
+# The Kestrel: a K-7 survey cutter. Built as a real small spacecraft that
+# also flies in air: a lifting body with a tiled black heat shield under a
+# white thermal-painted top, a raised cabin with framed window panes (the
+# cockpit, art/godot/kestrel_cockpit.py, sits inside it), short delta wings
+# with winglets and elevons, foil-wrapped tankage, folded radiators, four
+# RCS quads, and two regeneratively cooled engine bells over a body flap.
+# 16 m nose to bells, 9 m span. +Y forward, +Z up.
+
+KESTREL_BODY = [  # y, half-width, belly z, top z
+    (8.45, 0.12, 0.06, 0.2), (8.25, 0.4, -0.06, 0.36), (7.85, 0.66, -0.18, 0.52), (7.2, 0.88, -0.31, 0.69),
+    (6.4, 1.04, -0.41, 0.84), (5.5, 1.15, -0.47, 0.94), (4.5, 1.21, -0.5, 0.99), (3.0, 1.25, -0.5, 1.02),
+    (1.0, 1.27, -0.5, 1.04), (-1.0, 1.28, -0.5, 1.06), (-3.0, 1.27, -0.48, 1.06), (-4.6, 1.22, -0.45, 1.02),
+    (-5.8, 1.12, -0.38, 0.94), (-6.6, 1.02, -0.3, 0.86)]
+CHINE = 0.22
+
+
+def _body_half(W, B, T):
+    H = T - B
+    C = B + H * CHINE
+    return [(0.0, B), (0.4 * W, B), (0.75 * W, B + H * 0.012), (0.93 * W, B + H * 0.07), (W, C),
+            (0.985 * W, C + H * 0.11), (0.935 * W, B + H * 0.52), (0.83 * W, B + H * 0.73),
+            (0.64 * W, B + H * 0.9), (0.36 * W, T - H * 0.012), (0.0, T)]
+
+
+def _ring(half, counts):
+    """The full section (right half mirrored), each edge cut `counts[i]` times,
+    so every station has the same number of points."""
+    full = half + [(-x, z) for x, z in reversed(half[1:-1])]
+    out = []
+    for i in range(len(full)):
+        a, b = V(full[i]), V(full[(i + 1) % len(full)])
+        for j in range(counts[i]):
+            p = a.lerp(b, j / counts[i])
+            out.append((p.x, p.y))
+    return out
+
+
+def _counts(half, belly_step, top_step, chine_z):
+    full = half + [(-x, z) for x, z in reversed(half[1:-1])]
+    out = []
+    for i in range(len(full)):
+        a, b = V(full[i]), V(full[(i + 1) % len(full)])
+        step = belly_step if max(a.y, b.y) <= chine_z + 1e-4 else top_step
+        out.append(max(1, int(math.ceil((b - a).length / step))))
+    return out
+
+
+def _body_at(y):
+    """The body's (half-width, belly, top) at y, between key stations."""
+    keys = KESTREL_BODY
+    if y >= keys[0][0]:
+        return keys[0][1:]
+    for a, b in zip(keys, keys[1:]):
+        if b[0] <= y <= a[0]:
+            t = (a[0] - y) / (a[0] - b[0])
+            return tuple(p + (q - p) * t for p, q in zip(a[1:], b[1:]))
+    return keys[-1][1:]
+
+
+def _naca(f):
+    return 5.0 * (0.2969 * math.sqrt(f) - 0.126 * f - 0.3516 * f * f + 0.2843 * f ** 3 - 0.1015 * f ** 4)
+
+
+def _bell(bm, at, prof, seg=40, flute=0.0):
+    """An engine bell as a shell: out along the outside, back along the
+    inside, so it is solid from every side. The outside can be fluted
+    (the cooling tubes brazed side by side down a real bell)."""
+    rings = []
+    for k, (r, y) in enumerate(prof):
+        ring = []
+        for s in range(seg):
+            a = 2 * math.pi * s / seg
+            rr = r + (flute * (1.0 if s % 2 else -1.0) if 0 < k < len(prof) - 1 else 0.0)
+            ring.append(at + V((math.cos(a) * rr, y, math.sin(a) * rr)))
+        rings.append(ring)
+    for r, y in reversed(prof):
+        rings.append([at + V((math.cos(2 * math.pi * s / seg) * (r - 0.018), y, math.sin(2 * math.pi * s / seg) * (r - 0.018))) for s in range(seg)])
+    kit.loft(bm, rings, cap_start=False, cap_end=False)
+
+
+def _rcs(bm, nz, surf, origin, direction):
+    """An RCS quad: a housing on the skin and four small nozzles."""
+    h = surf.hit(origin, direction)
+    if not h:
+        return
+    loc, nrm, _ = h
+    rot = kit.frame_from_normal(nrm)
+    kit.box(bm, loc + nrm * 0.07, (0.26, 0.34, 0.16), rot)
+    kit.box(bm, loc + nrm * 0.155, (0.2, 0.28, 0.02), rot)
+    c = loc + nrm * 0.08
+    fwd = rot @ V((0, 1, 0))
+    side = rot @ V((1, 0, 0))
+    for d in (fwd, -fwd, nrm, side if origin[0] > 0 else -side):
+        base = c + d * (0.12 if d is not nrm else 0.08)
+        kit.cylinder(nz, base, base + d * 0.075, 0.022, 10, r2=0.04)
+
+
+def _ss(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def _weather(o, rng, scorch_z=None):
+    """A flown ship's paint, in the vertex colours (Surfaces multiplies them
+    in): each panel a slightly different white, re-entry scorch rising
+    off the heat shield in streaks, soot round the base and the nose.
+    Stored squared: the shader takes the root."""
+    me = o.data
+    attr = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    burnt = (0.36, 0.3, 0.25)
+    for poly in me.polygons:
+        tone = 0.88 + rng.random() * 0.12
+        for li in poly.loop_indices:
+            v = o.matrix_world @ me.vertices[me.loops[li].vertex_index].co
+            k = 0.0
+            if scorch_z is not None:
+                h = v.z - scorch_z(v.y)
+                streak = (math.sin(v.z * 29.0 + math.sin(v.y * 0.37) * 3.0 + v.y * 0.21) * 0.5 + 0.5) ** 5
+                k = _ss(0.7, 0.0, h) * 0.55 + streak * _ss(1.1, 0.1, h) * 0.3
+            k += _ss(-5.0, -6.7, v.y) * 0.45 + _ss(6.6, 8.2, v.y) * 0.35
+            k = min(k, 0.85)
+            c = [tone * (1.0 + (b - 1.0) * k) for b in burnt]
+            attr.data[li].color = (c[0] ** 2, c[1] ** 2, c[2] ** 2, 1.0)
+    me.color_attributes.active_color = attr
+
 
 def kestrel():
     ship = root('kestrel')
     rng = random.Random(9)
 
-    # Fuselage: faceted sections, nose to tail. The skin is dark; painted
-    # plates with real gaps go over it, so every seam is geometry.
-    stations = [
-        (8.4, 0.14, 0.1, 0.0),
-        (7.4, 0.8, 0.5, 0.05),
-        (5.8, 1.6, 1.0, 0.16),
-        (3.8, 2.2, 1.4, 0.28),
-        (1.4, 2.6, 1.65, 0.32),
-        (-1.4, 2.7, 1.65, 0.3),
-        (-3.8, 2.5, 1.45, 0.22),
-        (-5.6, 2.0, 1.1, 0.14),
-        (-6.5, 1.6, 0.85, 0.1),
-    ]
+    # The body: a lifting-body section (flat belly, a sharp chine, a
+    # rounded top) lofted nose to base. The belly is heat tile, unseamed
+    # (the tile sheet has its own joints); the top is panelled.
+    half_max = _body_half(1.28, -0.5, 1.06)
+    counts = _counts(half_max, 0.5, 0.46, -0.5 + 1.56 * CHINE)
+    secs = []
+    for y, W, B, T in kit.stations(KESTREL_BODY, 0.6):
+        secs.append(kit.ring_y(_ring(_body_half(W, B, T), counts), y))
     bm = bmesh.new()
-    kit.loft(bm, [kit.ring_y(kit.densify(kit.facet(w, h, z=z), 0.95), y) for y, w, h, z in kit.stations(stations, 1.05)])
-    # Livery: pale on top, gunmetal flanks, dark belly, a few odd panels.
+    kit.loft(bm, secs)
+
+    def chine_z(y):
+        W, B, T = _body_at(y)
+        return B + (T - B) * CHINE
+
     def livery(c, n):
-        # Dark anti-glare panels ahead of and under the canopy, as on real fighters.
-        if c.y > 0.8 and n.z > 0.3 and abs(c.x) < 1.25:
-            return 3
-        if n.z > 0.55:
-            return 2 if rng.random() > 0.08 else 0
-        if n.z < -0.45:
-            return 3
-        return 0 if rng.random() > 0.06 else 2
-    kit.panelize(bm, inset=0.022, depth=-0.014, seam=1, paint=livery)
-    fus = kit.part('fuselage', bm, ['paint_grey', 'seam', 'paint_bone', 'paint_dark'], parent=ship)
+        if c.y > 7.9:
+            return 3                      # the nose cap: reinforced carbon
+        if n.y < -0.85 and c.y < -6.4:
+            return 5                      # the base, under its foil blanket
+        if n.z < -0.3 or c.z < chine_z(c.y) + 0.05:
+            return 2                      # heat tile, wrapping up over the chine
+        dz = c.z - chine_z(c.y)
+        if 0.16 < dz < 0.3 and abs(n.x) > 0.55 and -5.8 < c.y < 6.9:
+            return 4                      # the cheat line, the livery's second colour
+        return 0
+    # Real skins are laid in panels of differing length, joints staggered:
+    # some neighbours along the body are joined into one panel first.
+    for f in bm.faces:
+        f.material_index = livery(f.calc_center_median(), f.normal)
+    bm.faces.index_update()
+    bm.edges.ensure_lookup_table()
+    join = []
+    taken = set()
+    for e in bm.edges:
+        if len(e.link_faces) != 2:
+            continue
+        f0, f1 = e.link_faces
+        d = (e.verts[1].co - e.verts[0].co).normalized()
+        if abs(d.y) > 0.5 or f0.material_index not in (0, 4) or f0.material_index != f1.material_index:
+            continue
+        if f0.index in taken or f1.index in taken or rng.random() > 0.55:
+            continue
+        join.append(e)
+        taken.update((f0.index, f1.index))
+    bmesh.ops.dissolve_edges(bm, edges=join, use_verts=False)
+    kit.panelize(bm, inset=0.008, depth=-0.005, seam=1, paint=livery,
+                 skip=lambda f: f.normal.z < -0.3 or f.calc_center_median().y > 7.9)
+    for f in bm.faces:
+        if f.material_index == 0 and f.normal.z < -0.3:
+            f.material_index = 2
+    fus = kit.part('fuselage', bm, ['paint_grey', 'hull_seam', 'heat_tile', 'rcc', 'paint_dark', 'mli_silver'], parent=ship)
+    _weather(fus, rng, chine_z)
     surf = kit.Surface([fus])
-    # A dorsal spine from the canopy to the tail, with vents along it.
-    bm = bmesh.new()
-    kit.loft(bm, [kit.ring_y(kit.chamfer_rect(w, h, 0.1, z), y) for y, w, h, z in [(0.9, 0.3, 0.16, 1.12), (0.2, 0.55, 0.32, 1.12), (-4.8, 0.55, 0.36, 0.92), (-6.3, 0.4, 0.24, 0.68)]])
-    spine = kit.part('spine', bm, 'paint_dark', bevel=0.02, parent=fus)
-    bm = bmesh.new()
-    for y in kit.frange(-0.4, -4.4, -0.5):
-        kit.box(bm, (0, y, 1.3), (0.4, 0.1, 0.05))
-    kit.part('spine_vents', bm, 'metal', parent=spine)
 
-    # Canopy: a faceted blister of glass on the spine, ribs over it.
-    cs = [(6.1, 0.14, 0.06, 0.62), (5.0, 0.9, 0.55, 0.92), (3.5, 1.15, 0.72, 1.12), (2.2, 1.0, 0.6, 1.2), (1.2, 0.5, 0.2, 1.14)]
-    bm = bmesh.new()
-    kit.loft(bm, [kit.ring_y([(x, z + zc) for x, z in kit.facet(w, h, top=0.5, shoulder=0.1, belly=0.5)], y) for y, w, h, zc in cs])
-    kit.part('canopy', bm, 'canopy', bevel=0.02, parent=fus)
-    bm = bmesh.new()
-    for y, w, h, zc in cs[1:-1]:
-        pts = kit.facet(w + 0.06, h + 0.06, top=0.5, shoulder=0.1, belly=0.5)
-        for (x0, z0), (x1, z1) in zip(pts[2:6], pts[3:7]):
-            kit.cylinder(bm, V((x0, y, z0 + zc)), V((x1, y, z1 + zc)), 0.035, 6)
-    kit.cylinder(bm, V((0, 5.2, 1.22)), V((0, 1.6, 1.52)), 0.04, 6)
-    kit.part('canopy_frame', bm, 'paint_dark', parent=fus)
+    # The cabin: a raised hood over the cockpit with framed panes. Built on
+    # a grid (stations along y, steps round the arch) so the panes follow
+    # the grid's lines; the hood's frame is solidified, the panes set in.
+    keys = [(0.85, 0.74, 0.84, 1.6), (1.4, 0.8, 0.84, 1.74), (2.4, 0.82, 0.85, 1.8), (3.6, 0.82, 0.86, 1.8),
+            (4.3, 0.8, 0.87, 1.75), (4.9, 0.74, 0.89, 1.54), (5.45, 0.6, 0.9, 1.24), (5.9, 0.42, 0.9, 1.0)]
+    ys = [0.85, 1.2, 1.6, 2.0, 2.2, 2.6, 2.7, 3.0, 3.35, 3.45, 3.75, 4.1, 4.3, 4.6, 4.9, 5.2, 5.45, 5.7, 5.9]
+    thetas = [0, 7, 14, 21, 28, 36, 44, 52, 60, 68, 76, 83, 87.5, 90]
 
-    # Intakes on the flanks, ahead of the wing roots.
-    bm = bmesh.new()
-    dark = bmesh.new()
-    for side in (-1, 1):
-        x = side * 1.38
-        kit.loft(bm, [kit.ring_y([(xx * side + x, z) for xx, z in kit.chamfer_rect(0.5, 0.75, 0.12, 0.05)], y) for y in (3.2, 0.2)])
-        kit.box(dark, (x + side * 0.02, 3.22, 0.05), (0.36, 0.06, 0.6))
-    kit.part('intakes', bm, 'paint_dark', bevel=0.02, parent=fus)
-    kit.part('intake_faces', dark, 'engine', parent=fus)
-    # Chin turret and a sensor boom at the nose.
-    bm = bmesh.new()
-    kit.sphere(bm, (0, 6.0, -0.45), 0.28, 14)
-    kit.cylinder(bm, V((0, 6.1, -0.5)), V((0, 7.5, -0.52)), 0.045, 8)
-    kit.cylinder(bm, V((0, 8.2, 0.0)), V((0, 9.6, 0.0)), 0.025, 6)
-    kit.part('nose_gear', bm, 'metal', bevel=0.005, parent=fus)
-
-    # Wings: swept, thin, a little anhedral; panelled top and bottom.
-    def wing_section(x, y_lead, y_trail, t, dz):
-        c = y_lead - y_trail
-        return [V((x, y_lead, dz)), V((x, y_lead - c * 0.25, dz + t / 2)), V((x, y_trail + c * 0.1, dz + t * 0.35)),
-                V((x, y_trail, dz)), V((x, y_trail + c * 0.1, dz - t * 0.3)), V((x, y_lead - c * 0.25, dz - t / 2))]
-    def wing_at(x):
-        # Root to tip, linearly: (leading edge, trailing edge, thickness, droop).
-        keys = [(1.1, 1.6, -3.6, 0.3, 0.0), (3.8, -0.6, -3.7, 0.17, -0.22), (6.6, -2.4, -3.8, 0.08, -0.45)]
+    def hood_at(y):
         for a, b in zip(keys, keys[1:]):
-            if a[0] <= x <= b[0]:
-                t = (x - a[0]) / (b[0] - a[0])
-                return wing_section(x, *[p + (q - p) * t for p, q in zip(a[1:], b[1:])])
+            if a[0] <= y <= b[0]:
+                t = (y - a[0]) / (b[0] - a[0])
+                return tuple(p + (q - p) * t for p, q in zip(a[1:], b[1:]))
+        return keys[-1][1:]
+
+    def arch(y):
+        hw, zb, za = hood_at(y)
+        e = 2.0 / 2.6
+        right = [(hw * math.cos(math.radians(t)) ** e, zb + (za - zb) * math.sin(math.radians(t)) ** e) for t in thetas]
+        return right, (hw, zb, za)
+
+    def pane(i, y0):
+        # i: step round the arch from the base (0) to the crown (12).
+        if 4.3 <= y0 < 5.45 and 3 <= i <= 11 and i != 7:
+            return True                   # the windscreen: four panes
+        if 2.7 <= y0 < 4.1 and 1 <= i <= 4 and not (3.35 <= y0 < 3.45):
+            return True                   # the side windows, either side of a post
+        if 2.2 <= y0 < 3.0 and 9 <= i <= 11:
+            return True                   # the overhead panes
+        return False
+
+    frame = bmesh.new()
+    glass = bmesh.new()
+    rows = []
+    for y in ys:
+        right, _ = arch(y)
+        rows.append([[frame.verts.new((x * s, y, z)) for x, z in right] for s in (1, -1)])
+    for j in range(len(ys) - 1):
+        for side in (0, 1):
+            a, b = rows[j][side], rows[j + 1][side]
+            for i in range(len(thetas) - 1):
+                quad = (a[i], b[i], b[i + 1], a[i + 1]) if side == 0 else (a[i], a[i + 1], b[i + 1], b[i])
+                if pane(i, ys[j]):
+                    pts = [v.co.copy() for v in quad]
+                    hw, zb, za = hood_at(ys[j])
+                    gv = []
+                    for p in pts:
+                        n = V((p.x / max(hw, 1e-3), 0.0, (p.z - zb) / max(za - zb, 1e-3))).normalized()
+                        gv.append(glass.verts.new(p - n * 0.022))
+                    glass.faces.new(gv)
+                else:
+                    frame.faces.new(quad)
+    # The crown: the two halves meet on the centre line.
+    bmesh.ops.remove_doubles(frame, verts=frame.verts, dist=1e-4)
+    # Ends: the back of the hood and its nose, closed.
+    for y in (ys[0], ys[-1]):
+        right, _ = arch(y)
+        pts = [(x, y, z) for x, z in right] + [(-x, y, z) for x, z in reversed(right[:-1])]
+        frame.faces.new([frame.verts.new(p) for p in pts])
+    bmesh.ops.remove_doubles(frame, verts=frame.verts, dist=1e-4)
+    bmesh.ops.recalc_face_normals(frame, faces=frame.faces)
+    top = max(frame.faces, key=lambda f: f.calc_center_median().z)
+    if top.normal.z < 0:
+        bmesh.ops.reverse_faces(frame, faces=frame.faces)
+    bmesh.ops.recalc_face_normals(glass, faces=glass.faces)
+    for f in glass.faces:
+        c = f.calc_center_median()
+        hw, zb, za = hood_at(c.y)
+        out = V((c.x, 0.0, c.z - zb - 0.2))
+        if f.normal.dot(out) < 0:
+            f.normal_flip()
+    hood = kit.part('canopy_frame', frame, ['paint_grey', 'cockpit_paint', 'paint_dark'], parent=ship)
+    _weather(hood, rng)
+    hood.modifiers.remove(hood.modifiers['normals'])
+    sol = hood.modifiers.new('solid', 'SOLIDIFY')
+    sol.thickness = 0.045
+    sol.offset = -1.0
+    sol.use_even_offset = True
+    sol.use_rim = True
+    sol.material_offset = 1
+    sol.material_offset_rim = 1
+    wn = hood.modifiers.new('normals', 'WEIGHTED_NORMAL')
+    wn.keep_sharp = True
+    kit.part('canopy', glass, 'canopy', parent=ship)
+    # Wipers' parking stubs and a pitot over the windscreen.
     bm = bmesh.new()
-    rings = [wing_at(x) for x in kit.frange(1.1, 6.6, 0.69)]
-    # More points along the chord, so panels are near-square.
-    dense = []
-    for r in rings:
-        top = [r[0].lerp(r[3], t) for t in (0.0, 0.2, 0.4, 0.6, 0.8)]
-        dense.append([r[0], r[1].lerp(r[0], 0.0), r[1].lerp(r[2], 0.33), r[1].lerp(r[2], 0.66), r[2], r[3], r[4], r[4].lerp(r[5], 0.33), r[4].lerp(r[5], 0.66), r[5]])
-    kit.loft(bm, dense)
-    kit.panelize(bm, inset=0.02, depth=-0.01, seam=1, paint=lambda c, n: 2 if n.z > 0.3 and rng.random() > 0.1 else (3 if n.z < -0.3 else 0))
-    wing = kit.part('wing_R', bm, ['paint_grey', 'seam', 'paint_bone', 'paint_dark'], parent=ship)
-    wsurf = kit.Surface([wing])
+    kit.cylinder(bm, V((0.0, 5.55, 1.2)), V((0.0, 6.3, 1.12)), 0.012, 6)
+    kit.box(bm, (0.0, 5.5, 1.22), (0.05, 0.12, 0.04))
+    kit.part('pitot', bm, 'metal', parent=ship)
+
+    # The spine behind the cabin: a low fairing; on it the foil-wrapped
+    # tank bay and the radiators folded flat either side.
     bm = bmesh.new()
-    kit.loft(bm, [wing_section(3.0, 0.2, -0.5, 0.24, -0.15), wing_section(6.35, -2.2, -2.75, 0.12, -0.43)])
-    kit.part('stripe_R', bm, 'paint_ember', parent=wing)
+    kit.loft(bm, [kit.ring_y(kit.chamfer_rect(w, h, 0.12, z), y) for y, w, h, z in
+                  [(1.0, 1.18, 0.5, 1.06), (0.2, 1.24, 0.54, 1.08), (-4.6, 1.2, 0.5, 1.06), (-5.9, 0.9, 0.36, 0.98), (-6.5, 0.6, 0.2, 0.92)]])
+    kit.panelize(bm, inset=0.008, depth=-0.004, seam=1)
+    spine = kit.part('spine', bm, ['paint_grey', 'hull_seam'], parent=fus)
     bm = bmesh.new()
-    kit.loft(bm, [[V((6.55, -2.5, -0.45)), V((6.6, -3.75, -0.45)), V((6.62, -3.75, -0.4)), V((6.57, -2.5, -0.4))],
-                  [V((6.85, -3.1, 0.45)), V((6.9, -3.8, 0.45)), V((6.92, -3.8, 0.5)), V((6.87, -3.1, 0.5))]])
-    kit.part('tipfin_R', bm, 'paint_ember', bevel=0.01, parent=wing)
+    kit.loft(bm, [kit.ring_y(kit.chamfer_rect(w, h, 0.07, z), y) for y, w, h, z in
+                  [(-0.35, 0.6, 0.1, 1.36), (-0.55, 0.86, 0.22, 1.4), (-3.65, 0.86, 0.22, 1.4), (-3.85, 0.6, 0.1, 1.36)]])
+    kit.part('tank_mli', bm, 'mli_gold', bevel=0.03, segments=3, parent=spine)
     bm = bmesh.new()
-    kit.box(bm, (3.5, -0.9, -0.42), (0.34, 2.6, 0.3))
-    kit.cylinder(bm, V((3.5, 0.4, -0.42)), V((3.5, 2.0, -0.42)), 0.07, 10)
-    for k in range(4):
-        kit.cylinder(bm, V((3.5, 0.5 + k * 0.28, -0.42)), V((3.5, 0.6 + k * 0.28, -0.42)), 0.12, 10)
-    kit.cylinder(bm, V((3.5, 2.0, -0.42)), V((3.5, 2.25, -0.42)), 0.1, 10, r2=0.08)
-    kit.part('gun_R', bm, 'metal', bevel=0.01, parent=wing)
+    for y in (-1.0, -1.9, -2.8):
+        kit.box(bm, (0, y, 1.515), (0.92, 0.05, 0.02))
+        for s in (-1, 1):
+            kit.box(bm, (s * 0.455, y, 1.42), (0.02, 0.05, 0.2))
+    kit.part('tank_straps', bm, 'metal_dark', parent=spine)
+    # Radiators: two panels a side, folded down along the shoulder, the
+    # coolant runs and a hinge tube on each.
     bm = bmesh.new()
-    kit.sphere(bm, (6.62, -2.55, -0.42), 0.07, 8)
+    p0, p1 = V((0.6, 0, 1.1)), V((1.02, 0, 0.74))
+    nrm = V(((p1 - p0).z, 0, -(p1 - p0).x)).normalized() * -1
+    for y0, y1 in ((-0.1, -2.25), (-2.35, -4.5)):
+        pts = [p0 + V((0, y0, 0)), p1 + V((0, y0, 0)), p1 + V((0, y1, 0)), p0 + V((0, y1, 0))]
+        kit.loft(bm, [pts, [p + nrm * 0.03 for p in pts]])
+    kit.part('radiator_R', bm, 'radiator', bevel=0.006, parent=fus)
+    bm = bmesh.new()
+    for y0, y1 in ((-0.1, -2.25), (-2.35, -4.5)):
+        for t in kit.frange(0.08, 0.95, 0.125):
+            q = p0.lerp(p1, t) + nrm * 0.034
+            kit.cylinder(bm, q + V((0, y0 - 0.05, 0)), q + V((0, y1 + 0.05, 0)), 0.009, 6)
+    kit.cylinder(bm, p0 + nrm * 0.02, p0 + nrm * 0.02 + V((0, -4.6, 0)), 0.03, 10)
+    kit.part('radiator_tubes_R', bm, 'pipe_steel', parent=fus)
+
+    # Docking ring and top hatch aft of the tank bay; a dish behind it.
+    bm = bmesh.new()
+    kit.lathe(bm, [(0.44, 1.24), (0.44, 1.36), (0.4, 1.4), (0.33, 1.4), (0.33, 1.3)], 32, V((0, -4.75, 0)), axis='Z')
+    kit.part('dock_ring', bm, 'metal', bevel=0.006, parent=spine)
+    bm = bmesh.new()
+    kit.lathe(bm, [(0.33, 1.32), (0.2, 1.36), (0.01, 1.37)], 32, V((0, -4.75, 0)), axis='Z')
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        kit.box(bm, (math.cos(a) * 0.39, -4.75 + math.sin(a) * 0.39, 1.41), (0.07, 0.07, 0.04),
+                Matrix.Rotation(a, 3, 'Z'))
+    kit.part('dock_hatch', bm, 'paint_dark', parent=spine)
+    bm = bmesh.new()
+    dish_at = V((0.0, -5.75, 1.2))
+    kit.cylinder(bm, dish_at, dish_at + V((0, 0, 0.32)), 0.035, 8)
+    prof = [(0.01 + 0.36 * (k / 6), 0.32 + 0.12 * (k / 6) ** 2) for k in range(7)]
+    rings = []
+    tilt = Matrix.Rotation(math.radians(-50), 3, 'X')
+    for r, h in prof:
+        rings.append([dish_at + V((0, 0, 0.32)) + tilt @ V((math.cos(2 * math.pi * s / 20) * r, math.sin(2 * math.pi * s / 20) * r, h - 0.32)) for s in range(20)])
+    kit.loft(bm, rings, cap_start=False, cap_end=False)
+    rings2 = [[p + (tilt @ V((0, 0, -0.015))) for p in ring] for ring in rings]
+    kit.loft(bm, rings2[::-1], cap_start=False, cap_end=False)
+    kit.part('dish', bm, 'radiator', parent=spine)
+
+    # Wings: a thin section, swept hard, a little dihedral; carbon leading
+    # edge, tiled underside, painted and panelled top, elevons behind.
+    fr = [0.0, 0.02, 0.07, 0.15, 0.25, 0.37, 0.49, 0.61, 0.73, 0.84]
+
+    def plan(x):
+        t = (x - 1.0) / 3.3
+        yl = 2.6 + (-2.7 - 2.6) * t
+        yt = -5.4 + (-5.0 + 5.4) * t
+        th = 0.3 + (0.09 - 0.3) * t
+        dz = -0.17 + (0.12 + 0.17) * t
+        return yl, yt, th, dz
+
+    def wing_ring(x):
+        yl, yt, th, dz = plan(x)
+        c = yl - yt
+        up = [(x, yl - f * c, dz + th * _naca(f)) for f in fr]
+        lo = [(x, yl - f * c, dz - th * _naca(f) * 0.8) for f in reversed(fr[1:])]
+        return [V(p) for p in up + lo]
+    bm = bmesh.new()
+    kit.loft(bm, [wing_ring(x) for x in kit.frange(1.0, 4.3, 0.47)] + [wing_ring(4.3)])
+
+    def wing_paint(c, n):
+        yl, yt, th, dz = plan(min(max(c.x, 1.0), 4.3))
+        if c.y > yl - (yl - yt) * 0.05:
+            return 3
+        if n.z < -0.2:
+            return 2
+        return 0
+    for f in bm.faces:
+        f.material_index = wing_paint(f.calc_center_median(), f.normal)
+    bm.faces.index_update()
+    join, taken = [], set()
+    for e in bm.edges:
+        if len(e.link_faces) != 2:
+            continue
+        f0, f1 = e.link_faces
+        d = (e.verts[1].co - e.verts[0].co).normalized()
+        if abs(d.x) > 0.5 or f0.material_index != 0 or f1.material_index != 0 or f0.index in taken or f1.index in taken:
+            continue
+        if rng.random() < 0.6:
+            join.append(e)
+            taken.update((f0.index, f1.index))
+    bmesh.ops.dissolve_edges(bm, edges=join, use_verts=False)
+    kit.panelize(bm, inset=0.008, depth=-0.005, seam=1, paint=wing_paint,
+                 skip=lambda f: f.normal.z < -0.2 or abs(f.normal.y) > 0.5)
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.material_index == 0 and f.normal.z < -0.2:
+            f.material_index = 2
+    wing = kit.part('wing_R', bm, ['paint_grey', 'hull_seam', 'heat_tile', 'rcc'], parent=ship)
+    _weather(wing, rng, lambda y: -0.25)
+    bm = bmesh.new()
+    secs = []
+    for x in kit.frange(1.35, 4.15, 0.7):
+        yl, yt, th, dz = plan(x)
+        c = yl - yt
+        h0 = yl - 0.855 * c
+        secs.append([V((x, h0, dz + th * 0.15)), V((x, yt, dz + 0.008)), V((x, yt, dz - 0.008)), V((x, h0, dz - th * 0.11))])
+    kit.loft(bm, secs)
+    kit.part('elevon_R', bm, ['paint_grey'], bevel=0.004, parent=wing)
+    bm = bmesh.new()
+    for x in (1.7, 2.7, 3.6):
+        yl, yt, th, dz = plan(x)
+        h0 = yl - 0.85 * (yl - yt)
+        kit.box(bm, (x, h0 - 0.06, dz - th * 0.1 - 0.03), (0.06, 0.32, 0.06))
+    kit.part('elevon_hinges', bm, 'metal_dark', parent=wing)
+    # Winglets, canted out, the livery's second colour at the tips.
+    cant = Matrix.Rotation(math.radians(14), 3, 'Y')
+    def fin_ring(z, yl, yt, t):
+        c = yl - yt
+        pts = [(0.0, yl), (t * 0.5, yl - c * 0.2), (t * 0.35, yl - c * 0.7), (0.0, yt), (-t * 0.35, yl - c * 0.7), (-t * 0.5, yl - c * 0.2)]
+        return [cant @ V((x, y, z)) + V((4.28, 0, 0.1)) for x, y in pts]
+    bm = bmesh.new()
+    kit.loft(bm, [fin_ring(0.0, -2.75, -5.02, 0.1), fin_ring(0.95, -3.85, -5.15, 0.07)])
+    kit.part('winglet_R', bm, 'paint_grey', bevel=0.01, parent=wing)
+    bm = bmesh.new()
+    kit.loft(bm, [fin_ring(0.95, -3.85, -5.15, 0.072), fin_ring(1.3, -4.25, -5.2, 0.06)])
+    kit.part('winglet_tip_R', bm, 'paint_dark', bevel=0.008, parent=wing)
+    bm = bmesh.new()
+    kit.sphere(bm, cant @ V((0.0, -2.78, 0.06)) + V((4.3, 0, 0.1)), 0.04, 8)
     kit.part('navlight_R', bm, 'nav_green', parent=wing)
 
-    # Engines: slim nacelles faired into the rear fuselage.
-    at = V((1.62, 0, 0.0))
-    bm = bmesh.new()
-    kit.lathe(bm, [(r, y) for y, r in kit.stations([(-0.6, 0.42), (-0.9, 0.56), (-1.4, 0.62), (-3.0, 0.64), (-5.4, 0.63), (-6.2, 0.58), (-6.5, 0.55)], 0.9)], 16, at)
-    kit.panelize(bm, inset=0.02, depth=-0.01, seam=1, paint=lambda c, n: 2 if n.z > 0.5 else 0)
-    nac = kit.part('engine_R', bm, ['paint_grey', 'seam', 'paint_bone'], parent=ship)
-    bm = bmesh.new()
-    kit.loft(bm, [kit.ring_y([(x + 1.05, z) for x, z in kit.chamfer_rect(0.9, 0.55, 0.15, 0.32)], y) for y in (-0.8, -5.6)])
-    kit.part('fairing_R', bm, 'paint_grey', bevel=0.02, parent=nac)
-    bm = bmesh.new()
-    kit.lathe(bm, [(0.5, -6.3), (0.56, -6.5), (0.52, -7.2), (0.44, -7.25), (0.46, -6.6)], 20, at, cap_start=False, cap_end=False)
-    for k in range(12):
-        a = 2 * math.pi * k / 12
-        d = V((math.cos(a), 0, math.sin(a)))
-        rot = kit.frame_from_normal(d, V((0, -1, 0)))
-        kit.box(bm, at + d * 0.55 + V((0, -6.95, 0)), (0.2, 0.6, 0.03), rot)
-    kit.part('nozzle_R', bm, 'engine', bevel=0.006, parent=nac)
-    bm = bmesh.new()
-    kit.lathe(bm, [(0.01, -6.3), (0.4, -6.45), (0.4, -6.55)], 20, at)
-    kit.part('burner_R', bm, 'glow_engine', parent=nac)
-    bm = bmesh.new()
-    kit.lathe(bm, [(0.42, -0.58), (0.3, -0.9), (0.1, -1.2), (0.01, -1.25)], 20, at, cap_start=False)
-    kit.part('intake_R', bm, 'metal', parent=nac)
-    bm = bmesh.new()
-    for y in (-1.8, -2.4, -3.0, -4.6):
-        kit.lathe(bm, [(0.645, y), (0.67, y - 0.1), (0.645, y - 0.2)], 24, at, cap_start=False, cap_end=False)
-    for k in range(8):
-        a = 2 * math.pi * (k + 0.5) / 8
-        d = V((math.cos(a), 0, math.sin(a)))
-        rot = kit.frame_from_normal(d, V((0, 1, 0)))
-        kit.box(bm, at + d * 0.66 + V((0, -5.6, 0)), (0.08, 0.9, 0.05), rot)
-    kit.part('engine_detail_R', bm, 'metal', parent=nac)
-
-    # Tail fins, canted out.
-    cant = Matrix.Rotation(math.radians(-22), 3, 'Y')
-    def fin_pts(pts, t):
-        return [cant @ (p + V((t, 0, 0))) + V((0.85, 0, 0.55)) for p in pts]
-    pts = [V((0, -3.2, 0)), V((0, -6.3, 0)), V((0, -6.6, 1.9)), V((0, -5.3, 1.9))]
-    bm = bmesh.new()
-    kit.loft(bm, [fin_pts(pts, -0.05), fin_pts(pts, 0.05)])
-    fin = kit.part('fin_R', bm, 'paint_grey', bevel=0.015, parent=ship)
-    tip = [V((0, -5.35, 1.55)), V((0, -6.55, 1.55)), V((0, -6.6, 1.9)), V((0, -5.3, 1.9))]
-    bm = bmesh.new()
-    kit.loft(bm, [fin_pts(tip, -0.065), fin_pts(tip, 0.065)])
-    kit.part('fintip_R', bm, 'paint_ember', parent=fin)
-    bm = bmesh.new()
-    for k in range(4):
-        kit.loft(bm, [fin_pts([V((0, -3.6 - k * 0.6, 0.2)), V((0, -3.9 - k * 0.6, 0.2)), V((0, -4.1 - k * 0.6, 1.2)), V((0, -3.8 - k * 0.6, 1.2))], t) for t in (-0.07, 0.07)])
-    kit.part('fin_ribs_R', bm, 'paint_dark', parent=fin)
-
-    for o in (wing, nac, fin):
-        twin(o, 'L')
+    twin(wing, 'L')
     for o in [o for o in bpy.data.objects if o.name.startswith('navlight_L')]:
         o.data.materials[0] = kit.material('nav_red')
+    rad = bpy.data.objects['radiator_R']
+    twin(rad, 'L')
+    twin(bpy.data.objects['radiator_tubes_R'], 'L')
 
-    # Small machines on the skin.
+    # Engines: two bells on a thrust frame, gimbal rams, a body flap under.
+    nz = bmesh.new()
+    inner = bmesh.new()
+    rams = bmesh.new()
+    glow = bmesh.new()
+    prof = [(0.2, -6.62), (0.15, -6.78), (0.2, -6.9), (0.29, -7.08), (0.37, -7.3), (0.43, -7.52), (0.46, -7.7)]
+    for sx in (-1, 1):
+        at = V((sx * 0.52, 0.0, 0.28))
+        _bell(nz, at, prof, 44, flute=0.004)
+        kit.lathe(inner, [(0.24, -6.5), (0.25, -6.62), (0.17, -6.76)], 24, at, cap_start=False, cap_end=False)
+        kit.lathe(inner, [(0.235, -6.86), (0.245, -6.86), (0.245, -6.93), (0.235, -6.93)], 24, at)
+        kit.lathe(glow, [(0.01, -6.79), (0.15, -6.8), (0.15, -6.82)], 16, at)
+        for a in (0.6, 2.2):
+            d = V((math.cos(a), 0, math.sin(a)))
+            kit.cylinder(rams, at + d * 0.42 + V((0, -6.6, 0)), at + d * 0.24 + V((0, -6.92, 0)), 0.03, 8)
+            kit.cylinder(rams, at + d * 0.42 + V((0, -6.6, 0)), at + d * 0.38 + V((0, -6.7, 0)), 0.045, 8)
+    kit.part('nozzles', nz, 'nozzle', parent=fus)
+    kit.part('engine_collars', inner, 'engine', parent=fus)
+    kit.part('engine_rams', rams, 'pipe_steel', parent=fus)
+    kit.part('burners', glow, 'glow_engine', parent=fus)
     bm = bmesh.new()
-    for side in (-1, 1):
-        kit.greeble(bm, surf, (side * 0.9, -5.4, 3), (0, 0, -1), 'box', 0.9, rng)
-        kit.greeble(bm, surf, (side * 3, 6.3, 0.1), (-side, 0, 0), 'box', 0.35, rng)
-        kit.greeble(bm, surf, (side * 3, 5.9, 0.1), (-side, 0, 0), 'box', 0.35, rng)
-        kit.greeble(bm, surf, (side * 3, -6.0, 0.1), (-side, 0, 0), 'box', 0.4, rng)
-        kit.greeble(bm, surf, (side * 2, -2.0, -3), (-side * 0.4, 0, 1), 'pipe', 1.0)
-    kit.part('greebles', bm, 'metal', bevel=0.005, parent=fus)
+    kit.loft(bm, [kit.ring_y(kit.chamfer_rect(1.9, 0.1, 0.03, -0.24), y) for y in (-6.5, -7.35)])
+    flap = kit.part('body_flap', bm, ['heat_tile'], bevel=0.01, parent=fus)
+
+    # Lift-jet grilles where the game fires them (reach_ship.gd), RCS quads
+    # at the four corners, antennas, and the running lights.
     bm = bmesh.new()
-    kit.greeble(bm, surf, (0, 6.8, -2), (0, 0, 1), 'dome', 1.4)
-    kit.greeble(bm, surf, (0.35, -5.0, 3), (0, 0, -1), 'antenna', 1.2)
-    kit.greeble(bm, surf, (-0.35, -4.6, 3), (0, 0, -1), 'antenna', 0.8)
-    kit.part('sensors', bm, 'paint_dark', parent=fus)
+    for at, size in ((V((0.0, 4.6, -0.505)), (0.62, 0.62)), (V((1.6, -2.4, -0.33)), (0.56, 0.56)), (V((-1.6, -2.4, -0.33)), (0.56, 0.56))):
+        kit.box(bm, at, (size[0], size[1], 0.02))
+        for k in range(6):
+            kit.box(bm, at + V((0, -size[1] / 2 + (k + 0.5) * size[1] / 6, -0.012)), (size[0] * 0.9, 0.03, 0.02))
+    kit.part('lift_grilles', bm, 'engine', parent=fus)
     bm = bmesh.new()
-    kit.sphere(bm, (0, -6.5, 0.6), 0.06, 8)
+    nzl = bmesh.new()
+    for s in (-1, 1):
+        _rcs(bm, nzl, surf, (s * 2.0, 6.55, 0.6), (-s, 0, -0.35))
+        _rcs(bm, nzl, surf, (s * 2.2, -5.75, 0.7), (-s, 0, -0.4))
+    kit.part('rcs_pods', bm, 'paint_grey', bevel=0.008, parent=fus)
+    kit.part('rcs_nozzles', nzl, 'engine', parent=fus)
+    bm = bmesh.new()
+    kit.greeble(bm, surf, (0.0, 2.6, -2.0), (0, 0, 1), 'antenna', 0.7)
+    kit.greeble(bm, surf, (0.35, -3.6, -2.0), (0, 0, 1), 'antenna', 0.5)
+    kit.box(bm, (0.0, -0.8, -0.515), (0.06, 0.4, 0.03))
+    kit.box(bm, (0.5, 6.0, -0.47), (0.26, 0.26, 0.012))
+    kit.part('antennas', bm, 'paint_dark', parent=fus)
+    bm = bmesh.new()
+    kit.sphere(bm, (0.0, -6.45, 1.18), 0.05, 8)
+    kit.sphere(bm, (0.0, 1.6, -0.53), 0.05, 8)
     kit.part('navlight_tail', bm, 'nav_white', parent=fus)
+    # Hazard chevrons by each RCS quad, as on real hulls.
+    bm = bmesh.new()
+    for s in (-1, 1):
+        for y in (6.95, -5.25):
+            h = surf.hit((s * 2.0, y, 0.55), (-s, 0, -0.3))
+            if h:
+                loc, nrm, _ = h
+                kit.box(bm, loc + nrm * 0.004, (0.22, 0.06, 0.004), kit.frame_from_normal(nrm))
+    kit.part('hazard_marks', bm, 'hazard', parent=fus)
     return ship
 
 

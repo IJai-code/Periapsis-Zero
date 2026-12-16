@@ -78,8 +78,10 @@ func _ready() -> void:
 	_ends_mat = _own(_ends)
 	_twig_mat = _own(_twigs)
 	_ash_mat = _own(_ash)
-	_log_base = _tint_of(_log_mat)
-	_ends_base = _tint_of(_ends_mat)
+	# Weathered, smoked firewood is dark grey-brown, not fresh pale bark:
+	# under the fire's own light, pale logs read as plastic.
+	_log_base = _tint_of(_log_mat) * Color(0.42, 0.38, 0.35)
+	_ends_base = _tint_of(_ends_mat) * Color(0.6, 0.52, 0.46)
 	_ash_base = _tint_of(_ash_mat)
 	if _logs: _logs_home = _logs.transform
 	if _ends: _ends_home = _ends.transform

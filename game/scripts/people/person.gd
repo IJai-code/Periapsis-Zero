@@ -169,6 +169,9 @@ func _dress_quat(body: Node3D) -> void:
 			if not src:
 				continue
 			var n := String(src.resource_name).to_lower()
+			if n.begins_with("crew_"):
+				mi.set_surface_override_material(i, _crew_gear(n, src))
+				continue
 			if n.contains("hair") or n.contains("brow") or n.contains("beard"):
 				var h := src.duplicate() as StandardMaterial3D
 				h.albedo_color = HAIR.get(QUAT[who][0], Color(0.2, 0.15, 0.1)) * 2.2
@@ -177,6 +180,40 @@ func _dress_quat(body: Node3D) -> void:
 				h.cull_mode = BaseMaterial3D.CULL_DISABLED
 				h.roughness = 0.55
 				mi.set_surface_override_material(i, h)
+
+## Work gear (art/godot/crew_people.py): the parka in the person's colour,
+## charcoal trousers, black boots, the rebreather pack and its lamp.
+func _crew_gear(n: String, src: StandardMaterial3D) -> Material:
+	if n.begins_with("crew_parka") or n.begins_with("crew_trousers"):
+		var parka := n.begins_with("crew_parka")
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/crew_cloth.gdshader")
+		var id := "Fabric048" if parka else "Fabric030"
+		m.set_shader_parameter("color", QUAT[who][1] if parka else Color(0.17, 0.17, 0.18))
+		m.set_shader_parameter("fabric_albedo", load("res://assets/materials/%s/%s_2K-JPG_Color.jpg" % [id, id]))
+		m.set_shader_parameter("fabric_normal", load("res://assets/materials/%s/%s_2K-JPG_NormalGL.jpg" % [id, id]))
+		m.set_shader_parameter("fold_normal", src.normal_texture)
+		m.set_shader_parameter("fold_ao", src.ao_texture if src.ao_texture else src.roughness_texture)
+		m.set_shader_parameter("tiling", 5.0 if parka else 7.0)
+		m.set_shader_parameter("tape", 1.0 if parka else 0.0)
+		m.set_shader_parameter("rough", 0.62 if parka else 0.85)
+		return m
+	var std := StandardMaterial3D.new()
+	if n.begins_with("crew_boots"):
+		std.albedo_color = Color(0.07, 0.065, 0.06)
+		std.roughness = 0.55
+		std.normal_enabled = src.normal_texture != null
+		std.normal_texture = src.normal_texture
+	elif n.begins_with("crew_light"):
+		std.albedo_color = Color(0.1, 0.06, 0.02)
+		std.emission_enabled = true
+		std.emission = Color(1.0, 0.62, 0.2)
+		std.emission_energy_multiplier = 2.5
+	else:
+		std.albedo_color = Color(0.12, 0.125, 0.13)
+		std.roughness = 0.42
+		std.metallic = 0.15
+	return std
 
 static func _is_hair(part: String) -> bool:
 	for h in ["short0", "ponytail", "braid", "bob0", "long0", "afro"]:

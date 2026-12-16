@@ -229,8 +229,10 @@ func _hearth_livery() -> void:
 	add_to_group("season_watch")
 	var paint: Array = Season.LIVERIES[Season.equipped("livery")]
 	var swap := {
-		"paint_grey": Surfaces._pbr("MetalPlates013", 1.4, paint[1], true),
-		"paint_dark": Surfaces._pbr("MetalPlates013", 1.4, paint[2], true),
+		# Thermal paint, clean but flown: the hull's vertex colours carry
+		# each panel's tone and the re-entry scorch (art/godot/ships.py).
+		"paint_grey": Surfaces._vc(Surfaces._pbr("Plastic013A", 1.0, paint[1], true)),
+		"paint_dark": Surfaces._vc(Surfaces._pbr("Plastic013A", 1.0, paint[2], true)),
 	}
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
@@ -248,11 +250,13 @@ func wants_mouse() -> bool:
 
 ## A hull of boxes and three feet (spheres) the size of the model.
 func _shapes() -> void:
+	# Godot axes: art/godot/ships.py's (x, y, z) is (x, z, -y) here.
 	for spec in [
-		[Vector3(0.09, 0.31, -0.95), Vector3(2.5, 1.6, 14.9)],
-		[Vector3(0.0, -0.15, 1.1), Vector3(13.2, 0.55, 5.3)],
-		[Vector3(-1.6, -0.0, 3.5), Vector3(1.4, 1.3, 6.0)],
-		[Vector3(1.6, -0.0, 3.5), Vector3(1.4, 1.3, 6.0)],
+		[Vector3(0.0, 0.28, -0.38), Vector3(2.56, 1.56, 16.1)],
+		[Vector3(0.0, 1.3, -3.38), Vector3(1.6, 0.96, 5.05)],
+		[Vector3(0.0, -0.03, 1.4), Vector3(8.9, 0.5, 8.0)],
+		[Vector3(-4.5, 0.75, 4.0), Vector3(0.3, 1.3, 2.4)],
+		[Vector3(4.5, 0.75, 4.0), Vector3(0.3, 1.3, 2.4)],
 	]:
 		var cs := CollisionShape3D.new()
 		var b := BoxShape3D.new()
@@ -271,23 +275,48 @@ func _shapes() -> void:
 ## Landing legs: a strut and a pad under each foot, kept so they can fold
 ## up into the hull as she lifts.
 func _gear() -> void:
+	# An oleo leg: a painted sleeve, the chrome piston out of it, a dished
+	# footpad on a ball joint.
 	var m := Surfaces.get_material("metal")
+	var sleeve_m := Surfaces.get_material("metal_dark")
 	for p in [Vector3(0.0, -1.55, -6.2), Vector3(-2.4, -1.55, 2.2), Vector3(2.4, -1.55, 2.2)]:
 		var strut := MeshInstance3D.new()
 		var c := CylinderMesh.new()
-		c.top_radius = 0.09
+		c.top_radius = 0.12
 		c.bottom_radius = 0.12
-		c.height = 1.25
-		c.material = m
+		c.height = 0.9
+		c.radial_segments = 16
+		c.material = sleeve_m
 		strut.mesh = c
 		strut.position = p + Vector3(0, 0.62, 0)
 		add_child(strut)
+		var piston := MeshInstance3D.new()
+		var pcm := CylinderMesh.new()
+		pcm.top_radius = 0.075
+		pcm.bottom_radius = 0.075
+		pcm.height = 0.56
+		pcm.radial_segments = 12
+		pcm.material = m
+		piston.mesh = pcm
+		piston.position = Vector3(0, -0.6, 0)
+		strut.add_child(piston)
+		var collar := MeshInstance3D.new()
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.145
+		cc.bottom_radius = 0.145
+		cc.height = 0.06
+		cc.radial_segments = 16
+		cc.material = sleeve_m
+		collar.mesh = cc
+		collar.position = Vector3(0, -0.43, 0)
+		strut.add_child(collar)
 		var pad := MeshInstance3D.new()
 		var pc := CylinderMesh.new()
-		pc.top_radius = 0.28
-		pc.bottom_radius = 0.34
-		pc.height = 0.1
-		pc.material = m
+		pc.top_radius = 0.16
+		pc.bottom_radius = 0.36
+		pc.height = 0.12
+		pc.radial_segments = 20
+		pc.material = sleeve_m
 		pad.mesh = pc
 		pad.position = p + Vector3(0, -0.2, 0)
 		add_child(pad)
@@ -306,9 +335,10 @@ func _gear_pose() -> void:
 		pad.scale = Vector3.ONE * lerpf(0.55, 1.0, _gear_k)
 
 func _plumes_make() -> void:
-	for x in [-1.62, 1.62]:
+	# Two bells on the base (ships.py: x = 0.52, z = 0.28, exits at 7.7).
+	for x in [-0.52, 0.52]:
 		var c := CylinderMesh.new()
-		c.top_radius = 0.42
+		c.top_radius = 0.4
 		c.bottom_radius = 0.05
 		c.height = 1.0
 		c.radial_segments = 16
@@ -323,7 +353,7 @@ func _plumes_make() -> void:
 		mi.mesh = c
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.rotation_degrees = Vector3(-90, 0, 0)
-		mi.position = Vector3(x, 0.0, 7.3)
+		mi.position = Vector3(x, 0.28, 7.75)
 		mi.set_meta("plume", true)
 		model.add_child(mi)
 		_plumes.append(pm)
@@ -364,10 +394,10 @@ func _cockpit() -> void:
 		m.emission = c
 		m.emission_energy_multiplier = e
 		return m
-	var named := {"screen_main": glow.call(Color(0.12, 0.3, 0.72), 1.2), "screen_status": glow.call(Color(0.04, 0.26, 0.1), 1.5),
+	var named := {"screen_main": glow.call(Color(0.04, 0.1, 0.16), 1.0), "screen_status": glow.call(Color(0.03, 0.12, 0.06), 1.0),
+		"screen_nav": glow.call(Color(0.02, 0.06, 0.1), 1.0),
 		"screen_log": glow.call(Color(0.06, 0.3, 0.14), 1.4), "cabin_lamp": glow.call(Color(1.0, 0.7, 0.4), 2.4),
-		"alarm_lamp": glow.call(Color(0.5, 0.06, 0.04), 1.0), "knob_blue": glow.call(Color(0.35, 0.55, 1.0), 0.8),
-		"knob_teal": glow.call(Color(0.3, 0.9, 0.8), 0.8), "knob_cream": glow.call(Color(1.0, 0.92, 0.75), 0.7)}
+		"alarm_lamp": glow.call(Color(0.5, 0.06, 0.04), 1.0)}
 	for key in named:
 		var mi := cockpit.find_child(key, true, false) as MeshInstance3D
 		if mi:
@@ -378,13 +408,15 @@ func _cockpit() -> void:
 	_needle = cockpit.find_child("dial_needle", true, false) as Node3D
 	if _needle:
 		_needle_rest = _needle.basis
-	# The two screens, live (KestrelScreens), over the dash's glass (where
-	# art/godot/kestrel_cockpit.py says they are).
+	# The three screens, live (KestrelScreens), over the displays' glass
+	# (where art/godot/kestrel_cockpit.py prints that they are).
 	var mn := Vector3(0.0, 0.342, 0.9397).normalized()
 	var sn := Vector3(0.4698, 0.342, 0.8138).normalized()
+	var nn := Vector3(-0.4698, 0.342, 0.8138).normalized()
 	screens = KestrelScreens.make(self, cockpit,
-		Transform3D(Basis.looking_at(-mn, Vector3.UP), Vector3(0.0, 0.9831, -4.0658) + mn * 0.003), Vector2(0.48, 0.3),
-		Transform3D(Basis.looking_at(-sn, Vector3.UP), Vector3(-0.4549, 1.0106, -3.9909) + sn * 0.003), Vector2(0.27, 0.22))
+		Transform3D(Basis.looking_at(-mn, Vector3.UP), Vector3(0.0, 0.9924, -4.0841) + mn * 0.002), Vector2(0.4, 0.263),
+		Transform3D(Basis.looking_at(-sn, Vector3.UP), Vector3(-0.4639, 1.0253, -4.0066) + sn * 0.002), Vector2(0.24, 0.208),
+		Transform3D(Basis.looking_at(-nn, Vector3.UP), Vector3(0.4682, 1.0488, -4.014) + nn * 0.002), Vector2(0.24, 0.208))
 	# The ship log's terminal on the back wall, seen climbing in.
 	var term := Label3D.new()
 	term.text = "SHIP LOG\n\nrumours: L\nmap: M"
@@ -397,10 +429,11 @@ func _cockpit() -> void:
 	term.position = Vector3(0.32, 1.05, -1.157)
 	term.rotation_degrees = Vector3(0, 180, 0)
 	cockpit.add_child(term)
-	# A warm lamp over the dash, one in the well behind the seat.
+	# A floodlight over the panel (cool, dim, as a real cockpit's), a warm
+	# one in the well behind the seat.
 	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.75, 0.5)
-	lamp.light_energy = 0.55
+	lamp.light_color = Color(0.86, 0.92, 1.0)
+	lamp.light_energy = 0.4
 	lamp.omni_range = 1.9
 	lamp.position = Vector3(0.0, 1.32, -3.85)
 	lamp.shadow_enabled = false
@@ -1058,7 +1091,7 @@ func show_cockpit(on: bool) -> void:
 	if _canopy:
 		_canopy.visible = on or not piloted
 	if _canopy_frame:
-		_canopy_frame.visible = on or not piloted
+		_canopy_frame.visible = true
 
 ## The tower camera follows her up, a little rattled by the engines, until
 ## the cut back into the seat two thirds of the way through the climb.
@@ -1215,8 +1248,10 @@ func _cameras() -> void:
 	cockpit.visible = not _view_chase
 	if _canopy:
 		_canopy.visible = _view_chase
+	# The cabin's frame is what the panes are set in: seen from the seat
+	# too (art/godot/ships.py builds it as a shell with the panes cut out).
 	if _canopy_frame:
-		_canopy_frame.visible = _view_chase or not piloted
+		_canopy_frame.visible = true
 
 ## The hatch: a plate in her belly behind the seat, hinged at its back
 ## edge, that swings down into a ramp with rungs on it; a warm light in the

@@ -47,12 +47,14 @@ uniform float fade_end = 120.0;
 uniform vec3 walker_at = vec3(0.0, -1e6, 0.0);
 varying float tip;
 varying float shade;
-// INSTANCE_CUSTOM: r = the tile (0..7), g = a tint.
+varying float dry;
+// INSTANCE_CUSTOM: r = the tile (0..7), g = a tint, b = cold and dry (Hearthstone).
 void vertex() {
 	float tile = floor(INSTANCE_CUSTOM.r * 255.0 + 0.5);
 	UV = (UV + vec2(mod(tile, 4.0), floor(tile / 4.0))) / vec2(4.0, 2.0);
 	tip = VERTEX.y;
 	shade = INSTANCE_CUSTOM.g;
+	dry = INSTANCE_CUSTOM.b;
 	vec3 w = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float t = TIME * 1.1 + w.x * 0.13 + w.z * 0.09 + w.y * 0.05;
 	float gust = sin(t) * 0.6 + sin(t * 2.3 + w.x * 0.4) * 0.3;
@@ -77,7 +79,12 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.45;
 	// A little greener than the scans (the crater is watered), each tuft
 	// its own shade.
-	vec3 col = c.rgb * vec3(0.92, 1.08, 0.82) * mix(0.85, 1.2, shade);
+	vec3 col = c.rgb * vec3(0.92, 1.08, 0.82);
+	// On a cold, thin-aired moon: tundra grass, mostly straw, a little
+	// olive left at the root of the green.
+	float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+	vec3 straw = mix(vec3(l), c.rgb, 0.3) * vec3(1.12, 0.98, 0.7) * 0.82;
+	col = mix(col, straw, dry) * mix(0.85, 1.2, shade);
 	// Darker at the root, where the blades shade each other.
 	col *= mix(0.55, 1.0, smoothstep(0.0, 0.45, tip));
 	ALBEDO = col;
@@ -114,6 +121,7 @@ static func field(site: Site, frame: Transform3D, radius: float, count: int, kee
 	var lite := Flow.lite()
 	if lite:
 		count = int(count * 0.65)
+	var cold := site.body.key == "hearthstone"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var list: Array[Transform3D] = []
@@ -142,6 +150,9 @@ static func field(site: Site, frame: Transform3D, radius: float, count: int, kee
 		if not ok:
 			continue
 		var tile := _pick(rng.randf())
+		# No flowers on the cold moon: tundra grass alone.
+		if cold and tile >= 6:
+			tile = 2 + tile % 2
 		# Scanned clumps are a hand high: grown to knee height in the middle
 		# of the field, shorter toward its edge.
 		var grow := rng.randf_range(1.6, 2.6) * lerpf(1.15, 0.8, r / radius) * (1.15 if lite else 1.0)
@@ -170,7 +181,7 @@ static func field(site: Site, frame: Transform3D, radius: float, count: int, kee
 		buf[k] = b.x.x; buf[k + 1] = b.y.x; buf[k + 2] = b.z.x; buf[k + 3] = o.x
 		buf[k + 4] = b.x.y; buf[k + 5] = b.y.y; buf[k + 6] = b.z.y; buf[k + 7] = o.y
 		buf[k + 8] = b.x.z; buf[k + 9] = b.y.z; buf[k + 10] = b.z.z; buf[k + 11] = o.z
-		buf[k + 12] = tiles[i] / 255.0; buf[k + 13] = rng.randf(); buf[k + 14] = 0.0; buf[k + 15] = 0.0
+		buf[k + 12] = tiles[i] / 255.0; buf[k + 13] = rng.randf(); buf[k + 14] = 1.0 if cold else 0.0; buf[k + 15] = 0.0
 	mm.buffer = buf
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm

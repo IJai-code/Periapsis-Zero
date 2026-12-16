@@ -46,7 +46,9 @@ const MATERIALS = ['MetalPlates006', 'MetalPlates013', 'PaintedMetal004', 'Metal
   // Lowdeck, the city on Hearth's lower ring.
   'Asphalt025C', 'Concrete034', 'Facade006', 'Tiles074', 'PaintedPlaster017', 'Bricks076C',
   // Hearth village, in the Reach.
-  'WoodSiding008', 'RoofingTiles006', 'Planks037A', 'Wood067']
+  'WoodSiding008', 'RoofingTiles006', 'Planks037A', 'Wood067',
+  // The Kestrel's foil blankets, the crew's parkas and trousers.
+  'Foil002', 'Fabric048', 'Fabric030']
 const cache = join(root, 'art/sources/ambientcg')
 mkdirSync(cache, { recursive: true })
 for (const id of MATERIALS) {

@@ -44,25 +44,27 @@ func _build() -> void:
 	var obs := _flat("observatory")
 	var cave := _flat("cave")
 	var pond := _flat("pond")
-	# Round the fire: benches, Mara's rocking chair, her woodpile.
+	# Round the fire: what a camp sits on (ammunition crates, a steel stool
+	# for Mara), her woodpile. Poly Haven's scans (CC0).
 	for k in 3:
 		var a := TAU * k / 3.0 + 0.9
-		put("valley-logbench", Vector2(cos(a), sin(a)) * 3.3, Vector2.ZERO, true, 1.0, 0.04)
-	put("ph/ph-Rockingchair_01", Vector2(-3.1, -1.5), Vector2.ZERO, true, 1.05)
-	# The houses, their porches toward the fire; Mara's beside it.
+		put("ph/ph-wooden_military_crate", Vector2(cos(a), sin(a)) * 3.2, Vector2.ZERO, true, 1.0, 0.02)
+	put("ph/ph-metal_stool_02", Vector2(-3.1, -1.5), Vector2.ZERO, true, 1.05, 0.02)
+	# The modules people live in, their porches toward the fire; Mara's
+	# beside it. Each with what a station module has round it.
 	for house in [["valley-house_b", Vector2(-15.0, 3.0)], ["valley-house_a", Vector2(4.0, 18.0)], ["valley-house_a", Vector2(14.0, -14.0)]]:
 		if chunk:
 			await get_tree().process_frame
-		put(house[0], house[1])
+		_dress_hab(put(house[0], house[1]))
 	put("valley-woodpile", Vector2(-9.5, -2.5), Vector2(-15.0, 3.0))
 	# (A frame between the pieces of work: a browser builds the village on
 	# its only thread, and a second without one is "page unresponsive" on a
 	# slower PC.)
 	if chunk:
 		await get_tree().process_frame
-	for spec in [["crate", Vector2(10.0, -8.0)], ["crate", Vector2(10.8, -8.6)], ["barrel", Vector2(-5.5, -13.0)],
-			]:
-		put("village-" + spec[0], spec[1])
+	for spec in [["wooden_military_crate", Vector2(10.0, -8.0)], ["plastic_crate_01", Vector2(10.9, -8.7)],
+			["small_lpg_tank", Vector2(-5.5, -13.0)], ["cement_bag", Vector2(11.6, -7.6)], ["old_tyre", Vector2(-6.6, -12.4)]]:
+		put("ph/ph-" + spec[0], spec[1], Vector2.ZERO, true, 1.0, 0.02)
 	# Poly Haven's scanned pieces (CC0, art/godot/polyhaven.py): a table and
 	# barrels about the houses, stumps and fallen trunks at the clearing's
 	# edge, mossy rocks under the crater's walls, ferns and shrubs by the
@@ -70,15 +72,14 @@ func _build() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
 	var placed := 0
-	for spec in [["WoodenTable_01", Vector2(-6.0, 9.0), 1.0, true], ["Barrel_01", Vector2(11.6, -9.4), 1.15, true],
-			["Barrel_01", Vector2(-17.6, -0.6), 1.15, true], ["Barrel_01", Vector2(-18.4, 0.3), 1.1, true],
+	for spec in [["portable_generator", Vector2(-6.0, 9.0), 1.0, true], ["barrel_stove", Vector2(11.6, -9.4), 1.15, true],
+			["propane_tank", Vector2(-17.6, -0.6), 1.1, true], ["metal_jerrycan", Vector2(-18.4, 0.3), 1.1, true],
+			["trash_can", Vector2(7.2, 15.4), 1.0, true], ["utility_box_01", Vector2(-9.0, 8.2), 1.0, true],
 			["tree_stump_01", Vector2(-30.0, 14.0), 1.5, true], ["tree_stump_02", Vector2(26.0, -24.0), 1.4, true],
 			["tree_stump_01", Vector2(36.0, 9.0), 1.3, true], ["dead_tree_trunk", Vector2(-35.0, -19.0), 2.2, true],
 			["dead_tree_trunk", Vector2(31.0, 27.0), 2.0, true], ["rock_moss_set_01", Vector2(-52.0, 32.0), 1.4, true],
 			["rock_moss_set_02", Vector2(70.0, -55.0), 1.5, true], ["rock_moss_set_01", Vector2(46.0, 44.0), 1.2, true],
-			["rock_moss_set_02", Vector2(-60.0, -62.0), 1.3, true], ["fern_02", Vector2(-19.5, 6.5), 1.0, false],
-			["fern_02", Vector2(7.5, 22.0), 1.0, false], ["fern_02", Vector2(18.0, -17.5), 1.0, false],
-			["fern_02", Vector2(-11.5, 6.0), 0.9, false], ["shrub_02", Vector2(-27.0, 23.0), 1.0, false],
+			["rock_moss_set_02", Vector2(-60.0, -62.0), 1.3, true], ["shrub_02", Vector2(-27.0, 23.0), 1.0, false],
 			["shrub_02", Vector2(25.0, 17.0), 0.9, false]]:
 		var a := rng.randf() * TAU
 		var at: Vector2 = spec[1]
@@ -115,7 +116,7 @@ func _build() -> void:
 		var lamps := int(start.distance_to(to) / 13.0)
 		for k in range(1, lamps + 1):
 			var p: Vector2 = start.lerp(to, float(k) / (lamps + 1)) + to.normalized().orthogonal() * (2.4 if k % 2 == 0 else -2.4)
-			lamp(put("valley-lamp2", p, p + to.normalized().orthogonal() * (-1.0 if k % 2 == 0 else 1.0)), Vector3(0, 2.25, 0.72), Color(1.0, 0.7, 0.4), 1.4, 8.0)
+			lamp(put("valley-lamp2", p, p + to.normalized().orthogonal() * (-1.0 if k % 2 == 0 else 1.0)), Vector3(0, 2.7, 0.72), Color(1.0, 0.84, 0.66), 1.5, 9.0)
 		if chunk:
 			await get_tree().process_frame
 	_signpost(Vector2(6.5, -2.0), {"Launch tower": pad, "Observatory": obs, "Old mine": cave, "Pond": pond, "Founders' dome": _flat("zerog")})
@@ -172,9 +173,7 @@ func _build() -> void:
 
 	if chunk:
 		await get_tree().process_frame
-	# Strings of little lanterns across the square, porch to porch.
-	_strings([Vector2(-15.0, 3.0), Vector2(4.0, 18.0), Vector2(14.0, -14.0)])
-	# Smoke from the chimneys.
+	# Steam from the modules' flues.
 	for n in get_children():
 		if n is Node3D and String(n.scene_file_path).contains("valley-house"):
 			_chimney(n as Node3D)
@@ -182,13 +181,13 @@ func _build() -> void:
 	# backdrop the camera is 26 m out on the pier and never moves: a fifth
 	# of the tufts is indistinguishable from all of them there, and it is
 	# most of the seconds the title takes to build on a small machine.
-	Flow.step("village: strings, chimneys")
+	Flow.step("village: chimneys")
 	clear.append_array(footprints())
 	clear.append([center.origin, 4.4])
 	if chunk:
-		await Grass.field(self, center, 64.0 if not backdrop else 40.0, 16000 if not backdrop else 4000, clear, 11, true)
+		await Grass.field(self, center, 64.0 if not backdrop else 40.0, 9000 if not backdrop else 2600, clear, 11, true)
 	else:
-		Grass.field(self, center, 64.0 if not backdrop else 40.0, 16000 if not backdrop else 4000, clear, 11)
+		Grass.field(self, center, 64.0 if not backdrop else 40.0, 9000 if not backdrop else 2600, clear, 11)
 	# Everything above is placed and never moves again: draw the repeated
 	# pieces (lamps, cliffs, benches, houses of a kind) as a handful of
 	# multimeshes rather than a hundred submissions.
@@ -202,68 +201,6 @@ func _build() -> void:
 		print("MERGE village saved %d draws, %d small things drawn only near" % [saved, culled])
 	done = true
 	built.emit()
-
-## Strings of bulbs hung between the houses' porches, sagging, warm: one
-## drawing for every bulb (a multimesh) and one for the wire.
-func _strings(houses: Array) -> void:
-	var bulbs: Array[Transform3D] = []
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in houses.size():
-		var a: Vector2 = houses[i]
-		var b: Vector2 = houses[(i + 1) % houses.size()]
-		# From a little in front of each porch, toward the fire.
-		var pa: Vector2 = a - a.normalized() * 5.0
-		var pb: Vector2 = b - b.normalized() * 5.0
-		var ga := ground(pa)
-		var gb := ground(pb)
-		var h0 := ga.origin + ga.basis.y * 4.6
-		var h1 := gb.origin + gb.basis.y * 4.6
-		var n := int(h0.distance_to(h1) / 0.4)
-		var prev := h0
-		for k in range(1, n + 1):
-			var t := float(k) / n
-			var up := (h0.lerp(h1, t)).normalized()
-			var p := h0.lerp(h1, t) - up * (sin(PI * t) * 1.6)
-			# The wire: a thin ribbon facing up.
-			var side := (p - prev).cross(up).normalized() * 0.015
-			for v in [prev - side, prev + side, p + side, prev - side, p + side, p - side]:
-				st.set_normal(up)
-				st.add_vertex(v)
-			if k % 3 == 0 and k < n:
-				bulbs.append(Transform3D(Basis(), p - up * 0.12))
-			prev = p
-	var wire := MeshInstance3D.new()
-	wire.mesh = st.commit()
-	var wm := StandardMaterial3D.new()
-	wm.albedo_color = Color(0.08, 0.07, 0.06)
-	wm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	wire.material_override = wm
-	wire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(wire)
-	var bm := SphereMesh.new()
-	bm.radius = 0.05
-	bm.height = 0.12
-	bm.radial_segments = 8
-	bm.rings = 4
-	var glow := StandardMaterial3D.new()
-	# Small and bright enough to bloom: a filament behind glass, not a
-	# flat orange disc.
-	glow.albedo_color = Color(1.0, 0.8, 0.55)
-	glow.emission_enabled = true
-	glow.emission = Color(1.0, 0.66, 0.3)
-	glow.emission_energy_multiplier = 4.5
-	bm.material = glow
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = bm
-	mm.instance_count = bulbs.size()
-	for i in bulbs.size():
-		mm.set_instance_transform(i, bulbs[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
 
 var pier_xf: Transform3D
 var pier_shore_flat := Vector2.ZERO
@@ -355,9 +292,24 @@ func _observatory() -> void:
 	add_child(n)
 	n.transform = Transform3D(Site.upright(d, o.transform * Vector3(0, 0.6, 8.0) - at), at)
 
+## A station module's things round it (Poly Haven's scans): the heat pump
+## on the porch, a security light by the door, gas bottles and a jerrycan
+## under the deck. In the module's own frame (Godot axes: front is +Z).
+func _dress_hab(h: Node3D) -> void:
+	for spec in [["exterior_aircon_unit", Vector3(3.4, 2.6, 2.3), PI], ["security_light", Vector3(-2.2, 5.05, 1.1), 0.0],
+			["propane_tank", Vector3(3.7, 0.0, -3.2), 0.0], ["propane_tank", Vector3(3.2, 0.0, -3.35), 0.6],
+			["metal_jerrycan", Vector3(1.7, 2.6, 3.5), 0.4], ["power_box_01", Vector3(4.55, 1.2, -1.6), -PI * 0.5]]:
+		var n: Node3D = load("res://art/ph/ph-%s.glb" % spec[0]).instantiate()
+		Surfaces.apply(n)
+		h.add_child(n)
+		n.position = spec[1]
+		n.rotation.y = spec[2]
+
+## Steam and heater exhaust from a module's flue (art/godot/hearth_valley.py
+## puts the stack's cap there).
 func _chimney(cabin: Node3D) -> void:
 	var two := String(cabin.scene_file_path).contains("house_b")
-	var p := VerdanceSite._mist(Vector3(-2.0, 11.4, -3.2) if two else Vector3(-2.9, 9.3, -3.0))
+	var p := VerdanceSite._mist(Vector3(-2.0, 10.6, -3.2) if two else Vector3(-2.9, 7.7, -3.0))
 	p.amount = 14
 	p.lifetime = 7.0
 	p.emission_box_extents = Vector3(0.15, 0.1, 0.15)

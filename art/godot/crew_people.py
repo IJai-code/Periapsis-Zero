@@ -9,11 +9,13 @@ R is how much of a vertex is suit (not skin), G how much is boot.
 
 Writes game/art/people/q-<name>.gltf (+ .bin), sharing textures in tex/.
 """
+import math
 import os
 import sys
 
 import bmesh
 import bpy
+from mathutils import Matrix, Vector as V
 
 args = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = args[0], args[1]
@@ -150,6 +152,187 @@ def retarget(src, tgt, action, name):
     return act
 
 
+def _ss(a, b, x):
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def _weights(o, bm):
+    gn = {g.index: g.name for g in o.vertex_groups}
+    dl = bm.verts.layers.deform.active
+    return lambda v: {gn.get(k, ''): x for k, x in v[dl].items()} if dl else {}
+
+
+def _inflate(o, d, drop=None):
+    """Push a garment out along its normals by `d` (a padded layer over it),
+    first dropping the vertices `drop(weights)` says to."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    w = _weights(o, bm)
+    if drop:
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if drop(w(v))], context='VERTS')
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * d
+    bm.to_mesh(o.data)
+    bm.free()
+
+
+def _skinned(name, bm, arm, bone, mat):
+    """A rigid piece of kit riding on one bone."""
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    me.materials.append(mat)
+    for p in me.polygons:
+        p.use_smooth = True
+    g = o.vertex_groups.new(name=bone)
+    g.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+    o.parent = arm
+    mod = o.modifiers.new('arm', 'ARMATURE')
+    mod.object = arm
+    return o
+
+
+def _mat(src, name):
+    m = src.copy()
+    m.name = name
+    return m
+
+
+def dress(arm, objs):
+    """The Reach's people dress for a cold, thin-aired moon: a quilted work
+    parka (their garments' own folds, padded out), work trousers, boots,
+    a collar with the hood rolled behind it, a small rebreather pack and
+    reflective tape. The fantasy outfit's leather and buckles go."""
+    meshes = [o for o in objs if o.type == 'MESH']
+    for o in list(meshes):
+        if any(k in o.name for k in ('Pauldron', 'Bracer', 'Belt')):
+            bpy.data.objects.remove(o, do_unlink=True)
+            meshes.remove(o)
+    src = next(m for o in meshes for m in o.data.materials if m and ('Peasant' in m.name or 'Ranger' in m.name))
+    parka, trousers, boots = _mat(src, 'Crew_Parka'), _mat(src, 'Crew_Trousers'), _mat(src, 'Crew_Boots')
+    bones = arm.data.bones
+    at = lambda b, tail=False: arm.matrix_world @ (bones[b].tail_local if tail else bones[b].head_local)
+    hand = lambda w: sum(x for k, x in w.items() if k.startswith(('hand_', 'index_', 'middle_', 'pinky_', 'ring_', 'thumb_'))) > 0.35
+    shell = []
+    for o in meshes:
+        n = o.name
+        if '_Body' in n:
+            _inflate(o, 0.026)
+            o.data.materials.clear()
+            o.data.materials.append(parka)
+            shell.append(o)
+        elif '_Arms' in n:
+            sl = o.copy()
+            sl.data = o.data.copy()
+            sl.name = n.replace('Arms', 'Sleeves')
+            bpy.context.collection.objects.link(sl)
+            _inflate(sl, 0.026, hand)
+            sl.data.materials.clear()
+            sl.data.materials.append(parka)
+            shell.append(sl)
+        elif '_Legs' in n:
+            _inflate(o, 0.012)
+            o.data.materials.clear()
+            o.data.materials.append(trousers)
+        elif '_Feet' in n:
+            _inflate(o, 0.008)
+            o.data.materials.clear()
+            o.data.materials.append(boots)
+    # Reflective tape, in the vertex colours' red: a band round the chest
+    # and one round each upper arm.
+    chest = at('spine_03').z + 0.04
+    for o in shell:
+        me = o.data
+        # (Some garments come with a white colour layer of their own: it
+        # goes, or the exporter writes it in place of the tape.)
+        for a in list(me.color_attributes):
+            me.color_attributes.remove(a)
+        col = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        w = _weights(o, bm)
+        tape = []
+        for v in bm.verts:
+            p = o.matrix_world @ v.co
+            k = 1.0 - _ss(0.012, 0.022, abs(p.z - chest)) if '_Body' in o.name else 0.0
+            ww = w(v)
+            for s in ('l', 'r'):
+                if ww.get(f'upperarm_{s}', 0) > 0.5:
+                    a, b = at(f'upperarm_{s}'), at(f'upperarm_{s}', True)
+                    t = (p - a).dot((b - a).normalized()) / (b - a).length
+                    k = max(k, 1.0 - _ss(0.03, 0.05, abs(t - 0.62)))
+            tape.append(k)
+        bm.free()
+        for i, k in enumerate(tape):
+            col.data[i].color = (k, 0.0, 0.0, 1.0)
+        me.color_attributes.active_color = col
+        me.color_attributes.render_color_index = 0
+    # Collar and the rolled hood: a padded ring where the neck leaves the
+    # parka, the hood a soft roll behind it.
+    neck, head = at('neck_01'), at('Head')
+    toe = at('ball_l') - at('foot_l')
+    fwd = V((toe.x, toe.y, 0)).normalized()
+    up = (head - neck).normalized()
+    body = [o for o in shell if '_Body' in o.name][0]
+    rad = []
+    for v in body.data.vertices:
+        p = body.matrix_world @ v.co
+        if abs((p - neck).dot(up)) < 0.03:
+            q = p - neck
+            rad.append((q - up * q.dot(up)).length)
+    r0 = (sorted(rad)[len(rad) // 8] if rad else 0.06) + 0.004
+    bm = bmesh.new()
+    rot = up.to_track_quat('Z', 'Y').to_matrix()
+    res = bmesh.ops.create_circle(bm, segments=24, radius=1.0)
+    ring = res['verts']
+    prof = []
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        prof.append((math.cos(a) * 0.016, math.sin(a) * 0.026))
+    bmesh.ops.delete(bm, geom=ring, context='VERTS')
+    rings = []
+    for j in range(24):
+        a = 2 * math.pi * j / 24
+        d = V((math.cos(a), math.sin(a), 0))
+        back = max(0.0, -(rot @ d).dot(fwd))
+        rr = r0 + 0.006 + back * 0.022
+        rings.append([bm.verts.new(neck + rot @ (d * (rr + dx * (1 + back)) + V((0, 0, 0.012 + dz * (1 + back * 1.6))))) for dx, dz in prof])
+    for j in range(24):
+        a_, b_ = rings[j], rings[(j + 1) % 24]
+        for i in range(8):
+            bm.faces.new((a_[i], a_[(i + 1) % 8], b_[(i + 1) % 8], b_[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    _skinned('Crew_Collar', bm, arm, 'spine_03', parka)
+    # The pack: a rebreather on the back, a hose over the shoulder, a
+    # status lamp.
+    s3 = at('spine_03')
+    back_d = max(((body.matrix_world @ v.co) - s3).dot(-fwd) for v in body.data.vertices
+                  if abs((body.matrix_world @ v.co).z - s3.z) < 0.08)
+    side = fwd.cross(V((0, 0, 1))).normalized()
+    c = s3 - fwd * (back_d + 0.06) - V((0, 0, 0.06))
+    pm = bpy.data.materials.new('Crew_Pack')
+    bm = bmesh.new()
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    basis = Matrix((side, -fwd, V((0, 0, 1)))).transposed().to_4x4()
+    m = Matrix.Translation(c) @ basis @ Matrix.Diagonal((0.24, 0.1, 0.3, 1.0))
+    bmesh.ops.transform(bm, matrix=m, verts=res['verts'])
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges], offset=0.025, segments=2, affect='EDGES')
+    for sx in (-1, 1):
+        cyl = bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=0.035, radius2=0.035, depth=0.26)
+        q = Matrix.Translation(c + side * sx * 0.135 - fwd * 0.01)
+        bmesh.ops.transform(bm, matrix=q, verts=cyl['verts'])
+    _skinned('Crew_Pack', bm, arm, 'spine_03', pm)
+    lm = bpy.data.materials.new('Crew_Light')
+    bm = bmesh.new()
+    res = bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(c - fwd * 0.052 + V((0, 0, 0.1))) @ Matrix.Diagonal((0.05, 0.005, 0.012, 1.0)), verts=res['verts'])
+    _skinned('Crew_Light', bm, arm, 'spine_03', lm)
+
+
 def build(name, spec):
     body, skin_tex, pieces, outfit = spec
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -160,6 +343,7 @@ def build(name, spec):
         # (The ranger's hood hides the face and the hair: left off.)
         if o.type == 'MESH' and (o.name.startswith('Icosphere') or 'Hood' in o.name):
             bpy.data.objects.remove(o, do_unlink=True)
+    dress(arm, list(bpy.data.objects))
     head_at = (arm.matrix_world @ arm.data.bones['Head'].head_local)
     # The base body: only its head and neck, moved onto this rig's neck.
     bobjs = gltf(os.path.join(BODY, f'Superhero_{body}_FullBody.gltf'))

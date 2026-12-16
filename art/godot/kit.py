@@ -242,7 +242,8 @@ def mirror_copy(o, name):
 
 def export(path):
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_yup=True, export_apply=True,
-                              export_cameras=False, export_lights=False, export_extras=False, export_animations=False)
+                              export_cameras=False, export_lights=False, export_extras=False, export_animations=False,
+                              export_vertex_color='ACTIVE')
 
 
 def panel_skin(bm, surf, origins, size, gap=0.05, thick=0.04, lift=0.004):

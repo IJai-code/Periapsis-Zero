@@ -63,6 +63,10 @@ function webLimit(file, name, big) {
   // Scanned cliffs and boulders are big on screen: they stay with the sets.
   const prop = (/\/art\/(ph|people|portraits)\//.test(file) || /\/art\/person-/.test(file)) && !/cliff|rock/i.test(name)
   if (prop) return shade ? 256 : 512
+  // Detail sheets that only tile fine grain (fabric weave, foil crinkle,
+  // the heat shield's tiles): small, they still repeat many times a metre.
+  if (/^(Fabric0|Foil0)/.test(name)) return 256
+  if (/^HeatTile/.test(name)) return shade ? 256 : 512
   return shade ? 512 : 1024
 }
 
@@ -80,6 +84,11 @@ for (const file of textures) {
     : target === 'web'
     ? { 'compress/mode': 1, 'compress/lossy_quality': 0.78, 'mipmaps/generate': 'true', 'process/size_limit': webLimit(file, name, big), 'compress/normal_map': 0 }
     : { 'compress/mode': 2, 'mipmaps/generate': 'true', 'process/size_limit': big || /skin|male_diffuse|female_diffuse/i.test(name) ? 4096 : 1024, 'compress/normal_map': normal ? 1 : 0 }
+  // The cockpit's printed panels are small text: kept sharp (2048, never
+  // block-compressed, lossy only lightly on the web).
+  if (/cockpit-panels/.test(name)) Object.assign(want, target === 'web'
+    ? { 'compress/lossy_quality': 0.92, 'process/size_limit': 2048 }
+    : { 'compress/mode': 0, 'process/size_limit': 2048, 'detect_3d/compress_to': 0 })
   let text = readFileSync(file, 'utf8')
   const before = text
   for (const [k, v] of Object.entries(want)) {

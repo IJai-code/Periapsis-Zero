@@ -7,6 +7,13 @@
 uniform sampler2D ground_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float detail_scale = 0.12;
+// The scans' own colour (1) rather than the baked tint's (0): the baked
+// colour keeps only its light and dark. Hearthstone's tundra, moss and
+// lichen are photographed, not painted.
+uniform float scan_color = 0.0;
+// Frost in the hollows and on the flats facing away from the light, by
+// how much (cold worlds).
+uniform float frost = 0.0;
 // Glowing veins (Ashfall's lava, the Phantom's light): thin bright lines
 // along the ridges of a scan sampled large, more of them in the low ground.
 uniform vec3 vein_color : source_color = vec3(1.0, 0.35, 0.08);
@@ -54,7 +61,32 @@ vec3 surface_albedo(float dist) {
 	vec3 rock = c * band * (1.0 - streak * 0.28);
 	c = mix(c, rock, tint.a);
 	// Fine detail as light and dark round the colour, fading with range.
-	return c * mix(1.0, clamp(lum * 2.2, 0.35, 1.7), fade * 0.8);
+	c *= mix(1.0, clamp(lum * 2.2, 0.35, 1.7), fade * 0.8);
+	if (scan_color > 0.0) {
+		// The photographs' own colour, lit and shaded by the bake's own
+		// light and dark; far off (where the scans are a blur) a mean of
+		// them, so the world from orbit is the same tundra.
+		float tl = dot(tint.rgb, vec3(0.3, 0.55, 0.15));
+		vec3 mean_g = textureLod(ground_map, vec2(0.5), 12.0).rgb;
+		vec3 mean_r = textureLod(rock_map, vec2(0.5), 12.0).rgb;
+		vec3 own = mix(mix(mean_g, g, fade), mix(mean_r, r, fade), tint.a);
+		// Patches: the ground scan large, so moss and gravel come in drifts.
+		own *= mix(0.78, 1.18, patch);
+		own *= clamp(0.55 + tl * 1.9, 0.45, 1.35);
+		own = mix(own, own * band * (1.0 - streak * 0.28), tint.a);
+		c = mix(c, own, scan_color);
+	}
+	if (frost > 0.0) {
+		// Rime where the ground is flat and low (the macro scan's dark),
+		// thin on the rises, never on the cliffs.
+		float flat_ = smoothstep(0.75, 0.95, dot(n, normalize(lpos)));
+		float hollow = 1.0 - smoothstep(0.18, 0.36, macro * 0.7 + macro2 * 0.6 - 0.12);
+		float f = clamp(hollow * flat_ * (1.0 - tint.a) * frost, 0.0, 1.0);
+		vec3 rime = vec3(0.7, 0.74, 0.8) * clamp(0.7 + lum * 0.5, 0.65, 1.1);
+		// Rime catches on the grains' tops first: speckled at its edge.
+		c = mix(c, rime, f * smoothstep(0.35, 0.7, lum + f * 0.35));
+	}
+	return c;
 }
 
 vec3 tri_lod(sampler2D t, vec3 p, vec3 w, float lod) {

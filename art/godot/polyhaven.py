@@ -6,6 +6,10 @@ as one GLB with its 1K textures.
     python3 <scratchpad>/phdl.py art/sources/polyhaven <ids...>     (download)
     blender -b --factory-startup --python art/godot/polyhaven.py -- art/sources/polyhaven game/art/ph id:tris[:depth[:name]] ...
 
+`prefix` (a fifth field) keeps only the objects whose names start with it:
+Poly Haven's kits (flood lights, power poles) lay every variant side by
+side in one file.
+
 `depth` squashes the model front to back (Blender's Y): the scanned rock
 faces stand as the crater's wall at a dozen times their size, and at their
 own depth they would reach halfway across the crater floor. `name` writes
@@ -24,12 +28,18 @@ for spec in args[2:]:
     parts = spec.split(':')
     mid, tris = parts[0], int(parts[1])
     depth = float(parts[2]) if len(parts) > 2 else 1.0
-    out_name = parts[3] if len(parts) > 3 else mid
+    out_name = parts[3] if len(parts) > 3 and parts[3] else mid
+    prefix = parts[4] if len(parts) > 4 else ''
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = os.path.join(SRC, mid)
     gltf = next(f for f in os.listdir(folder) if f.endswith('.gltf'))
     bpy.ops.import_scene.gltf(filepath=os.path.join(folder, gltf))
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    if prefix:
+        for ob in meshes:
+            if not ob.name.startswith(prefix):
+                bpy.data.objects.remove(ob, do_unlink=True)
+        meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     bpy.ops.object.select_all(action='DESELECT')
     for o in meshes:
         o.select_set(True)

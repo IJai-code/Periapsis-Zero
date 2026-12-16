@@ -97,6 +97,18 @@ static func _make(name: String) -> Material:
 		"paint_grey": return _pbr("PaintedMetal004", 1.6, Color(0.44, 0.45, 0.48), true)
 		"seam": return _pbr("Metal027", 2.0, Color(0.16, 0.16, 0.17))
 		"paint_ember": return _pbr("PaintedMetal004", 1.6, EMBER.darkened(0.08), true)
+		# The Kestrel as a real spacecraft (ships.py): heat-shield tile, the
+		# carbon nose and leading edges, foil blankets, the engine bells.
+		"heat_tile": return _pbr("HeatTile001", 0.78, Color(0.85, 0.85, 0.86))
+		"rcc": return _pbr("Plastic013A", 2.0, Color(0.14, 0.14, 0.145), true)
+		"hull_seam": return _pbr("Plastic013A", 2.0, Color(0.4, 0.4, 0.41), true)
+		"mli_gold": return _foil(Color(1.0, 0.8, 0.5))
+		"mli_silver": return _foil(Color(0.82, 0.88, 1.25))
+		"nozzle": return _pbr("Metal027", 1.4, Color(0.36, 0.3, 0.27))
+		# The launch tower in steel (art/godot/hearth_valley.py).
+		"girder": return _pbr("Metal027", 1.3, Color(0.6, 0.62, 0.62))
+		"deck_grate": return _pbr("MetalWalkway014", 0.9, Color(0.5, 0.51, 0.52), true)
+		"paint_safety": return _pbr("Plastic013A", 1.0, Color(0.86, 0.62, 0.1), true)
 		"paint_hollow": return _pbr("MetalPlates013", 0.5, Color(0.36, 0.34, 0.3), true)
 		"rust": return _pbr("DiamondPlate008C", 0.6, Color(0.55, 0.45, 0.38))
 		"metal": return _pbr("Metal027", 1.2, Color(0.8, 0.8, 0.82))
@@ -195,7 +207,35 @@ static func _make(name: String) -> Material:
 		"choir_glyph": return _glow(Color(0.5, 0.78, 1.0), 1.4)
 		"core_glow": return _glow(Color(0.7, 0.9, 1.0), 9.0)
 		"neon_ion": return _glow(ION, 6.0)
+		# Hearth camp's modules (art/godot/hearth_valley.py): ribbed steel
+		# cladding in faded station paint, mapped in the piece's own space so
+		# the ribs run true on a module standing anywhere on the moon.
+		"hab_red": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.5, 0.15, 0.1), true))
+		"hab_teal": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.16, 0.3, 0.32), true))
+		"hab_white": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.66, 0.66, 0.63), true))
+		# The Kestrel's cockpit (art/godot/kestrel_cockpit.py): dark painted
+		# metal worn at the edges, black anodised bezels, quilted padding.
+		"cockpit_panel": return _cockpit_panel()
+		"cockpit_paint": return _pbr("PaintedMetal004", 2.2, Color(0.15, 0.155, 0.165), true)
+		"anodized": return _pbr("Metal027", 3.0, Color(0.055, 0.056, 0.06))
+		"padding": return _pbr("Rubber004", 2.4, Color(0.12, 0.12, 0.125), true)
+		"guard": return _pbr("PaintedMetal004", 3.0, Color(0.62, 0.07, 0.04), true)
+		"extinguisher": return _pbr("PaintedMetal004", 2.0, Color(0.6, 0.06, 0.035), true)
+		"harness": return _pbr("Rubber004", 4.0, Color(0.28, 0.26, 0.2), true)
+		"loom_ember": return _plain(EMBER.darkened(0.3), 0.5)
+		"loom_ion": return _plain(ION.darkened(0.45), 0.5)
+		"ink": return _glow(Color(0.95, 0.95, 0.9), 0.6)
+		"needle": return _glow(Color(1.0, 0.96, 0.88), 1.4)
+		"bezel_inner": return _pbr_std(Color(0.008, 0.008, 0.01), 0.25, 0.0)
+		"gear_knob": return _plain(Color(0.82, 0.82, 0.8), 0.45)
 	return null
+
+## The cockpit's printed panels: one baked texture, its legends backlit.
+static func _cockpit_panel() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/reach/cockpit_panel.gdshader")
+	m.set_shader_parameter("atlas", load("res://art/cockpit-panels.png"))
+	return m
 
 ## The observatory's dome: tinted glass, seen from inside and out.
 static func _dome_glass() -> StandardMaterial3D:
@@ -311,6 +351,9 @@ static func _two_sided(m: BaseMaterial3D) -> BaseMaterial3D:
 
 static func _tex(id: String, map: String) -> Texture2D:
 	var p := "res://assets/materials/%s/%s_2K-JPG_%s.jpg" % [id, id, map]
+	if not ResourceLoader.exists(p):
+		# Sheets made here rather than downloaded (art/godot/heat_tiles.py).
+		p = "res://art/tex/%s/%s_2K-JPG_%s.jpg" % [id, id, map]
 	return load(p) if ResourceLoader.exists(p) else null
 
 ## `paint`: the scan's own colour is taken out (kept as light and dark: the
@@ -333,6 +376,13 @@ static func _pbr(id: String, scale: float, tint: Color, paint := false) -> Shade
 	# The light renderer (the browser, a weak PC) leaves out the two maps
 	# that read least: six texture fetches off every surface pixel.
 	m.set_shader_parameter("detail", 0.0 if Flow.lite() else 1.0)
+	return m
+
+## Multi-layer insulation: crinkled foil (ambientCG Foil002, CC0), metal,
+## its colour from the outer film (Kapton gold or aluminised).
+static func _foil(c: Color) -> ShaderMaterial:
+	var m := _pbr("Foil002", 1.1, c)
+	m.set_shader_parameter("metal", 1.0)
 	return m
 
 ## Solar cells: deep blue, glossy, a fine grid.

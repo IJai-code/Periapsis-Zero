@@ -50,6 +50,14 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_near_mat, _far_mat]:
 		m.set_shader_parameter("ground_map", Surfaces._tex(ground, "Color"))
 		m.set_shader_parameter("rock_map", Surfaces._tex(rock, "Color"))
+	if body.key == "hearthstone":
+		# A cold moon's tundra (Poly Haven's scans, CC0): moss and broken
+		# basalt underfoot, lichen on the rock, rime in the hollows.
+		for m: ShaderMaterial in [_near_mat, _far_mat]:
+			m.set_shader_parameter("ground_map", load("res://art/ground/tundra.jpg"))
+			m.set_shader_parameter("rock_map", load("res://art/ground/lichen_rock.jpg"))
+			m.set_shader_parameter("scan_color", 1.0)
+			m.set_shader_parameter("frost", 0.7)
 	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4], "phantom": [Color(0.72, 0.48, 1.0), 0.75]}
 	if vein.has(body.key):
 		for m: ShaderMaterial in [_near_mat, _far_mat]:
@@ -324,6 +332,16 @@ func _kenney(kind: String) -> Array:
 	# not Kenney's blobs.
 	if body.key == "verdance" and kind in ["tree", "giant", "palm", "fern", "bush"]:
 		return []
+	if body.key == "hearthstone":
+		# The cold moon: scanned basalt boulders, tundra scrub, weathered
+		# stumps and fallen trunks (Poly Haven, CC0), never Kenney's toys.
+		match kind:
+			"rock":
+				return [["ph/ph-namaqualand_boulder_03", 1.0], ["ph/ph-moon_rock_02", 12.0], ["ph/ph-rock_07", 9.0]]
+			"bush":
+				return [["ph/ph-shrub_02", 0.6]]
+			"stump":
+				return [["ph/ph-tree_stump_01", 1.0], ["ph/ph-tree_stump_02", 1.0], ["ph/ph-dead_tree_trunk", 1.3]]
 	match kind:
 		"pine":
 			# Poly Haven's scanned fir, made into tall pines (art/godot/pines.py).
