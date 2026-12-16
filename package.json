@@ -7,6 +7,7 @@
     "predev": "node -e \"require('fs').rmSync('node_modules/.vite', { recursive: true, force: true })\"",
     "dev": "vite",
     "build": "vite build",
+    "ship": "node scripts/ship.mjs",
     "preview": "vite preview",
     "textures:preview": "node scripts/preview-textures.mjs",
     "textures:fetch": "node scripts/fetch-hd-textures.js",

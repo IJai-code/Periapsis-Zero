@@ -51,6 +51,21 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => {
 })
 const textures = [...walk(join(game, 'assets')), ...walk(join(game, 'art'))].filter((f) => f.endsWith('.import') && readFileSync(f, 'utf8').includes('importer="texture"'))
 
+// A browser keeps a lossy WebP as plain RGBA in video memory (4 bytes a
+// pixel, a third more for mips), so the web sizes are set by what a texture
+// is: colour maps of the tiling sets and foliage at 1024, the maps that only
+// shade (normal, roughness, ORM) at half that, and scanned props and people,
+// seen a few metres off, smaller again. Every texture at 1024 came to 760 MB
+// on a Chromebook's shared memory.
+function webLimit(file, name, big) {
+  if (big) return 2048
+  const shade = /normal|nor_gl|_arm|rough|_orm|_ao[._]|ambientocclusion|metal(ness|lic)|displacement|height/i.test(name)
+  // Scanned cliffs and boulders are big on screen: they stay with the sets.
+  const prop = (/\/art\/(ph|people|portraits)\//.test(file) || /\/art\/person-/.test(file)) && !/cliff|rock/i.test(name)
+  if (prop) return shade ? 256 : 512
+  return shade ? 512 : 1024
+}
+
 let changed = 0
 for (const file of textures) {
   const name = file.split('/').pop()
@@ -61,9 +76,9 @@ for (const file of textures) {
   // green sky), never picked up for VRAM by the "used in 3D" detector.
   const sky = file.includes('/art/sky/')
   const want = sky
-    ? { 'compress/mode': target === 'web' ? 1 : 0, 'compress/lossy_quality': 0.85, 'mipmaps/generate': 'true', 'process/size_limit': 2048, 'compress/normal_map': 2, 'detect_3d/compress_to': 0 }
+    ? { 'compress/mode': target === 'web' ? 1 : 0, 'compress/lossy_quality': 0.85, 'mipmaps/generate': 'true', 'process/size_limit': /space-reach/.test(name) ? 4096 : 2048, 'compress/normal_map': 2, 'detect_3d/compress_to': 0 }
     : target === 'web'
-    ? { 'compress/mode': 1, 'compress/lossy_quality': 0.78, 'mipmaps/generate': 'true', 'process/size_limit': big ? 2048 : 1024, 'compress/normal_map': 0 }
+    ? { 'compress/mode': 1, 'compress/lossy_quality': 0.78, 'mipmaps/generate': 'true', 'process/size_limit': webLimit(file, name, big), 'compress/normal_map': 0 }
     : { 'compress/mode': 2, 'mipmaps/generate': 'true', 'process/size_limit': big || /skin|male_diffuse|female_diffuse/i.test(name) ? 4096 : 1024, 'compress/normal_map': normal ? 1 : 0 }
   let text = readFileSync(file, 'utf8')
   const before = text

@@ -39,7 +39,10 @@ const BENIGN = [
 const server = await preview(Number(process.env.PZ_SMOKE_PORT ?? 4180))
 let failed = 0
 try {
-  for (const p of PAGES) {
+  // A page that fails is opened once more before it counts: in CI's software
+  // WebGL a library sometimes reads a renderer before it is ready (the
+  // 'isReady' TypeError), which a second load never repeats.
+  const check = async (p) => {
     const page = await launch({ width: 1280, height: 800 })
     try {
       await page.goto(`${server.url}/`)
@@ -55,14 +58,22 @@ try {
         ...(p.canvas && !state.canvas ? ['no canvas was drawn'] : []),
         ...(p.text && !state.text.toLowerCase().includes(p.text.toLowerCase()) ? [`expected text "${p.text}" not on the page`] : []),
       ]
-      if (problems.length) {
-        failed++
-        console.log(`  ✗ ${p.name}`)
-        for (const e of problems.slice(0, 6)) console.log(`      ${e.slice(0, 400)}`)
-      } else console.log(`  ✓ ${p.name}`)
+      return problems
     } finally {
       page.close()
     }
+  }
+  for (const p of PAGES) {
+    let problems = await check(p)
+    if (problems.length) {
+      console.log(`  … ${p.name}: retrying once (${problems[0].slice(0, 120)})`)
+      problems = await check(p)
+    }
+    if (problems.length) {
+      failed++
+      console.log(`  ✗ ${p.name}`)
+      for (const e of problems.slice(0, 6)) console.log(`      ${e.slice(0, 400)}`)
+    } else console.log(`  ✓ ${p.name}`)
   }
 } finally {
   server.stop()

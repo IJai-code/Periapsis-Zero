@@ -45,7 +45,7 @@ static func noise() -> NoiseTexture2D:
 func _ready() -> void:
 	match body.key:
 		"hearthstone":
-			_cloud_deck(body.radius + 95.0, 0.47, 0.6, 0.0, Color(1.0, 0.98, 0.95, 0.82))
+			_cloud_deck(body.radius + 95.0, 0.6, 0.6, 0.0, Color(1.0, 0.98, 0.95, 0.82))
 		"verdance":
 			_cloud_deck(body.radius + 150.0, 0.5, 0.5, 0.6, Color(0.97, 1.0, 0.98, 0.88))
 		"ashfall":

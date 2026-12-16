@@ -619,7 +619,11 @@ func _environment() -> void:
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
 	sm.shader = load("res://shaders/reach/sky.gdshader")
-	sm.set_shader_parameter("panorama", load("res://art/sky/space-hearth.jpg"))
+	# The real star field and its nebulae (art/godot/sky_reach.py); the
+	# giant's face and rings (art/godot/giant_maps.py).
+	sm.set_shader_parameter("panorama", load("res://art/sky/space-reach.jpg"))
+	sm.set_shader_parameter("giant_map", load("res://art/sky/giant.jpg"))
+	sm.set_shader_parameter("ring_map", load("res://art/sky/giant-rings.png"))
 	sky.sky_material = sm
 	sky.process_mode = Sky.PROCESS_MODE_QUALITY if Flow.high_quality() else Sky.PROCESS_MODE_INCREMENTAL
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
@@ -1626,6 +1630,19 @@ func reset_loop() -> void:
 
 var reset_ms := 0.0
 
+## Turn the sky (sky.gdshader's `pano`) so the Milky Way's bright core stands
+## toward `core` (a world direction) and its galaxy toward `up_hint` from it.
+func aim_sky(core: Vector3, up_hint: Vector3) -> void:
+	# Where they are in the panorama's own frame (art/godot/sky_reach.py).
+	var p := _sky_frame(Vector3(0.873, -0.48, -0.044), Vector3(0.825, 0.55, 0.126))
+	var w := _sky_frame(core, up_hint)
+	(env.sky.sky_material as ShaderMaterial).set_shader_parameter("pano", p * w.transposed())
+
+static func _sky_frame(a: Vector3, b: Vector3) -> Basis:
+	var x := a.normalized()
+	var y := (b - x * x.dot(b)).normalized()
+	return Basis(x, y, x.cross(y))
+
 func _reset_loop() -> void:
 	var was := system.ref
 	_arrived = {"hearthstone": true}
@@ -1680,7 +1697,13 @@ func _reset_loop() -> void:
 	# The giant beyond the Reach (sky.gdshader): over the house, the way
 	# you face on waking, high enough to clear the crater's wall.
 	var sky_mat := env.sky.sky_material as ShaderMaterial
-	sky_mat.set_shader_parameter("giant_dir", (home.node.global_basis * (-fire.basis.x * 0.88 + fire.basis.y * 0.44 + fire.basis.z * 0.16)).normalized())
+	var hb := home.node.global_basis
+	var g_dir := (hb * (-fire.basis.x * 0.88 + fire.basis.y * 0.44 + fire.basis.z * 0.16)).normalized()
+	sky_mat.set_shader_parameter("giant_dir", g_dir)
+	# Its rings opened toward the village, tipped a little to the side.
+	sky_mat.set_shader_parameter("giant_axis", (hb * fire.basis.y * 1.0 - g_dir * 0.62 + hb * fire.basis.z * 0.28).normalized())
+	# The band's bright core low to the left of it; the galaxy above.
+	aim_sky(hb * (-fire.basis.x * 0.72 + fire.basis.y * 0.18 + fire.basis.z * 0.66), hb * fire.basis.y)
 	system.focus = player
 	player.camera.make_current()
 	if was != "hearthstone":
@@ -3476,26 +3499,9 @@ func _backdrop() -> void:
 	_drift.make_current()
 	system.focus = _drift
 	_drift_base = Transform3D(Basis.looking_at(fwd, up), eye)
-	# Turn the nebulae so their brightest clouds stand behind the scene,
-	# a little above the view's middle.
-	var sky_dir := (fwd + up * 0.45).normalized()
-	var sm := env.sky.sky_material as ShaderMaterial
-	# (The sky shader's own tilt; unset on the material, so its default.)
-	var tilt := 0.25
-	var best_yaw := 0.0
-	var best_d := INF
-	for k in 126:
-		var yaw := k * 0.05
-		var cy := cos(yaw)
-		var sy := sin(yaw)
-		var d := Vector3(cy * sky_dir.x - sy * sky_dir.z, sky_dir.y, sy * sky_dir.x + cy * sky_dir.z)
-		d = Vector3(d.x, cos(tilt) * d.y - sin(tilt) * d.z, sin(tilt) * d.y + cos(tilt) * d.z)
-		var u := atan2(d.x, -d.z) / TAU + 0.5
-		var off := absf(u - 0.42)
-		if off < best_d:
-			best_d = off
-			best_yaw = yaw
-	sm.set_shader_parameter("yaw", best_yaw)
+	# Turn the sky so the band's bright core stands behind the scene, a
+	# little above the view's middle, the galaxy higher.
+	aim_sky((fwd + up * 0.3).normalized(), up)
 	_drift.fov = 60.0
 	# A warmer, richer light for the picture.
 	sun.light_color = Color(1.0, 0.84, 0.64)

@@ -63,6 +63,10 @@ func _process(_dt: float) -> void:
 		if img:
 			img.save_png(_path)
 		Report.line("shot: " + _path + ("" if img else " (headless, not drawn)"))
+		if "--texcensus" in OS.get_cmdline_user_args():
+			_texcensus()
+		if "--proccensus" in OS.get_cmdline_user_args():
+			_proccensus()
 		if _frames > 0:
 			var vp := get_viewport().get_viewport_rid()
 			Report.line("RENDER cpu %.1f ms, gpu %.1f ms; scripts %.1f ms (process callbacks), physics %.1f ms" % [
@@ -80,3 +84,84 @@ func _end_of_process() -> void:
 		_script_ms = lerpf(_script_ms, (Time.get_ticks_usec() - _t0) / 1000.0, 0.05)
 
 const _EndTimer := preload("res://scripts/tools/shot_end.gd")
+
+## `--texcensus`: every texture the scene holds, by what it would take in a
+## browser's video memory (WebGL keeps a lossy WebP as plain RGBA, with mips).
+func _texcensus() -> void:
+	var seen := {}
+	var stack: Array[Node] = [get_tree().root]
+	var add := func(t: Variant, where: String) -> void:
+		if t is Texture2D and not seen.has(t):
+			seen[t] = where
+	var from_mat := func(m: Material, where: String) -> void:
+		if m is BaseMaterial3D:
+			for p in ["albedo_texture", "normal_texture", "roughness_texture", "metallic_texture", "emission_texture", "ao_texture", "orm_texture", "detail_albedo", "detail_normal", "heightmap_texture"]:
+				add.call(m.get(p), where)
+		elif m is ShaderMaterial:
+			for u in (m as ShaderMaterial).shader.get_shader_uniform_list() if (m as ShaderMaterial).shader else []:
+				var v: Variant = (m as ShaderMaterial).get_shader_parameter(u.name)
+				add.call(v, where)
+				if v is Texture2DArray or v is Cubemap:
+					seen[v] = where
+	while stack:
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children(true))
+		var where := str(n.get_path()).right(70)
+		if n is GeometryInstance3D:
+			from_mat.call((n as GeometryInstance3D).material_override, where)
+			from_mat.call((n as GeometryInstance3D).material_overlay, where)
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			var mi := n as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				from_mat.call(mi.get_active_material(s), where)
+		if n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh and (n as MultiMeshInstance3D).multimesh.mesh:
+			var mm := (n as MultiMeshInstance3D).multimesh.mesh
+			for s in mm.get_surface_count():
+				from_mat.call(mm.surface_get_material(s), where)
+		if n is WorldEnvironment and (n as WorldEnvironment).environment and (n as WorldEnvironment).environment.sky:
+			from_mat.call((n as WorldEnvironment).environment.sky.sky_material, where)
+		if n is Sprite3D:
+			add.call((n as Sprite3D).texture, where)
+	var rows := []
+	var total := 0.0
+	for t in seen:
+		var w := 0
+		var h := 0
+		var layers := 1
+		if t is Texture2D:
+			w = t.get_width()
+			h = t.get_height()
+		elif t is Texture2DArray or t is Cubemap:
+			w = t.get_width()
+			h = t.get_height()
+			layers = t.get_layers()
+		var mb := w * h * 4 * layers * 1.333 / 1048576.0
+		total += mb
+		rows.append([mb, "%6.1f MB  %5dx%-5d x%d  %s  (%s)" % [mb, w, h, layers, (t as Resource).resource_path.get_file() if (t as Resource).resource_path else t.get_class(), seen[t]]])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	Report.line("TEXCENSUS %d textures, %.0f MB as RGBA with mips" % [rows.size(), total])
+	for r in rows.slice(0, 60):
+		Report.line("  " + r[1])
+
+## `--proccensus`: which scripts run every frame or every physics tick, and
+## how many of each.
+func _proccensus() -> void:
+	var proc := {}
+	var phys := {}
+	var stack: Array[Node] = [get_tree().root]
+	var total := 0
+	while stack:
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children(true))
+		total += 1
+		var sc: Script = n.get_script()
+		var key: String = sc.resource_path.get_file() if sc and sc.resource_path else (n.get_class() + ("*" if sc else ""))
+		if n.is_processing() and sc:
+			proc[key] = proc.get(key, 0) + 1
+		if n.is_physics_processing() and sc:
+			phys[key] = phys.get(key, 0) + 1
+	Report.line("PROCCENSUS %d nodes" % total)
+	for d in [["process", proc], ["physics", phys]]:
+		var keys: Array = d[1].keys()
+		keys.sort_custom(func(a, b): return d[1][a] > d[1][b])
+		Report.line("  %s: %s" % [d[0], ", ".join(keys.map(func(k): return "%s x%d" % [k, d[1][k]]))])
