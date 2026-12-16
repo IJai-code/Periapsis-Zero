@@ -50,14 +50,20 @@ func _ready() -> void:
 	for m: ShaderMaterial in [_near_mat, _far_mat]:
 		m.set_shader_parameter("ground_map", Surfaces._tex(ground, "Color"))
 		m.set_shader_parameter("rock_map", Surfaces._tex(rock, "Color"))
-	if body.key == "hearthstone":
-		# A green moon under thick air (Poly Haven's scans, CC0): moss and
-		# grass over grit underfoot, lichen on the rock.
+	# Every world in photographs (Poly Haven's scans, CC0, graded in
+	# art/ground): its own ground and its own rock, the scans' colour used as
+	# it is, far off their mean, so no world is a flat painted colour.
+	# [ground, rock, frost]
+	var scans := {"hearthstone": ["meadow", "lichen_rock", 0.0], "verdance": ["jungle", "jungle_rock", 0.0],
+		"ashfall": ["ash_ground", "basalt", 0.0], "phantom": ["ash_ground", "basalt", 0.25],
+		"wanderer": ["comet_ice", "basalt", 0.6]}
+	if scans.has(body.key):
+		var sc: Array = scans[body.key]
 		for m: ShaderMaterial in [_near_mat, _far_mat]:
-			m.set_shader_parameter("ground_map", load("res://art/ground/meadow.jpg"))
-			m.set_shader_parameter("rock_map", load("res://art/ground/lichen_rock.jpg"))
+			m.set_shader_parameter("ground_map", load("res://art/ground/%s.jpg" % sc[0]))
+			m.set_shader_parameter("rock_map", load("res://art/ground/%s.jpg" % sc[1]))
 			m.set_shader_parameter("scan_color", 1.0)
-			m.set_shader_parameter("frost", 0.0)
+			m.set_shader_parameter("frost", sc[2])
 	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4], "phantom": [Color(0.72, 0.48, 1.0), 0.75]}
 	if vein.has(body.key):
 		for m: ShaderMaterial in [_near_mat, _far_mat]:

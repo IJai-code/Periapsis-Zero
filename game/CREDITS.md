@@ -46,8 +46,10 @@ the Phantom, the Wanderer and in the Zero-G cave are photo-scanned models
 from Poly Haven (polyhaven.com), CC0. Decimated for the browser by
 art/godot/polyhaven.py. The grass, dandelions and daisies are Poly Haven's
 scanned grass_medium_01/02, dandelion_01 and flower_ursinia rendered into
-cards (art/godot/grass_cards.py); Hearthstone's ground is its
-aerial_grass_rock scan (game/art/ground/meadow.jpg); the pines are built from its scanned
+cards (art/godot/grass_cards.py); the worlds' ground and rock are its
+scans, graded in game/art/ground: aerial_grass_rock (Hearthstone), aerial_rocks_04
+and mossy_rock (Verdance), rock_ground_02 and cliff_side (Ashfall, the Phantom,
+the Wanderer's rock), snow_field_aerial (the Wanderer's ice); the pines are built from its scanned
 fir_sapling and pine_sapling_small bark (art/godot/pines.py). Hearth's
 crater wall is its scanned rock_face_01 and rock_face_02 (stratified
 sandstone), with namaqualand_boulder_03 at the foot, on the Zero-G cave's
