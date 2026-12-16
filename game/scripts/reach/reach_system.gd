@@ -45,10 +45,9 @@ static func define() -> Array:
 	hearth.atmo = 420.0
 	hearth.air = true
 	hearth.sea = -3.0
-	# Thin, cold air: a pale grey-blue by day, a muted peach at the ends of
-	# it (a saturated orange haze read as a filter, not as air).
-	hearth.sky_day = Color(0.5, 0.6, 0.74)
-	hearth.sky_dusk = Color(0.82, 0.62, 0.52)
+	# The haze and the light in it (the sky itself scatters on its own).
+	hearth.sky_day = Color(0.58, 0.7, 0.88)
+	hearth.sky_dusk = Color(0.95, 0.62, 0.5)
 	hearth.tint = Color(0.45, 0.66, 0.38)
 	out.append(hearth)
 	var ash := ReachBody.make("ashfall", "Ashfall", 170.0, 4.5, 900.0, Orbit.make(STAR_GM, 7300.0, 0.05, 2.4, 0.6, 0.04))

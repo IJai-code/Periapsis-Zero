@@ -229,7 +229,7 @@ func _ready() -> void:
 	_slow = ReachStyle.title("", 26, Color("#ffd9a0"))
 	_slow.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_slow.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_slow.offset_top = 112
+	_slow.offset_top = 12
 	_slow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shadow(_slow)
 	_slow.visible = false
@@ -284,15 +284,30 @@ var _slow: Label
 var _slow_shown := 1.0
 ## Time near the Nadir: the clock, and how many outside seconds each of
 ## yours is worth; hidden when it is near one to one.
-func dilation(k: float, t: float) -> void:
+## The two clocks, always at the top: Home's (the years your flying has
+## cost it, and its air) and the Kestrel's (the sortie's air). Near the
+## Nadir it grows and reddens, and says what a minute here costs.
+func dilation(k: float, t: float, home: HomeClock = null) -> void:
 	if not _slow:
 		return
 	_slow_shown = lerpf(_slow_shown, k, 0.08)
-	_slow.visible = k > 1.15
-	if _slow.visible:
-		var left := maxf(ReachSystem.LOOP - t, 0.0)
-		_slow.text = "%d:%02d    time outside x%.1f    %d:%02d to the end" % [int(t) / 60, int(t) % 60, _slow_shown, int(left) / 60, int(left) % 60]
-		_slow.add_theme_color_override("font_color", Color("#ffd9a0").lerp(Color(1.0, 0.45, 0.35), clampf((_slow_shown - 2.0) / 10.0, 0.0, 1.0)))
+	_slow.visible = home != null or k > 1.15
+	if not _slow.visible:
+		return
+	var left := maxf(ReachSystem.LOOP - t, 0.0)
+	var deep := k > 1.15
+	var text := ""
+	if home:
+		text = "HOME  +%s   AIR %d%%      KESTREL %d:%02d" % [HomeClock.span(home.years), int(home.air() * 100.0), int(left) / 60, int(left) % 60]
+		if deep:
+			text += "\ntime outside x%.1f   1 minute here: %s at Home" % [_slow_shown, HomeClock.span(home.rate_per_minute())]
+	else:
+		text = "%d:%02d    time outside x%.1f    %d:%02d to the end" % [int(t) / 60, int(t) % 60, _slow_shown, int(left) / 60, int(left) % 60]
+	_slow.text = text
+	_slow.add_theme_font_size_override("font_size", 24 if deep else 17)
+	var low := home != null and home.air() < 0.25
+	var calm := Color(0.93, 0.89, 0.81, 0.82) if not low else Color(1.0, 0.62, 0.5, 0.95)
+	_slow.add_theme_color_override("font_color", calm if not deep else Color("#ffd9a0").lerp(Color(1.0, 0.45, 0.35), clampf((_slow_shown - 2.0) / 10.0, 0.0, 1.0)))
 
 ## The run's clock and splits; "" hides it.
 func race(text: String) -> void:

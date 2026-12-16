@@ -334,6 +334,11 @@ const checks = [
     const m = out.match(/CORELOOP had (\w+), after death carrying (\w+), cradle empty (\w+), lead to engine (\w+)/)
     return [Boolean(m) && m.slice(1).every((x) => x === 'true'), m ? m[0] : 'no result']
   }],
+  ['the Reach: Home\'s clock costs years, brings messages, charges a death and reports the sortie', async () => {
+    const out = await run('reach', ['--hometest'], /HOMETEST/, 200000)
+    const m = out.match(/HOMETEST flown ([\d.]+) y, messages (\d+), death cost ([\d.]+) y, report (\w+), top (\w+)/)
+    return [Boolean(m) && Number(m[1]) > 0.25 && Number(m[1]) < 0.5 && Number(m[2]) >= 1 && Number(m[3]) >= 3 && m[4] === 'true' && m[5] === 'true', m ? m[0] : 'no result']
+  }],
   ['the Reach: a morning after the first, you wake in the Kestrel\'s seat on the tower, and Space lifts her off', async () => {
     const out = await run('reach', ['--cockpitwaketest'], /COCKPITWAKE/, 200000)
     const m = out.match(/COCKPITWAKE loop (\d+) seated (\w+), rose ([\d.]+) m, hull (\d+)/)

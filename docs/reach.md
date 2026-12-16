@@ -5,6 +5,45 @@ inside an Outer Wilds-style mystery. A tiny hand-made solar system you can fly
 across in a minute and walk around in five. Real orbits. A 22-minute loop that
 ends when the star collapses. Knowledge is the only thing you keep.
 
+## Time only goes forward (15 December 2026)
+
+The star no longer dies and the morning no longer comes back. The user asked
+for "Interstellar, but a game": a new game, for the better, and addictive.
+Themes only, nothing taken from the film.
+
+- **Home** is the colony under the Moon's south pole (where the Founders'
+  core was dug up), beyond the Fold, with forty years of air. The Reach sits
+  deep in the Nadir's well: every minute you fly is two months at Home, and
+  near the Nadir, where the slowing comes on top, it costs the square of the
+  slowing (at the Tern, about six years a minute). HomeClock
+  (scripts/reach/home_clock.gd) keeps the count and saves it.
+- **Sorties.** The Kestrel carries 22 minutes of air; at reserve she flies
+  you back to Hearth (ReachLoop._recall) and the next sortie starts at dawn
+  in her seat. The Reach's orbits are tuned to close every 22 minutes (the
+  Founders' "song"), so the worlds are where they were; Home is not. A
+  death costs Home three years (the salvage and the tow).
+- **Wren**, your daughter, is nine when you fly. Her messages (and the
+  colony council's) arrive by the relay as Home's years pass; the ones sent
+  while you were deep in the well wait at the relay and come all together
+  when you climb out.
+- **The report.** Each sortie ends with one: what it cost Home, what it
+  added to the log, a grade (Wasted, Costly, Sound, Sharp: log entries per
+  Home year), the air left, your best finish, and the next lead.
+- **A run ends** when Home's air does: you take your log down past the
+  Nadir's edge, where time folds, and come out on the first morning with
+  everything you knew. Home's clock starts again; the log does not. The
+  record is the fewest Home years to the end.
+- **The endings** still need all five worlds. Rook's offer is now to take
+  you home tonight, to see Wren before she is grown, and let the Fold close.
+- The top of the screen always shows both clocks (HOME +years, AIR %,
+  KESTREL m:ss); near the Nadir it says what a minute there costs.
+- Hearthstone's sky is real scattering now (atmosphere.gdshader: Rayleigh
+  and Mie with optical depths set at the zenith, sunlight dimmed along its
+  own path, the planet's shadow), and its ground is a green meadow again.
+
+The rest of this document describes the loop as it was; where it speaks of
+the morning coming back, read "the next sortie".
+
 ## The premise
 
 3091. The convoy freighter Aster took a secret route through the Reach, a

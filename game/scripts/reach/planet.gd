@@ -51,13 +51,13 @@ func _ready() -> void:
 		m.set_shader_parameter("ground_map", Surfaces._tex(ground, "Color"))
 		m.set_shader_parameter("rock_map", Surfaces._tex(rock, "Color"))
 	if body.key == "hearthstone":
-		# A cold moon's tundra (Poly Haven's scans, CC0): moss and broken
-		# basalt underfoot, lichen on the rock, rime in the hollows.
+		# A green moon under thick air (Poly Haven's scans, CC0): moss and
+		# grass over grit underfoot, lichen on the rock.
 		for m: ShaderMaterial in [_near_mat, _far_mat]:
-			m.set_shader_parameter("ground_map", load("res://art/ground/tundra.jpg"))
+			m.set_shader_parameter("ground_map", load("res://art/ground/meadow.jpg"))
 			m.set_shader_parameter("rock_map", load("res://art/ground/lichen_rock.jpg"))
 			m.set_shader_parameter("scan_color", 1.0)
-			m.set_shader_parameter("frost", 0.7)
+			m.set_shader_parameter("frost", 0.0)
 	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4], "phantom": [Color(0.72, 0.48, 1.0), 0.75]}
 	if vein.has(body.key):
 		for m: ShaderMaterial in [_near_mat, _far_mat]:
@@ -105,8 +105,10 @@ func _ready() -> void:
 		_air_mat.set_shader_parameter("air_r", body.atmo)
 		_air_mat.set_shader_parameter("day", body.sky_day)
 		_air_mat.set_shader_parameter("dusk", body.sky_dusk)
-		# Thin air: the nebulae and the stars stay in the sky by day.
-		_air_mat.set_shader_parameter("veil", 0.24)
+		# Real air now (shaders/reach/atmosphere.gdshader scatters): a blue
+		# day, a dawn that colours the whole sky, the stars and the giant's
+		# rings coming through only as the light goes.
+		_air_mat.set_shader_parameter("veil", 1.0)
 		_air_mat.set_shader_parameter("steps", 6 if hq else 4)
 		_air_mat.render_priority = 1
 		a.material = _air_mat

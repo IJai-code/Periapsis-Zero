@@ -20,6 +20,8 @@ var outpost: Outpost
 var keeper: Keeper
 var hud: ReachHud
 var loop: ReachLoop
+## Hearth's clock: the years your flying costs the camp (HomeClock).
+var home: HomeClock
 var campfire: Campfire
 var talking := false
 ## The Rim Run's next ring, while a run is on: {at, label} (RimRun).
@@ -179,6 +181,8 @@ func _ready() -> void:
 		_ground_test(args[gt + 1])
 	if "--corelooptest" in args:
 		_core_loop_test()
+	if "--hometest" in args:
+		_home_test()
 	if "--cockpitwaketest" in args:
 		_cockpit_wake_test()
 	if "--waketest" in args:
@@ -225,7 +229,7 @@ func _ready() -> void:
 ## camera and the player themselves, so the morning cinematic is skipped.
 static func _testing(args: PackedStringArray) -> bool:
 	for a in args:
-		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
+		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
 			return true
 	return false
 
@@ -857,6 +861,9 @@ func _start_player() -> void:
 	loop = ReachLoop.new()
 	loop.reach = self
 	add_child(loop)
+	home = HomeClock.new()
+	home.reach = self
+	add_child(home)
 	player = Explorer.new()
 	player.system = system
 	add_child(player)
@@ -1191,11 +1198,11 @@ func _on_woke(n: int, _first: bool) -> void:
 		# The first time round again, said plainly: what happened and what
 		# carries over.
 		if not ship.piloted:
-			hud.plaque("The same morning", "The star (the Lantern) went out, and you woke here again, at the start of the same day. Nobody else remembers it, and everyone is back where they were. Only what you learned carries over: your ship's log (L) keeps it, and its leads point where to go next. From now on you wake in your ship. Twenty-two minutes each time: find out why it happens, and end it.", player.global_position)
+			hud.plaque("Home, older", "The Kestrel carries twenty-two minutes of air a sortie; when it runs low she brings you back to Hearth on her own and you go again at dawn. Home did not wait: the clock at the top says how many years you have cost it, and how much air it has left. Your ship's log (L) keeps what you learned. From now on you start in your ship.", player.global_position)
 	_guided.clear()
 	if n == 1 and not Lore.known("hearth_codes"):
 		# Two lines, not a page: the marker and the box top left say the rest.
-		hud.guide("Your goal", "Your ship crashed here three days ago. Find out what happened to the freighter you were guarding. Start with Mara by the fire: look at her and press E.", 9.0)
+		hud.guide("Your goal", "Home, beyond the Fold, has forty years of air left. Find the Founders' Engine before it runs out. Every minute you fly costs Home two months; near the Nadir, years. The clock at the top keeps count. Start with Mara by the fire: look at her and press E.", 11.0)
 	if n <= 2:
 		hud.hint("E  talk, use, read    X  signalscope    M  map\nL  ship log    H  help    Esc  every key", 20.0)
 
@@ -1586,6 +1593,8 @@ func finish(site: WandererSite, choice := "engine") -> void:
 	if finished:
 		return
 	finished = true
+	if home:
+		home.finished()
 	loop.ending = true
 	carrying_core = false
 	player.enabled = false
@@ -1724,7 +1733,7 @@ func _physics_process(_dt: float) -> void:
 		elif dn < 170.0 and hud:
 			hud.caption("Too deep. The Nadir is pulling harder than the Kestrel can push.", 0.5)
 	if hud:
-		hud.dilation(system.dilation, system.t)
+		hud.dilation(system.dilation, system.t, home)
 
 # --- For checks --------------------------------------------------------------
 
@@ -2065,6 +2074,35 @@ func _core_loop_test() -> void:
 	await loop.woke
 	await get_tree().create_timer(1.0).timeout
 	Report.line("CORELOOP had %s, after death carrying %s, cradle empty %s, lead to engine %s" % [had, carrying_core, not ash._core.visible, _lead().contains("Engine")])
+	Report.finish(get_tree())
+
+## Home's clock: two minutes of flying cost Home months and bring Wren's
+## first message; a death costs the salvage, and the next morning opens on
+## the sortie's report.
+func _home_test() -> void:
+	Lore.learn("hearth_codes")
+	home.years = 0.0
+	home._next_msg = 0
+	await get_tree().create_timer(2.0).timeout
+	var y0 := home.years
+	var got := [0]
+	home.transmission.connect(func(_w, _t): got[0] += 1)
+	# (A story message for what the test save already knows may have just
+	# gone out; the relay is free again.)
+	home._held.clear()
+	home._deliver_in = 0.0
+	for i in 12:
+		system.t += 10.0
+		await get_tree().process_frame
+	await get_tree().create_timer(1.0).timeout
+	var flown := home.years - y0
+	var y1 := home.years
+	player.die("impact")
+	await loop.woke
+	await get_tree().create_timer(1.0).timeout
+	var cost := home.years - y1
+	var title: String = hud._plaque_title.text
+	Report.line("HOMETEST flown %.3f y, messages %d, death cost %.2f y, report %s, top %s" % [flown, got[0], cost, title.begins_with("Sortie"), hud._slow.text.begins_with("HOME")])
 	Report.finish(get_tree())
 
 ## A morning after the first, with the launch codes known: you wake in the

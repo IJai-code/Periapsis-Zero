@@ -8,21 +8,26 @@ extends CanvasLayer
 
 ## What is told depends on the choice at the Engine.
 static func lines(choice: String) -> Array:
+	var years := int(float(Flow.progress("home_years", 0.0)))
+	var wren := 9 + years
 	if choice == "rook":
 		return [
 			"You held the core up, and Rook's drone took it.",
-			"Rook kept his word the way he keeps it. His carrier went through the Fold that morning with the core aboard, and nobody else.",
-			"The Engine sat silent. The Lantern fell at twenty-two minutes, as it always had.",
-			"And the morning did not come back. Not for Hearth, not for Mara's fire, not for you.",
-			"Somewhere past the Fold, a man who remembers everything is trying to forget one pilot.",
+			"His carrier took you home through the Fold that night, as he had promised.",
+			"Home's clock had run %d years since you first flew. Wren was %d. She met you at the lock, and did not let go for a long time." % [years, wren],
+			"Behind you the Engine sat silent, and the Fold closed. The colony's air ran out when Okafor's charts said it would.",
+			"Rook sold the core to whoever was left to buy it. You never asked who.",
 		]
 	return [
 		"The Engine took the core, and sang.",
-		"For the first time in three days, the morning did not come back.",
-		"The Lantern fell at twenty-two minutes, as it always had. This time the Fold was open.",
-		"Hearth's barges went through first, Mara at the head of them. Renn flew her pod. Vex towed the Aster's bridge, because nobody was using it.",
-		"Behind them, on the drones' channel, Rook was shouting, and then he wasn't. He would never have another morning.",
-		"You were the last one through, and the only one who remembered why.",
+		"The Fold opened, and stayed open: a road now, not a tear.",
+		"On Home's clock, %d years had gone by since you first flew. It was enough. Only just." % years,
+		"The colony came through in ice barges, into the Reach's slow time, and down into Verdance's rain. Mara met them with Hearth's barges. Renn flew her pod. Vex towed the Aster's bridge, because nobody was using it.",
+		"Wren came through on the third ship. She was %d, older than you are now. She knew you at once." % wren,
+		"Behind you, on the drones' channel, Rook was shouting, and then he wasn't.",
+		"Wren's daughter came through beside her, nine years old, holding her hand. Her name was Sadie.",
+		"A hundred years before, by the Reach's clock, a woman called Sadie Marr had left her recordings all over the Reach: for whoever comes after us. The Founders had come from Home. They had come from her. The Nadir had folded them back, the way it folds everything, so that the road would be ready when you got here.",
+		"You had kept your word. It had cost you everything else, and it was worth it.",
 	]
 
 var _players: Array[AudioStreamPlayer] = []

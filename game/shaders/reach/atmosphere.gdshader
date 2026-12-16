@@ -37,6 +37,21 @@ vec2 hit(vec3 o, vec3 d, float r) {
 	return vec2(-b - h, -b + h);
 }
 
+// Scattering, as real air does it (Rayleigh for the blue, Mie for the
+// haze round the sun), scaled to a small world: the optical depths are set
+// at the zenith (`tau_r`, `tau_m`), and the long low paths at the horizon
+// redden the light on their own. Sunlight reaching each sample is dimmed
+// along its own path to the Lantern (a short march), so a low sun lights
+// the air orange and the far side of the sky pink and violet; below the
+// horizon the world's shadow climbs the sky.
+uniform vec3 tau_r = vec3(0.05, 0.12, 0.3);
+uniform float tau_m = 0.04;
+uniform float sun_power = 34.0;
+
+float dens(float hgt, float h) {
+	return exp(-max(hgt, 0.0) / h);
+}
+
 void fragment() {
 	vec3 cam = CAMERA_POSITION_WORLD - center;
 	vec3 dir = normalize(wpos - CAMERA_POSITION_WORLD);
@@ -47,31 +62,60 @@ void fragment() {
 	if (g.x > 0.0) t1 = min(t1, g.x);
 	float len = max(t1 - t0, 0.0);
 	vec3 sun = normalize(star_pos - center);
-	float scale_h = (air_r - planet_r) * 0.28;
-	vec3 sum = vec3(0.0);
-	float depth = 0.0;
+	vec3 sun_dir = normalize(star_pos - CAMERA_POSITION_WORLD);
+	float shell = air_r - planet_r;
+	float hr = shell * 0.25;
+	float hm = shell * 0.07;
+	// Extinction per unit length at the ground, from the zenith depths.
+	vec3 br = tau_r / hr;
+	float bm = tau_m / hm;
+	float mu = dot(dir, sun_dir);
+	float ph_r = 0.0597 * (1.0 + mu * mu);
+	float gg = 0.76;
+	float ph_m = 0.0796 * (1.0 - gg * gg) / pow(1.0 + gg * gg - 2.0 * gg * mu, 1.5);
+	float ds = len / float(steps);
+	float od_r = 0.0;
+	float od_m = 0.0;
+	vec3 sum_r = vec3(0.0);
+	vec3 sum_m = vec3(0.0);
 	for (int i = 0; i < steps; i++) {
-		vec3 p = cam + dir * (t0 + len * (float(i) + 0.5) / float(steps));
-		float hgt = max(length(p) - planet_r, 0.0);
-		float rho = exp(-hgt / scale_h);
-		float elev = dot(normalize(p), sun);
-		float lit = smoothstep(-0.22, 0.12, elev);
-		vec3 c = mix(dusk, day, smoothstep(-0.02, 0.35, elev));
-		sum += c * rho * lit;
-		depth += rho;
+		vec3 p = cam + dir * (t0 + ds * (float(i) + 0.5));
+		float r = length(p);
+		float hgt = r - planet_r;
+		float dr = dens(hgt, hr) * ds;
+		float dm = dens(hgt, hm) * ds;
+		od_r += dr * 0.5;
+		od_m += dm * 0.5;
+		// The world's shadow: the sun under this sample's horizon.
+		vec3 up = p / r;
+		float smu = dot(up, sun);
+		float horizon = -sqrt(max(1.0 - planet_r * planet_r / (r * r), 0.0));
+		float lit = smoothstep(horizon - 0.06, horizon + 0.04, smu);
+		// Depth toward the sun, in closed form (Chapman's airmass, fitted to
+		// this world's radius over its scale height): one at the zenith,
+		// about three and a half along the horizon. Marching it cost a
+		// Chromebook a fifth of its frame.
+		float air_m = 1.0 / (max(smu, -0.1) * 0.72 + 0.28);
+		float sr = dens(hgt, hr) * hr * air_m;
+		float sm = dens(hgt, hm) * hm * air_m;
+		vec3 tr = exp(-(br * (od_r + sr) + bm * 1.1 * (od_m + sm)));
+		sum_r += tr * dr * lit;
+		sum_m += tr * dm * lit;
+		od_r += dr * 0.5;
+		od_m += dm * 0.5;
 	}
-	// Thick enough that a clear day is blue overhead, not just at the rim.
-	float k = len / (air_r - planet_r) * 2.2;
-	sum *= k / float(steps);
-	depth *= k / float(steps);
-	// The glow round the Lantern itself, through the air.
-	float mie = pow(max(dot(dir, normalize(star_pos - CAMERA_POSITION_WORLD)), 0.0), 24.0);
-	vec3 col = sum * 1.3 + vec3(1.0, 0.85, 0.65) * mie * depth * 0.8;
+	vec3 col = (sum_r * br * ph_r + sum_m * bm * ph_m) * sun_power;
+	// What the air leaves of the space behind it.
+	vec3 view_t = exp(-(br * od_r + bm * 1.1 * od_m));
 	// Seen from outside, the limb is a long path through the air: softer.
 	float inside = 1.0 - smoothstep(air_r * 0.98, air_r * 1.02, length(cam));
 	col *= strength * star_power * mix(0.5, 1.0, inside);
-	ALBEDO = col;
+	// A bright sky hides the stars (the eye's adaptation, which no blend
+	// can give): opacity from the light as well as from the extinction.
+	float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	float up_view = dot(dir, normalize(cam));
 	float thin = mix(1.0, mix(veil, 1.0, smoothstep(0.3, -0.02, up_view)), inside);
-	ALPHA = clamp(max(col.r, max(col.g, col.b)) * 1.6, 0.0, 1.0) * clamp(depth * 2.5, 0.0, 1.0) * thin;
+	float alpha = clamp(max(1.0 - dot(view_t, vec3(0.333)), lum * 2.2), 0.0, 1.0) * thin;
+	ALBEDO = col / max(alpha, 0.02);
+	ALPHA = alpha;
 }

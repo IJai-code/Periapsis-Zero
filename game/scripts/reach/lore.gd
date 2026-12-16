@@ -17,7 +17,7 @@ const PLACES := {
 const FACTS := {
 	"hearth_crash": ["hearth", "Your Kestrel came down outside Hearth three days ago, burning, half an hour after the Aster's distress call. The village pulled you out.", ""],
 	"hearth_codes": ["hearth", "Mara gave you the Kestrel's launch codes (Okafor left them with her). She waits on top of the launch tower: the lift at its foot goes up.", ""],
-	"hearth_loop": ["hearth", "You woke at the campfire again, the same morning. Nobody else remembers.", ""],
+	"hearth_loop": ["hearth", "Every sortie costs Home years. The Reach sits deep in the Nadir's well, where time runs slow; your daughter is growing up in the messages.", ""],
 	"hearth_meteor": ["hearth", "Stones fall on Hearthstone every morning from eight: the Lantern is shedding. Where they land they leave starstones, still warm.", ""],
 	"hearth_rimrun": ["hearth", "Isa keeps a ring course in the crater, the Rim Run: the Kestrel through every ring, against the clock.", ""],
 	"hearth_zerog": ["hearth", "You played the Founders' recording in the dome on the crater floor.", ""],
@@ -39,7 +39,7 @@ const FACTS := {
 	"ph_moves": ["phantom", "The Phantom was not where it had been when you looked away.", ""],
 	"ph_photo": ["phantom", "Fen worked it out: lock onto the Phantom with the Kestrel (T) and it holds still while the lock holds.", ""],
 	"ph_shrine": ["phantom", "The Phantom's recording: \"Board the Wanderer as it passes Periapsis Zero, the core in hand, and give it to the Engine.\"", "wanderer"],
-	"ash_rook_loops": ["ashfall", "Rook remembers. He has been living this morning longer than you have, and every morning he waits for someone to open the vault for him.", ""],
+	"ash_rook_loops": ["ashfall", "Rook has waited in the Reach for the core longer than you have been alive, by Home's clock. Every morning he watches the vault for someone to open it for him.", ""],
 	"wan_rook": ["wanderer", "At the Engine, Rook made his offer: the core for a place on his carrier through the Fold, for you and for Hearth. He has never been known to keep one.", ""],
 	"wan_door": ["wanderer", "The Engine's door on the Wanderer is sealed. It opens only around Periapsis Zero, the Wanderer's closest pass to the Lantern: from 20:00 to 21:15 on the clock.", ""],
 	"wan_end": ["wanderer", "You gave the Engine the core.", ""],
@@ -100,7 +100,7 @@ const SONGLINES := {
 		["Pell", "It holds still while it is seen. So we keep a picture of it, and fly.", 0, ""],
 		["Sadie", "For whoever comes after us: board the Wanderer as it passes Periapsis Zero, the core in hand, and give it to the Engine.", 0, "ph_shrine"],
 		["Pell", "And if no one comes?", 2, ""],
-		["Sadie", "Then the Lantern falls, the morning comes back, and the song goes on without us.", 3, ""],
+		["Sadie", "Then the song goes round without us, every twenty-two minutes, for as long as there is anyone to hear it.", 3, ""],
 		["Pell", "And this little moon keeps its part of the Engine's song. Ours is glass. Say it back to the Engine, when the time comes: glass.", 1, "song_phantom"],
 	]},
 	"engine_door": {"title": "Recording: the Engine's door", "verses": [
@@ -202,6 +202,7 @@ const TALK := {
 			["Mara Voss", "Your Kestrel's patched and fuelled, up on the launch tower. If anyone off the Aster is still alive out there, she's how you'll find them."],
 			["Mara Voss", "Here: her launch codes. Okafor left them with me; he'd have kept you talking till noon. Take the lift at the foot of the tower and go and fly."],
 			["Mara Voss", "When you're back, call on him at the observatory, the glass dome on the rise. He's been watching the Lantern, and he doesn't like what he sees."],
+			["Mara Voss", "And pilot: the relay's been keeping messages for you from Home. The Nadir drinks time. Every hour you fly out there is a season for them. Don't waste it."],
 		], "learn": ["hearth_crash", "hearth_codes"], "choices": [
 			["How do I get up to the ship?", "codes", "", ""],
 			["What is this place?", "place", "", ""],
@@ -220,9 +221,9 @@ const TALK := {
 			["Mara Voss", "Elias Hale was her captain. I flew his wing for eleven years. If anyone could have brought her down whole, it was him."],
 		], "choices": [["I'm sorry.", "bye", "", ""], ["How do I get up to the ship?", "codes", "", "hearth_codes"]]},
 		"again": {"lines": [
-			["Mara Voss", "You look like you've seen a ghost, pilot. Sit by the fire a minute. Your ship's up on the tower, same as she was."],
+			["Mara Voss", "You look like you've been reading your messages, pilot. Sit by the fire a minute. Your ship's up on the tower, fuelled."],
 		], "choices": [
-			["Mara, I've lived this morning before.", "loop", "hearth_loop", ""],
+			["Mara, my daughter has grown up since I landed.", "loop", "hearth_loop", ""],
 			["Hale left a recording. The vault code was 0412.", "hale", "ash_hale", ""],
 			["What do you know about the Founders?", "choir", "", ""],
 			["Thanks. I'll go.", "bye", "", ""],
@@ -233,8 +234,8 @@ const TALK := {
 			["Mara Voss", "He kept that. Of course he did. Then whatever he locked away, pilot, it was worth more to him than his ship. Go and finish what he couldn't."],
 		], "choices": [["I will.", "bye", "", ""]]},
 		"loop": {"lines": [
-			["Mara Voss", "...You mean that? Every morning the same, and you the only one who knows it."],
-			["Mara Voss", "Okafor would say it's the Founders. He says that about everything. Ask him anyway. And whatever you're doing out there, do it faster."],
+			["Mara Voss", "...Years? Hearth has had a handful of mornings. That's the Nadir. It drinks time, and the deeper you fly, the more it drinks."],
+			["Mara Voss", "Okafor has charts of it. Ask him. And whatever you're doing out there, do it faster."],
 		], "choices": [["I'll try.", "bye", "", ""]]},
 		"choir": {"lines": [
 			["Mara Voss", "Hearth's first settlers, a hundred years back. They left recorders all over the Reach, still playing if you knock them. There's one down the old mine, past the lake."],
@@ -306,10 +307,10 @@ const TALK := {
 		], "learn": ["verd_cargo"], "choices": [["I'll find it.", "bye", "", ""]]},
 		"known": {"lines": [
 			["Renn Ayers", "...You look at me like you already know. You do, don't you. The route. Rook. All of it."],
-		], "choices": [["Tell me again what Rook wanted.", "cargo", "", ""], ["Does Rook remember too?", "rook", "ash_rook_loops", ""], ["Not now.", "bye", "", ""]]},
+		], "choices": [["Tell me again what Rook wanted.", "cargo", "", ""], ["How long has Rook been out here?", "rook", "ash_rook_loops", ""], ["Not now.", "bye", "", ""]]},
 		"rook": {"lines": [
-			["Renn Ayers", "...He called me. Three mornings ago, the first time, he said: 'Again, Ayers.' I didn't know what he meant. I do now."],
-			["Renn Ayers", "He touched it, Kestrel. When the Hollow boarded, before Hale got it into the vault. Whatever's in that core sang to him too. He's been doing this longer than you."],
+			["Renn Ayers", "He came through the Fold before I was born. He came for the core, and then he stayed for the slow time: a year here, and everyone who could arrest him at home is dead."],
+			["Renn Ayers", "He touched it, Kestrel. When the Hollow boarded, before Hale got it into the vault. Whatever's in that core sang to him too. He knows what it's worth out there."],
 		], "choices": [["Then I'll be faster.", "bye", "", ""]]},
 		"bye": {"end": true, "lines": [["Renn Ayers", "I'm not going anywhere. I don't think any of us are."]]},
 	},
@@ -333,15 +334,15 @@ const TALK := {
 	},
 	"engine_choice": {
 		"start": {"lines": [
-			["Rook", "Pilot. Before you put it in. Hear me, once. I've listened to you every morning; you can listen to me this one."],
-			["Rook", "That machine stops the morning. Fine. It also sends Hearth through the Fold in barges built for ice, behind a star going out. Half of them won't make it."],
-			["Rook", "Give the core to my drone, and my carrier takes the whole village through, and you. Clean. You'd never have to see this morning again."],
+			["Rook", "Pilot. Before you put it in. Hear me, once. I've listened to you all this time; you can listen to me now."],
+			["Rook", "That machine opens the Fold for good. Fine. Your colony comes through in ice barges, years from now on your clock and decades on theirs. Your girl will be older than you when she lands."],
+			["Rook", "Give the core to my drone, and my carrier takes you home through the Fold tonight. You'd see her before she's grown. I'd call that clean."],
 		], "learn": ["wan_rook"], "choices": [
 			["Give the Engine the core.", "engine", "", ""],
 			["Take Rook's offer.", "rook", "", ""],
 			["Not yet.", "wait", "", ""],
 		]},
-		"engine": {"outcome": "engine", "end": true, "lines": [["You", "Mara's barges have made it through worse. Goodbye, Rook."]]},
+		"engine": {"outcome": "engine", "end": true, "lines": [["You", "She has waited her whole life for this road. Goodbye, Rook."]]},
 		"rook": {"outcome": "rook", "end": true, "lines": [["Rook", "Sensible. I always knew you would be, eventually. Hold it up."]]},
 		"wait": {"end": true, "lines": [["Rook", "Take your time. You and I have nothing else."]]},
 	},

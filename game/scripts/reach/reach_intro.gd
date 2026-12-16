@@ -59,11 +59,11 @@ var _nova := false
 
 ## [from, to, words] in film seconds.
 const WORDS := [
-	[2.5, 7.6, "Every star keeps time."],
-	[8.6, 13.4, "This one is running out."],
+	[2.5, 7.6, "Near a black hole, time runs slow."],
+	[8.6, 13.4, "An hour out here is a season at home."],
 	[34.0, 41.0, "Three days ago you came down here, burning.\nThey pulled you out of the fire."],
-	[45.0, 51.6, "Twenty-two minutes of light."],
-	[52.4, 56.6, "Then it goes out."],
+	[45.0, 51.6, "Home has forty years of air left."],
+	[52.4, 56.6, "Every minute you fly, it spends some."],
 ]
 
 func _ready() -> void:
@@ -142,7 +142,7 @@ func _ready() -> void:
 	_glow.modulate.a = 0.0
 	root.add_child(_glow)
 	root.add_child(_title)
-	_sub = ReachStyle.label("The morning begins again. Only you remember.", 22, Color("#efe4cf"))
+	_sub = ReachStyle.label("Time only goes forward.", 22, Color("#efe4cf"))
 	_sub.add_theme_font_override("font", ReachStyle.serif_italic)
 	_sub.set_anchors_preset(Control.PRESET_CENTER)
 	_sub.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -430,12 +430,8 @@ func _frame(tau: float) -> void:
 		# then the long red evening.
 		sys.t = lerpf(T0, T_END, ((k - 0.075) if k > 0.15 else k * k / 0.3) / 0.925)
 	var lan: Lantern = reach.lantern
-	if tau >= NOVA_AT - 3.2 and not _collapsing:
-		_collapsing = true
-		var ct := create_tween()
-		ct.tween_property(lan, "collapse", 1.0, 3.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	if tau >= NOVA_AT and not _nova:
-		_nova = true
+	# (The star no longer dies: the day races past, which is the point.)
+	if lan and _nova:
 		lan.nova()
 	_place(tau)
 	# The gleam burns brighter while the camera rides it.

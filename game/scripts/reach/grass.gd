@@ -121,7 +121,7 @@ static func field(site: Site, frame: Transform3D, radius: float, count: int, kee
 	var lite := Flow.lite()
 	if lite:
 		count = int(count * 0.65)
-	var cold := site.body.key == "hearthstone"
+	var cold := false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var list: Array[Transform3D] = []

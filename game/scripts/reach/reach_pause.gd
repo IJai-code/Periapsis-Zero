@@ -175,10 +175,12 @@ func _card() -> PanelContainer:
 
 const WORDS := [
 	["Your ship", "the Kestrel: a small two-engine craft, parked on the launch tower"],
-	["The star", "the Lantern, which the five worlds go round. It is dying"],
-	["The loop", "every 22 minutes the star goes out and the morning starts again; only you and Rook remember"],
-	["Rook", "whose drones brought the Aster down; he remembers the mornings too, and wants the core"],
-	["The core", "what the Aster carried; once you take it, it stays with you through every morning"],
+	["The star", "the Lantern, which the five worlds go round"],
+	["Home", "the colony beyond the Fold, and its air; the clock at the top says what your flying has cost it"],
+	["A sortie", "22 minutes of the Kestrel's air; each ends with a report of what it cost Home and what it found"],
+	["The Nadir", "the black hole; near it a minute here is years at Home"],
+	["Rook", "whose drones brought the Aster down; he has waited in the Reach's slow time for decades, and wants the core"],
+	["The core", "what the Aster carried; once you take it, it stays with you through every sortie"],
 	["Ship log (L)", "your notebook: what you have learned and where it points"],
 	["Signalscope (X)", "hears beacons, old recordings and the drones; turn toward the loudest"],
 	["The Founders", "Hearth's first settlers, a century ago; they left recordings all over the Reach"],
@@ -224,7 +226,7 @@ func _fill_steps(r: Node) -> void:
 		step.custom_minimum_size = Vector2(640, 0)
 		_help_steps.add_child(step)
 	var t: float = r.system.t if r.get("system") else 0.0
-	var line := "The clock: %s of 22:00. At 22:00 the star goes out and the morning starts again." % _mmss(t)
+	var line := "The Kestrel's clock: %s of 22:00. At 22:00 her air is at reserve and she flies you back to Hearth." % _mmss(t)
 	if r.get("carrying_core") or Lore.known("ash_core") or Lore.known("hearth_songline"):
 		if t < WandererSite.OPEN_FROM:
 			line += " The Engine's door on the Wanderer opens at 20:00, in %s, and shuts at 21:15.%s" % [_span(WandererSite.OPEN_FROM - t), " Carrying the core and early? Press E twice at the door to skip ahead to it." if r.get("carrying_core") else " Without the core there is nothing to open it for yet."]

@@ -358,6 +358,11 @@ func set_tier(t: int) -> void:
 	_res = spec[0]
 	get_viewport().scaling_3d_scale = _res * _hidpi_k()
 	get_viewport().mesh_lod_threshold = spec[3]
+	# Edges: without antialiasing every rail, roof line and branch stairs
+	# and crawls (it read as "choppy"). MSAA in the browser on the top two
+	# tiers, where the GPU has room for it; none below, where it has not.
+	if lite():
+		get_viewport().msaa_3d = Viewport.MSAA_4X if tier == 0 else (Viewport.MSAA_2X if tier == 1 else Viewport.MSAA_DISABLED)
 	for mi in get_tree().get_nodes_in_group("pz_detail"):
 		_thin(mi as MultiMeshInstance3D)
 	for n in get_tree().root.find_children("*", "DirectionalLight3D", true, false):

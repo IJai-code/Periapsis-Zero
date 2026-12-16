@@ -1,9 +1,9 @@
 class_name ReachLoop
 extends Node
-## Twenty-two minutes. The Lantern reddens as the loop goes on, stutters
-## from 20:00, and at 22:00 collapses into Periapsis Zero: its pull spikes,
-## everything falls toward it, the light goes blue-white, and you wake at
-## the campfire, the same morning. Dying ends the loop early.
+## A sortie: the Kestrel carries twenty-two minutes of air. When it runs
+## low she flies you home on her own and you start again at dawn, older
+## by however long the camp waited (HomeClock: time only goes forward).
+## Dying ends a sortie early and costs the camp years.
 
 signal woke(loop: int, first: bool)
 signal collapsing
@@ -33,10 +33,9 @@ func _ready() -> void:
 	layer.add_child(_warp)
 
 ## The last minute and a half: the view bends toward the Lantern.
-func _bend(t: float) -> void:
-	var k := smoothstep(SONG_AT - 30.0, ReachSystem.LOOP, t) * 0.85
-	if reach.finished:
-		k = 0.0
+func _bend(_t: float) -> void:
+	# (The star no longer dies: nothing bends.)
+	var k := 0.0
 	_warp.visible = k > 0.01
 	if not _warp.visible:
 		return
@@ -55,50 +54,19 @@ func _process(_dt: float) -> void:
 	if ending:
 		return
 	var sys: ReachSystem = reach.system
-	var t := sys.t
-	var lan: Lantern = reach.lantern
-	lan.heat = clampf(t / ReachSystem.LOOP, 0.0, 1.0) * 0.85
-	lan.flicker = smoothstep(FLICKER_AT, ReachSystem.LOOP, t)
-	if t >= SONG_AT and not _song_started:
-		_song_started = true
-		collapsing.emit()
-	if t >= ReachSystem.LOOP:
-		_collapse()
+	if sys.t >= ReachSystem.LOOP:
+		_recall()
 
-## The end of the loop: the Lantern falls in on itself, and then goes: a
-## shell of light races out through the Reach. When it reaches you, white;
-## the loop's memories rush past backwards; you wake.
-func _collapse() -> void:
+## The sortie's air at reserve: she turns for home on her own.
+func _recall() -> void:
 	ending = true
-	var sys: ReachSystem = reach.system
-	if sys.ref != "hearthstone":
-		Season.note("supernova_away")
 	var hud: ReachHud = reach.hud
-	var lan: Lantern = reach.lantern
-	Sfx.play("big", 0.0, 0.5)
-	var t := create_tween()
-	t.tween_property(lan, "collapse", 1.0, 3.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	t.parallel().tween_property(sys, "pull", 600.0, 3.6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	await get_tree().create_timer(3.2).timeout
-	# Periapsis Zero: a flash, and the shell.
-	lan.nova()
-	Sfx.play("warp", 0.0, 0.5)
-	Sfx.play("big", 2.0, 0.35)
-	hud.fade_to(Color(0.85, 0.93, 1.0, 0.55), 0.12)
-	await get_tree().create_timer(0.15).timeout
-	hud.fade_to(Color(0.85, 0.93, 1.0, 0.0), 0.8)
-	# Until it is on you (or long enough: from far out, it still comes).
-	var waited := 0.0
-	while waited < 9.0:
-		var cam := get_viewport().get_camera_3d()
-		var d := cam.global_position.distance_to(sys.world("lantern")) if cam else 0.0
-		if lan.nova_r >= d - 150.0:
-			break
-		await get_tree().process_frame
-		waited += get_process_delta_time()
-	await hud.fade_to(Color(0.85, 0.93, 1.0, 1.0), 0.35)
+	Sfx.play("warn", -4.0, 0.8)
+	hud.caption("Life support at reserve. The Kestrel is taking you home.", 3.0)
+	await get_tree().create_timer(2.6).timeout
+	await hud.fade_to(Color(0, 0, 0, 1), 1.6)
 	await _remember()
-	wake("collapse")
+	wake("recall", reach.home.report("recall") if reach.home else {})
 
 ## Death: the light goes white, the memories, and you wake.
 func die(cause: String) -> void:
@@ -111,11 +79,13 @@ func die(cause: String) -> void:
 		"lantern": "You flew into the star.", "drones": "Rook's drones found you.", "ash": "The ash swallowed you.", "meteor": "A falling stone found you.",
 		"nadir": "Past the Nadir's edge, time stopped for you. The whole morning went by in a heartbeat."}
 	Sfx.play("big", -6.0, 0.8)
+	if reach.home:
+		reach.home.died()
 	await hud.fade_to(Color(1.0, 1.0, 1.0, 1.0), 1.4)
-	hud.caption(words.get(cause, ""), 2.5)
+	hud.caption(String(words.get(cause, "")) + "\nThe salvage and the tow home: %d years at Hearth." % int(HomeClock.DEATH_YEARS), 3.0)
 	await get_tree().create_timer(1.6).timeout
 	await _remember()
-	wake(cause)
+	wake(cause, reach.home.report(cause) if reach.home else {})
 
 ## The loop's pictures, backwards, into the light (skipped by checks).
 func _remember() -> void:
@@ -128,7 +98,7 @@ func _remember() -> void:
 ## Wake at the campfire: the loop begins again. Dying fades out first; a
 ## collapse has already gone white. Then the morning itself (Wake): lying
 ## with your eyes shut, the lids opening on the sky, sitting up, standing.
-func wake(cause := "") -> void:
+func wake(cause := "", report := {}) -> void:
 	loops += 1
 	Flow.set_progress("reach_loops", loops)
 	var first := loops == 1 and cause == ""
@@ -153,3 +123,5 @@ func wake(cause := "") -> void:
 	else:
 		await w.morning(first)
 	woke.emit(loops, first)
+	if reach.home:
+		reach.home.show_report(report)

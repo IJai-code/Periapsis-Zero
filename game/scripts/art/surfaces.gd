@@ -210,9 +210,9 @@ static func _make(name: String) -> Material:
 		# Hearth camp's modules (art/godot/hearth_valley.py): ribbed steel
 		# cladding in faded station paint, mapped in the piece's own space so
 		# the ribs run true on a module standing anywhere on the moon.
-		"hab_red": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.5, 0.15, 0.1), true))
-		"hab_teal": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.16, 0.3, 0.32), true))
-		"hab_white": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.66, 0.66, 0.63), true))
+		"hab_red": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.64, 0.2, 0.13), true))
+		"hab_teal": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.33, 0.5, 0.5), true))
+		"hab_white": return _obj(_pbr("CorrugatedSteel005", 0.9, Color(0.82, 0.81, 0.77), true))
 		# The Kestrel's cockpit (art/godot/kestrel_cockpit.py): dark painted
 		# metal worn at the edges, black anodised bezels, quilted padding.
 		"cockpit_panel": return _cockpit_panel()

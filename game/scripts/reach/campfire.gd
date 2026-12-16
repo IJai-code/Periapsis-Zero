@@ -106,8 +106,8 @@ func _ready() -> void:
 	_ember_mat.albedo_color = Color(3.0, 0.9, 0.25)
 	_ember = MeshInstance3D.new()
 	var s := SphereMesh.new()
-	s.radius = 0.22
-	s.height = 0.18
+	s.radius = 0.3
+	s.height = 0.07
 	s.material = _ember_mat
 	_ember.mesh = s
 	_ember.position = Vector3(0, 0.08, 0)
@@ -187,6 +187,12 @@ func _flames() -> void:
 	_core = _flame_emitter(7, 0.45, Vector2(0.24, 0.34))
 	_core.color_ramp = Fx._ramp([Color(1.5, 0.78, 0.3, 0.8), Color(1.15, 0.45, 0.1, 0.6), Color(0.2, 0.05, 0.0, 0.0)])
 	_core.position = Vector3(0, 0.18, 0)
+	# The particle tongues are kept for their colour ramps (the season's
+	# flame hue) but the flame itself is two shader cards now: real licks
+	# and a black-body ramp instead of stacked glowing quads.
+	_outer.visible = false
+	_core.visible = false
+	_flame_cards()
 	# Sparks: a puff when a log shifts, and a thin stream while it is hot.
 	_sparks = CPUParticles3D.new()
 	var sq := QuadMesh.new()
@@ -246,6 +252,30 @@ func _flame_emitter(amount: int, life: float, size: Vector2) -> CPUParticles3D:
 	p.position = Vector3(0, 0.25, 0)
 	add_child(p)
 	return p
+
+var _cards: Array[MeshInstance3D] = []
+var _card_mats: Array[ShaderMaterial] = []
+
+func _flame_cards() -> void:
+	var sh: Shader = load("res://shaders/reach/campfire_flame.gdshader")
+	# [width, height, x, z, seed, speed, gain]
+	for spec in [[1.05, 1.55, 0.0, 0.0, 0.0, 1.0, 1.0], [0.75, 1.05, 0.12, -0.08, 3.7, 1.25, 0.8], [0.7, 0.95, -0.14, 0.07, 8.3, 1.15, 0.75]]:
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("seed", spec[4])
+		m.set_shader_parameter("speed", spec[5])
+		m.set_shader_parameter("gain", spec[6])
+		var q := QuadMesh.new()
+		q.size = Vector2(spec[0], spec[1])
+		q.center_offset = Vector3(0, spec[1] * 0.5, 0)
+		q.material = m
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position = Vector3(spec[2], 0.12, spec[3])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		_cards.append(mi)
+		_card_mats.append(m)
 
 ## A thin grey column off the flames, leaning with the valley's air.
 func _smoke_plume() -> void:
@@ -362,8 +392,14 @@ func _fire_look(heat: float, k: float) -> void:
 	if _core:
 		_core.emitting = heat > 0.12
 		_core.scale = Vector3.ONE * (0.35 + 0.65 * heat)
+	for i in _cards.size():
+		_cards[i].visible = heat > 0.04
+		_cards[i].scale = Vector3.ONE * (0.3 + 0.7 * heat)
+		_card_mats[i].set_shader_parameter("heat", 0.35 + 0.65 * heat)
+		_card_mats[i].set_shader_parameter("tint", _tint_light)
 	if _ember_mat:
-		_ember_mat.albedo_color = Color(3.0, 0.9, 0.25) * (0.3 + 0.7 * heat)
+		# A bed of coals, glowing through the ash, not a lamp.
+		_ember_mat.albedo_color = Color(1.4, 0.32, 0.06) * (0.35 + 0.65 * heat)
 	if _ember:
 		_ember.scale = Vector3.ONE * (0.78 + 0.22 * heat)
 	if _smoke:

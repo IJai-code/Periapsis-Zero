@@ -297,7 +297,7 @@ func _empty(r: Dictionary) -> void:
 	var n := hopper(r)
 	if n <= 0:
 		if reach.hud:
-			reach.hud.toast("The hopper is empty. It fills as the loop goes on")
+			reach.hud.toast("The hopper is empty. It fills as the sortie goes on")
 		return
 	var i := built.find(r)
 	_hopper_taken[i] = int(_hopper_taken.get(i, 0)) + n

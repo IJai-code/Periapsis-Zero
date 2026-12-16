@@ -273,10 +273,10 @@ func _toggle_help() -> void:
 ## The game in plain words, on the title screen: the goal, the first few
 ## minutes, the keys, and the words the Reach uses. The pause menu's help
 ## says the same in game; this is what a new pilot reads before starting.
-const HELP_GOAL := "You are a pilot who crashed on a little world called Hearthstone while escorting a freighter, the Aster. Every twenty-two minutes the star at the middle of the Reach dies and the same morning comes back. Nobody remembers it but you, and Rook, whose drones brought the Aster down. What you learn is the only thing you keep: find out what the Aster carried, reach the Engine on the comet, and decide what the morning becomes."
+const HELP_GOAL := "You are a pilot from the colony under the Moon's south pole, which has forty years of air left. You came through the Fold escorting the Aster, the freighter carrying the Founders' core, and crashed on a little world called Hearthstone. The Reach sits deep in a black hole's well, where time runs slow: every minute you fly costs Home two months, and near the Nadir, years. Your daughter grows up in the messages. Get the core to the Founders' Engine before Home's air runs out."
 const HELP_STEPS := [
 	"Talk to Mara by the fire: look at her and press E.",
-	"Mara gives you the Kestrel's launch codes. Every morning after the first, you wake already in her seat.",
+	"Mara gives you the Kestrel's launch codes. Each sortie has 22 minutes of air; then she flies you back, and you start the next one in her seat.",
 	"Ride the lift up the launch tower, and climb into your ship through the hatch underneath (E).",
 	"Hold Space to lift off. Look at a world, press T to lock onto it, then G to fly there.",
 	"Near a world, let go and the ship holds still. Hold Shift to set her down. E steps out.",
@@ -290,10 +290,12 @@ const HELP_KEYS := [
 ]
 const HELP_WORDS := [
 	["Your ship", "the Kestrel, a small two-engine craft on the launch tower"],
-	["The star", "the Lantern, which the five worlds go round. It is dying"],
-	["The loop", "every 22 minutes the star goes out and the morning starts again; only you and Rook remember"],
-	["Rook", "whose drones brought the Aster down; he remembers the mornings too, and wants the core"],
-	["The core", "what the Aster carried; once you take it, it stays with you through every morning"],
+	["The star", "the Lantern, which the five worlds go round"],
+	["Home", "the colony beyond the Fold, and its air; the clock at the top says what your flying has cost it"],
+	["A sortie", "22 minutes of the Kestrel's air; each ends with a report of what it cost Home and what it found"],
+	["The Nadir", "the black hole; near it a minute here is years at Home"],
+	["Rook", "whose drones brought the Aster down; he has waited in the Reach's slow time for decades, and wants the core"],
+	["The core", "what the Aster carried; once you take it, it stays with you through every sortie"],
 	["Ship log (L)", "your notebook: what you have learned, and where it points"],
 	["Signalscope (X)", "hears beacons, old recordings and the drones; turn toward the loudest and follow it"],
 	["The Founders", "Hearth's first settlers, a century ago; they left recordings all over the Reach"],
