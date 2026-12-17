@@ -121,6 +121,11 @@ func _ready() -> void:
 	if lite() and not on_web():
 		Engine.max_fps = 60
 	get_tree().node_added.connect(_tune)
+	var q := str(JavaScriptBridge.eval("location.search", true)) if on_web() else ""
+	if q.contains("costs") or "--cpucosts" in OS.get_cmdline_user_args():
+		var probe := CostProbe.new()
+		probe.cpu = q.contains("cpucosts") or "--cpucosts" in OS.get_cmdline_user_args()
+		add_child(probe)
 	# A link straight to a chapter, for testing: /play/#flight, #flight/strike.
 	# Read before the first frame: the title's backdrop is the whole Reach,
 	# and building it only to change scene is the slowest part of getting
@@ -395,6 +400,27 @@ func _thin(mi: MultiMeshInstance3D) -> void:
 ## heaviest seconds should not decide the game's quality.
 var hold_tier := false
 
+## Even frames. A 120 Hz screen (most new laptops) asks for 120 frames a
+## second; a scene that manages 70 to 100 then lands frames on uneven
+## vsyncs, which reads as stutter however high the average. Where the
+## screen is faster than 60 and the game does not keep up with it, the web
+## build holds a steady 60 (every other refresh) instead. Physics is
+## interpolated, so 60 drawn frames move as smoothly as they can.
+var _pace_t := 0.0
+var _paced := false
+func _pace(fps: float, span: float) -> void:
+	if not on_web() or _paced or _busy or "--nopace" in OS.get_cmdline_user_args():
+		return
+	# (Measuring uncapped: `?nopace` in the address.)
+	if _pace_t == 0.0 and str(JavaScriptBridge.eval("location.search", true)).contains("nopace"):
+		_paced = true
+		return
+	_pace_t = _pace_t + span if fps > 63.0 and fps < 112.0 else 0.0
+	if _pace_t >= 2.0:
+		_paced = true
+		Engine.max_fps = 60
+		JavaScriptBridge.eval("window.pzPaced=true", true)
+
 func _adapt(dt: float) -> void:
 	if dt > 0.05 and "--longframes" in OS.get_cmdline_user_args():
 		var r := get_tree().get_first_node_in_group("reach_root")
@@ -428,6 +454,7 @@ func _adapt(dt: float) -> void:
 			int(_worst_ms), _hitches], true)
 		_worst_ms = 0.0
 		_hitches = 0
+	_pace(fps, span)
 	if hold_tier:
 		_low_t = 0.0
 		_high_t = 0.0

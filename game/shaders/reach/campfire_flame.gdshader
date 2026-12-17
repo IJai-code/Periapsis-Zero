@@ -48,8 +48,12 @@ void fragment() {
 	float w = fbm(vec2(x * 1.4, v * 2.0 - t * 1.1) + sp) - 0.5;
 	float xs = x + w * (0.25 + 0.9 * v);
 	// Its body: wide at the root, drawing to tongues.
-	float width = mix(0.82, 0.08, pow(clamp(v / max(heat, 0.2), 0.0, 1.0), 0.75));
+	// (Full at the root and through the middle: a ribbon read as a prop.)
+	float width = mix(0.95, 0.1, pow(clamp(v / max(heat, 0.2), 0.0, 1.0), 1.35));
 	float body = 1.0 - abs(xs) / max(width, 0.02);
+	// Split into tongues above the root, each leaning its own way.
+	float tongues = 0.5 + 0.5 * sin(xs * 7.5 + fbm(vec2(xs * 1.3, t * 0.7) + sp) * 5.0);
+	body -= smoothstep(0.15, 0.6, v) * (1.0 - tongues) * 0.55;
 	// Licks: noise rising fast, eating the flame from above.
 	float n = fbm(vec2(xs * 2.6, v * 3.2 - t * 2.6) + sp * 1.3);
 	float f = body * 1.35 - v * (1.05 / max(heat, 0.25)) - n * 0.65 + 0.18;

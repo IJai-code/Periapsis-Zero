@@ -14,9 +14,10 @@ void fragment() {
 	vec2 c = (uv - 0.5) * aspect;
 	// The rim: an oval a little wider than the screen.
 	float r = length(c / vec2(aspect.x * 0.62, 0.62));
-	float rim = smoothstep(0.78, 1.08, r);
+	// (Only at the very corners: a heavy rim boxed every frame in.)
+	float rim = smoothstep(0.92, 1.25, r);
 	vec3 col = mix(vec3(0.0), vec3(0.05, 0.07, 0.09), smoothstep(1.02, 0.9, r));
-	float a = rim * 0.92;
+	float a = rim * 0.6;
 	// Reflections: two thin arcs across the upper glass.
 	float arc1 = exp(-pow((length(c - vec2(-0.25, 1.15)) - 1.02) / 0.012, 2.0)) * smoothstep(0.1, -0.4, c.x) * smoothstep(-0.2, 0.2, c.y);
 	float arc2 = exp(-pow((length(c - vec2(0.55, 1.4)) - 1.22) / 0.02, 2.0)) * smoothstep(0.2, 0.9, c.x) * 0.5;

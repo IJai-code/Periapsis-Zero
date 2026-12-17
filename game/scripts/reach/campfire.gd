@@ -259,7 +259,10 @@ var _card_mats: Array[ShaderMaterial] = []
 func _flame_cards() -> void:
 	var sh: Shader = load("res://shaders/reach/campfire_flame.gdshader")
 	# [width, height, x, z, seed, speed, gain]
-	for spec in [[1.05, 1.55, 0.0, 0.0, 0.0, 1.0, 1.0], [0.75, 1.05, 0.12, -0.08, 3.7, 1.25, 0.8], [0.7, 0.95, -0.14, 0.07, 8.3, 1.15, 0.75]]:
+	# (Five, set round the middle: from above the fire is a crown of
+	# tongues, not one card edge-on.)
+	for spec in [[1.25, 1.6, 0.0, 0.0, 0.0, 1.0, 1.0], [0.85, 1.1, 0.2, -0.1, 3.7, 1.25, 0.8], [0.8, 1.0, -0.2, 0.1, 8.3, 1.15, 0.75],
+			[0.7, 0.85, 0.06, 0.22, 5.1, 1.35, 0.7], [0.7, 0.9, -0.08, -0.22, 11.9, 1.2, 0.7]]:
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("seed", spec[4])

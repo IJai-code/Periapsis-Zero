@@ -135,8 +135,15 @@ func _physics_process(dt: float) -> void:
 		dilation = minf(1.0 + DILATE_K * pow(DILATE_AT / r, 2.0), 300.0)
 	if running:
 		t += dt * warp * dilation
+	var u0 := Time.get_ticks_usec()
 	place()
+	place_us += Time.get_ticks_usec() - u0
+	place_n += 1
 	_check_frame()
+
+## What moving the worlds costs (CostProbe reads it).
+static var place_us := 0
+static var place_n := 0
 
 func place() -> void:
 	var origin := helio(ref)

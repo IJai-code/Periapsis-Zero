@@ -5,7 +5,7 @@
 CC0 from [ambientCG](https://ambientcg.com) (no credit required): MetalPlates006,
 MetalPlates013, PaintedMetal004, Metal027, DiamondPlate008C, Rubber004,
 Plastic013A, MetalWalkway014, CorrugatedSteel005, Rock030, Rock044, Ground037,
-Bark012, Foil002 (the Kestrel's insulation blankets), Fabric048 and Fabric030
+Grass004 (Hearthstone's lawn, game/art/ground/lawn.jpg), Bark012, Foil002 (the Kestrel's insulation blankets), Fabric048 and Fabric030
 (the crew's parkas and trousers), and the leaf scans LeafSet001, LeafSet004 and
 LeafSet020, which art/godot/foliage_cards.py composes into the foliage cards.
 The Kestrel's heat-shield tiles are generated (art/godot/heat_tiles.py).

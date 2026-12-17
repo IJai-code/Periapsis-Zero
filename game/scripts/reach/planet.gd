@@ -54,7 +54,7 @@ func _ready() -> void:
 	# art/ground): its own ground and its own rock, the scans' colour used as
 	# it is, far off their mean, so no world is a flat painted colour.
 	# [ground, rock, frost]
-	var scans := {"hearthstone": ["meadow", "lichen_rock", 0.0], "verdance": ["jungle", "jungle_rock", 0.0],
+	var scans := {"hearthstone": ["lawn", "lichen_rock", 0.0], "verdance": ["jungle", "jungle_rock", 0.0],
 		"ashfall": ["ash_ground", "basalt", 0.0], "phantom": ["ash_ground", "basalt", 0.25],
 		"wanderer": ["comet_ice", "basalt", 0.6]}
 	if scans.has(body.key):
@@ -64,6 +64,11 @@ func _ready() -> void:
 			m.set_shader_parameter("rock_map", load("res://art/ground/%s.jpg" % sc[1]))
 			m.set_shader_parameter("scan_color", 1.0)
 			m.set_shader_parameter("frost", sc[2])
+			# A lawn photographed close: its blades at their own size.
+			if sc[0] == "lawn":
+				m.set_shader_parameter("detail_scale", 0.42)
+				m.set_shader_parameter("scan_gain", 0.62)
+				m.set_shader_parameter("scan_sat", 0.85)
 	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4], "phantom": [Color(0.72, 0.48, 1.0), 0.75]}
 	if vein.has(body.key):
 		for m: ShaderMaterial in [_near_mat, _far_mat]:

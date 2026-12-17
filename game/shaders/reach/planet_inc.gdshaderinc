@@ -11,6 +11,10 @@ uniform float detail_scale = 0.12;
 // colour keeps only its light and dark. Hearthstone's tundra, moss and
 // lichen are photographed, not painted.
 uniform float scan_color = 0.0;
+// The ground scan's own brightness and how green it stays (a lawn's
+// photograph is shot brighter than grass in the open reads).
+uniform float scan_gain = 1.0;
+uniform float scan_sat = 1.0;
 // Frost in the hollows and on the flats facing away from the light, by
 // how much (cold worlds).
 uniform float frost = 0.0;
@@ -69,7 +73,9 @@ vec3 surface_albedo(float dist) {
 		float tl = dot(tint.rgb, vec3(0.3, 0.55, 0.15));
 		vec3 mean_g = textureLod(ground_map, vec2(0.5), 12.0).rgb;
 		vec3 mean_r = textureLod(rock_map, vec2(0.5), 12.0).rgb;
-		vec3 own = mix(mix(mean_g, g, fade), mix(mean_r, r, fade), tint.a);
+		vec3 gg = mix(mean_g, g, fade) * scan_gain;
+		gg = mix(vec3(dot(gg, vec3(0.3, 0.55, 0.15))), gg, scan_sat);
+		vec3 own = mix(gg, mix(mean_r, r, fade), tint.a);
 		// Patches: the ground scan large, so moss and gravel come in drifts.
 		own *= mix(0.78, 1.18, patch);
 		own *= clamp(0.55 + tl * 1.9, 0.45, 1.35);

@@ -75,6 +75,8 @@ try {
       await page.send('Input.dispatchKeyEvent', { type: e.dir === 'up' ? 'keyUp' : 'keyDown', code: e.code, key: name, windowsVirtualKeyCode: vk })
     }
   }
+  // PZ_WEBSHOT_EVAL prints an expression from the page at the end (CostProbe's window.pzCosts).
+  if (process.env.PZ_WEBSHOT_EVAL) console.log(await page.evaluate(process.env.PZ_WEBSHOT_EVAL).catch((e) => String(e)))
   const logs = await page.logs()
   // PZ_WEBSHOT_LOGS=1 prints the whole console (the game's Report lines too).
   if (process.env.PZ_WEBSHOT_LOGS) for (const l of logs) console.log(`log: ${(l.text ?? '').slice(0, 240)}`)
