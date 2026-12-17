@@ -217,41 +217,72 @@ func _paint_main() -> void:
 	for yy in range(0, int(h), 4):
 		c.draw_line(Vector2(0, yy), Vector2(w, yy), Color(0, 0, 0, 0.12), 1.0)
 
+## The left glass is two clocks: Home's, and the ship. Home's years and
+## months turn on a counter whose month wheel rolls as you fly (a month
+## every 30 s, faster near the Nadir), Wren's age under it, Home's air
+## under that. The cost of every minute, where the pilot's eye falls.
 func _paint_status() -> void:
 	var c := _status
 	var w := float(STATUS_PX.x)
 	var h := float(STATUS_PX.y)
-	c.draw_rect(Rect2(0, 0, w, h), Color(0.02, 0.07, 0.03))
-	var g := Color(0.55, 1.0, 0.62)
-	var gd := Color(0.55, 1.0, 0.62, 0.45)
-	# No title line: the glass's top edge sits under the dash's bezel, and
-	# the ship's name is the least useful thing to lose a key line for.
+	c.draw_rect(Rect2(0, 0, w, h), Color(0.035, 0.03, 0.02))
+	var amber := Color(1.0, 0.74, 0.38)
+	var ad := Color(1.0, 0.74, 0.38, 0.5)
+	var g := Color(0.62, 0.93, 1.0)
+	var gd := Color(0.62, 0.93, 1.0, 0.45)
+	var r := ship.get_tree().get_first_node_in_group("reach_root") if ship.is_inside_tree() else null
+	var home: HomeClock = r.get("home") if r else null
+	var years: float = home.years if home else 0.0
+	_text(c, Vector2(14, 34), "HOME", 14, ad, true)
+	_text(c, Vector2(0, 34), "AIR %d Y" % int(ceil(maxf(HomeClock.LIMIT - years, 0.0))), 14, ad, true, HORIZONTAL_ALIGNMENT_RIGHT, w - 14.0)
+	# The counter: years, then a month wheel that rolls.
+	var whole: int = int(floor(years))
+	var months: float = (years - float(whole)) * 12.0
+	_text(c, Vector2(14, 76), "+%02d" % whole, 34, amber, true)
+	_text(c, Vector2(84, 76), "Y", 16, ad, true)
+	var box := Rect2(110, 44, 52, 40)
+	c.draw_rect(box, Color(amber, 0.08))
+	var m0 := int(floor(months)) % 12
+	var roll: float = months - floor(months)
+	# Only the last tenth of each month turns the wheel, as a counter does.
+	var k: float = smoothstep(0.9, 1.0, roll)
+	for i in 2:
+		var mm := (m0 + i) % 12
+		var y := 76.0 - k * 36.0 + i * 36.0
+		if y > box.position.y + 4.0 and y - 28.0 < box.end.y:
+			_text(c, Vector2(116, y), "%02d" % mm, 34, amber if i == 0 else Color(amber, 0.85), true)
+	c.draw_rect(Rect2(110, 40, 52, 6), Color(0.035, 0.03, 0.02))
+	c.draw_rect(Rect2(110, 84, 52, 10), Color(0.035, 0.03, 0.02))
+	c.draw_rect(box, Color(amber, 0.35), false, 1.0)
+	_text(c, Vector2(168, 76), "M", 16, ad, true)
+	_text(c, Vector2(14, 110), "WREN", 16, ad, true)
+	_text(c, Vector2(76, 110), "%d" % (9 + whole), 20, amber, true)
+	# Home's air, a bar that empties.
+	c.draw_rect(Rect2(118, 98, 168, 8), Color(amber, 0.12))
+	c.draw_rect(Rect2(118, 98, 168.0 * clampf(1.0 - years / HomeClock.LIMIT, 0.0, 1.0), 8), Color(amber, 0.7))
+	c.draw_line(Vector2(14, 124), Vector2(w - 14, 124), Color(gd, 0.3), 1.0)
+	# The ship.
 	var hull := int(ship.integrity)
-	_text(c, Vector2(14, 50), "HULL", 16, gd)
+	_text(c, Vector2(14, 148), "HULL", 15, gd)
 	var hc := g if hull > 60 else (WARN if hull > 30 else BAD)
-	c.draw_rect(Rect2(80, 36, 150, 16), Color(g, 0.15))
-	c.draw_rect(Rect2(80, 36, 150.0 * clampf(ship.integrity / 100.0, 0.0, 1.0), 16), hc)
-	_text(c, Vector2(238, 50), "%d%%" % hull, 16, hc, true)
-	var rows := [
-		["GEAR", "DOWN" if ship.landed else "UP"],
-		["ASSIST", "ON" if ship.assist else "OFF"],
-		["PILOT", "AUTO" if ship.autopilot else "YOU"],
-	]
-	var y := 76.0
-	for row: Array in rows:
-		_text(c, Vector2(14, y), row[0], 16, gd)
-		_text(c, Vector2(110, y), row[1], 16, g, true)
-		y += 21.0
-	y += 2.0
-	var keys := ["T  lock a world", "G  autopilot to it", "F  match its speed", "R  flight assist", "V  view outside"]
-	if ship.landed:
-		keys.append("E  leave the seat")
-	# Six short lines have to fit the glass above the bezel: 16 px apart.
-	for k: String in keys:
-		_text(c, Vector2(14, y), k, 14, gd)
-		y += 16.0
+	c.draw_rect(Rect2(70, 136, 160, 14), Color(g, 0.15))
+	c.draw_rect(Rect2(70, 136, 160.0 * clampf(ship.integrity / 100.0, 0.0, 1.0), 14), hc)
+	_text(c, Vector2(238, 148), "%d%%" % hull, 15, hc, true)
+	var y2 := 170.0
+	for row: Array in [["GEAR", "DOWN" if ship.landed else "UP", "ASSIST", "ON" if ship.assist else "OFF"], ["PILOT", "AUTO" if ship.autopilot else "YOU", "", ""]]:
+		_text(c, Vector2(14, y2), row[0], 14, gd)
+		_text(c, Vector2(76, y2), row[1], 14, g, true)
+		if row[2] != "":
+			_text(c, Vector2(150, y2), row[2], 14, gd)
+			_text(c, Vector2(222, y2), row[3], 14, g, true)
+		y2 += 19.0
+	var keys := ["T lock   G autopilot   F match", "R assist   V outside" + ("   E leave" if ship.landed else "")]
+	y2 += 4.0
+	for kk: String in keys:
+		_text(c, Vector2(14, y2), kk, 13, gd)
+		y2 += 16.0
 	for yy in range(0, int(h), 4):
-		c.draw_line(Vector2(0, yy), Vector2(w, yy), Color(0, 0, 0, 0.14), 1.0)
+		c.draw_line(Vector2(0, yy), Vector2(w, yy), Color(0, 0, 0, 0.12), 1.0)
 
 ## The Reach from above (the orbits' plane, Y up), radii square-rooted so
 ## the inner worlds and the Nadir's far one both fit.

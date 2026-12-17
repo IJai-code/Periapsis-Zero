@@ -19,6 +19,9 @@ var orbit: Orbit
 ## The atmosphere's colour by day and at dusk, for the sky shader.
 var sky_day := Color(0.36, 0.58, 1.0)
 var sky_dusk := Color(1.0, 0.45, 0.2)
+## How much of the sky overhead the air hides by day (1: a full blue sky;
+## less: thin air, the stars and the giant through it at noon).
+var veil := 1.0
 ## Drawn as a dot of this colour on the map.
 var tint := Color(1, 1, 1)
 ## The node it is drawn under (set by the system).

@@ -5,7 +5,7 @@ extends Node3D
 ## the Cosmos opens the simulator); links bottom left, the version bottom
 ## right.
 
-const CREAM := Color("#fbf1dc")
+const CREAM := Color("#ebe6dc")
 const INK := Color("#3a2618")
 
 var _menu: VBoxContainer
@@ -22,9 +22,9 @@ func _ready() -> void:
 	# most of the wait: Flow changes scene from the address as soon as the
 	# first frame is up.
 	if Flow.start_scene == "":
-		var reach: Node = load("res://scenes/reach.tscn").instantiate()
-		reach.set_meta("backdrop", true)
-		add_child(reach)
+		var home: Node = load("res://scenes/home.tscn").instantiate()
+		home.set_meta("backdrop", true)
+		add_child(home)
 		# --noui (or ?noui in the browser): the backdrop alone, for the
 		# website's front page.
 		var noui := "--noui" in OS.get_cmdline_user_args() or (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).contains("noui"))
@@ -50,8 +50,8 @@ func _ui() -> void:
 	layer.add_child(root)
 	# A soft shade on the left, enough for the words to read.
 	var g := Gradient.new()
-	g.set_color(0, Color(0.06, 0.04, 0.03, 0.55))
-	g.set_color(1, Color(0.06, 0.04, 0.03, 0.0))
+	g.set_color(0, Color(0.0, 0.0, 0.0, 0.5))
+	g.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
 	gt.fill_to = Vector2(1, 0)
@@ -65,12 +65,12 @@ func _ui() -> void:
 	# The logo.
 	var logo := _Logo.new()
 	logo.position = Vector2(70, 36)
-	logo.size = Vector2(760, 300)
+	logo.size = Vector2(1000, 300)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(logo)
 	# The menu.
 	_menu = VBoxContainer.new()
-	_menu.position = Vector2(150, 360)
+	_menu.position = Vector2(140, 380)
 	_menu.add_theme_constant_override("separation", 4)
 	root.add_child(_menu)
 	_marker = Control.new()
@@ -113,8 +113,7 @@ func _small(text: String, size: int) -> Label:
 	l.add_theme_font_override("font", ReachStyle.round)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", CREAM)
-	l.add_theme_constant_override("outline_size", 7)
-	l.add_theme_color_override("font_outline_color", Color(INK, 0.85))
+	l.add_theme_color_override("font_color", Color(CREAM, 0.6))
 	return l
 
 ## The menu's lines, for now: the game, a new start, the road here, settings.
@@ -175,13 +174,12 @@ func _button(text: String, action: Callable, _primary := false) -> Button:
 	none.content_margin_bottom = 0
 	for st in ["normal", "hover", "focus", "pressed", "hover_pressed"]:
 		b.add_theme_stylebox_override(st, none)
-	b.add_theme_font_override("font", ReachStyle.round_bold)
-	b.add_theme_font_size_override("font_size", 50)
-	b.add_theme_constant_override("outline_size", 16)
-	b.add_theme_color_override("font_outline_color", Color(INK, 0.9))
-	b.add_theme_color_override("font_color", CREAM)
+	b.add_theme_font_override("font", ReachStyle.round)
+	b.add_theme_font_size_override("font_size", 34)
+	b.add_theme_constant_override("outline_size", 0)
+	b.add_theme_color_override("font_color", Color(CREAM, 0.72))
 	for st in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(st, Color("#ffd9a0"))
+		b.add_theme_color_override(st, Color("#f0a860"))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	b.focus_entered.connect(func(): Sfx.play("click", -20.0, 1.6))
 	b.mouse_entered.connect(func(): b.grab_focus())
@@ -192,31 +190,17 @@ func _button(text: String, action: Callable, _primary := false) -> Button:
 	_items.append(b)
 	return b
 
-## The marker: a little ringed planet, bobbing, by the chosen line.
+## The marker: a thin lamp-amber rule before the chosen line.
 func _paint_marker() -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if not focused or not focused in _items:
 		return
 	var r := focused.get_global_rect()
-	_marker.global_position = Vector2(r.position.x - 64, r.position.y + r.size.y * 0.5 - 30 + sin(_t * 3.0) * 3.0)
-	var c := Vector2(30, 30)
-	# The ring behind, the planet, the ring in front.
-	_marker.draw_arc(c, 22.0, PI, TAU, 24, INK, 7.0, true)
-	_marker.draw_set_transform(c, -0.35, Vector2(1.0, 0.36))
-	_marker.draw_arc(Vector2.ZERO, 24.0, PI, TAU, 28, INK, 8.0, true)
-	_marker.draw_arc(Vector2.ZERO, 24.0, PI, TAU, 28, Color("#ffb36b"), 4.0, true)
-	_marker.draw_set_transform(Vector2.ZERO)
-	_marker.draw_circle(c, 13.0, INK)
-	_marker.draw_circle(c, 10.5, Color("#7fae74"))
-	_marker.draw_circle(c + Vector2(-3, -3), 4.5, Color("#a9d39a"))
-	_marker.draw_set_transform(c, -0.35, Vector2(1.0, 0.36))
-	_marker.draw_arc(Vector2.ZERO, 24.0, 0.0, PI, 28, INK, 8.0, true)
-	_marker.draw_arc(Vector2.ZERO, 24.0, 0.0, PI, 28, Color("#ffb36b"), 4.0, true)
-	_marker.draw_set_transform(Vector2.ZERO)
+	_marker.global_position = Vector2(r.position.x - 64, r.position.y + r.size.y * 0.5 - 30)
+	_marker.draw_line(Vector2(18, 30), Vector2(52, 30), Color("#f0a860"), 2.0, true)
 
 
-## The logo: "Periapsis" over a huge "ZER" and a planet for the O, a little
-## ship on its ring; cream letters, a thick dark outline, a drop shadow.
+## The logo (since 2026-12-16): the name and an orbit, no cartoon planet.
 class _Logo extends Control:
 	var _t := 0.0
 
@@ -224,45 +208,35 @@ class _Logo extends Control:
 		_t += dt
 		queue_redraw()
 
-	func _word(text: String, at: Vector2, size: int) -> float:
-		var f: Font = ReachStyle.chunky
-		for o in [[Vector2(5, 7), Color(0, 0, 0, 0.35), 0], [Vector2.ZERO, INK, 18], [Vector2.ZERO, CREAM, 0]]:
-			if int(o[2]) > 0:
-				draw_string_outline(f, at + o[0], text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(o[2]), o[1])
-			else:
-				draw_string(f, at + o[0], text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, o[1])
-		return f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-
+	## The name in a light film-title serif, wide apart, and under it one
+	## instrument line: an orbit, its periapsis marked, the Kestrel running
+	## round it (fast at periapsis, slow far out, as an orbit is).
 	func _draw() -> void:
-		_word("Periapsis", Vector2(30, 84), 84)
-		var w := _word("ZER", Vector2(6, 238), 170)
-		# The O: a planet with a ring, the Kestrel going round it.
-		var c := Vector2(6 + w + 70, 178)
-		var ring := func(from: float, to: float):
-			draw_set_transform(c, -0.32, Vector2(1.0, 0.34))
-			draw_arc(Vector2.ZERO, 98.0, from, to, 48, INK, 20.0, true)
-			draw_arc(Vector2.ZERO, 98.0, from, to, 48, Color("#ffb36b"), 9.0, true)
-			draw_set_transform(Vector2.ZERO)
-		# The ship on the ring: on its far half (the upper, sin < 0) it goes
-		# behind the planet, so it is drawn before it; on the near half, after
-		# the front of the ring.
-		var a := _t * 0.6
-		var p := c + Vector2(cos(a) * 98.0, sin(a) * 98.0 * 0.34).rotated(-0.32)
-		var behind := sin(a) < 0.0
-		ring.call(PI, TAU)
-		if behind:
-			draw_circle(p, 9.0, INK)
-			draw_circle(p, 6.0, Color("#e8853d"))
-		draw_circle(c + Vector2(5, 7), 62.0, Color(0, 0, 0, 0.35))
-		draw_circle(c, 64.0, INK)
-		draw_circle(c, 55.0, Color("#6fa86a"))
-		draw_circle(c + Vector2(14, 12), 40.0, Color("#5b9459"))
-		draw_circle(c + Vector2(-18, -18), 20.0, Color("#9fd08e"))
-		draw_circle(c + Vector2(20, -24), 8.0, Color("#fbf1dc", 0.8))
-		ring.call(0.0, PI)
-		if not behind:
-			draw_circle(p, 9.0, INK)
-			draw_circle(p, 6.0, Color("#e8853d"))
+		var f: Font = ReachStyle.chunky
+		draw_string(f, Vector2(4, 112), "PERIAPSIS", HORIZONTAL_ALIGNMENT_LEFT, -1, 92, CREAM)
+		draw_string(f, Vector2(4, 210), "ZERO", HORIZONTAL_ALIGNMENT_LEFT, -1, 92, CREAM)
+		var c := Vector2(800, 150)
+		var a := 150.0
+		var e := 0.72
+		var b := a * sqrt(1.0 - e * e)
+		var focus := Vector2(c.x + a * e, c.y)
+		var pts := PackedVector2Array()
+		for i in 97:
+			var th := TAU * i / 96.0
+			pts.append(c + Vector2(cos(th) * a, sin(th) * b))
+		draw_polyline(pts, Color(CREAM, 0.38), 1.2, true)
+		draw_circle(focus, 5.0, Color("#f0a860"))
+		var peri := Vector2(c.x + a, c.y)
+		draw_line(peri + Vector2(0, -10), peri + Vector2(0, 10), Color("#f0a860"), 1.5, true)
+		# Kepler: mean anomaly to eccentric, by a few Newton steps.
+		var m := fmod(_t * 0.5, TAU)
+		var ea := m
+		for k in 5:
+			ea -= (ea - e * sin(ea) - m) / (1.0 - e * cos(ea))
+		var ship := c + Vector2(cos(ea) * a, sin(ea) * b)
+		draw_circle(ship, 3.5, CREAM)
+		draw_string(Style.mono, Vector2(4, 252), "A STORY TOLD IN HOME YEARS", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(CREAM, 0.5))
+
 func _toggle_settings() -> void:
 	_settings.visible = not _settings.visible
 	if _help:

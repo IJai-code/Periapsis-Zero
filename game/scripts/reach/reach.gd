@@ -637,10 +637,12 @@ func _environment() -> void:
 	env.ambient_light_energy = 0.18
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.0 if Flow.high_quality() else 0.85
+	# Glow only for what is really bright (the Lantern, lava, lamps): the
+	# picture is not made by bloom.
 	env.glow_enabled = true
-	env.glow_intensity = 0.85
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 1.05
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.5
 	# Contact shadow where a cabin meets the grass, a rock meets the ground:
 	# what the flat ambient light could not say before.
 	if Flow.high_quality():
@@ -649,15 +651,13 @@ func _environment() -> void:
 		env.ssao_intensity = 2.1
 		env.ssao_power = 1.6
 		env.ssao_detail = 0.6
-	# A touch of grade: a warmer, slightly deeper picture than the raw tonemap.
+	# No grade (docs/art-direction.md: the picture is made by its light, not
+	# a curve laid over it). AgX alone, a little desaturated toward film.
 	env.adjustment_enabled = true
-	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.06
-	# A film's grade: shadows cooled toward teal, highlights warmed, a soft
-	# S in between (each channel looked up through the curve). What makes
-	# a frame read as photographed rather than rendered.
-	if not "--nograde" in OS.get_cmdline_user_args():
+	env.adjustment_brightness = 1.0
+	env.adjustment_contrast = 1.0
+	env.adjustment_saturation = 0.92
+	if "--grade" in OS.get_cmdline_user_args():
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.22, 0.5, 0.78, 1.0])
 		g.colors = PackedColorArray([Color(0.0, 0.018, 0.035), Color(0.175, 0.212, 0.235), Color(0.5, 0.5, 0.49), Color(0.815, 0.79, 0.74), Color(1.0, 0.975, 0.91)])
@@ -685,6 +685,16 @@ func _environment() -> void:
 		sun.directional_shadow_blend_splits = true
 	sun.shadow_normal_bias = 1.4
 	add_child(sun)
+	# Giantshine: the giant beyond the Reach throws the Lantern's light back,
+	# banded amber, onto every night side. On an airless world it is the
+	# night's only light, and it comes from one side, so rock keeps its shape.
+	# No shadows: one more light pass, nothing more.
+	giantshine = DirectionalLight3D.new()
+	giantshine.light_color = Color(0.95, 0.68, 0.48)
+	giantshine.light_energy = 0.0
+	giantshine.shadow_enabled = false
+	giantshine.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(giantshine)
 	weather = Weather.new()
 	weather.reach = self
 	add_child(weather)
@@ -776,13 +786,14 @@ func _process(_dt: float) -> void:
 func _air(cam: Camera3D) -> void:
 	if not cam:
 		return
+	_giantshine(cam)
 	var b := system.ruling()
 	if b.atmo <= 0.0:
 		# No air: starlight and the Lantern's glow off the dust, just
 		# enough to find your feet on the night side.
 		env.fog_enabled = false
 		env.ambient_light_color = Color(0.42, 0.47, 0.62)
-		env.ambient_light_energy = 0.24
+		env.ambient_light_energy = 0.1
 		# Inside the Fold: its light all round, thickening toward its heart.
 		var deep := fold.depth(cam.global_position) if fold else 0.0
 		if deep > 0.0:
@@ -831,7 +842,23 @@ func _air(cam: Camera3D) -> void:
 	# Skylight fills what the Lantern does not reach: the shaded side of a
 	# cabin shows its timber, not a black cut-out. Day air scatters far
 	# more of it than night.
-	env.ambient_light_energy = lerpf(0.34, 0.85, day) * lerpf(0.4, 1.0, thick)
+	env.ambient_light_energy = lerpf(0.26, 0.6, day) * lerpf(0.4, 1.0, thick)
+
+var giantshine: DirectionalLight3D
+var giant_dir := Vector3.UP
+
+## The giant's light by its phase from here: full when the Lantern is at
+## your back and the giant ahead, none when the giant is between.
+func _giantshine(cam: Camera3D) -> void:
+	if not giantshine:
+		return
+	var to_sun := (system.world("lantern") - cam.global_position).normalized()
+	var lit := clampf((1.0 - to_sun.dot(giant_dir)) * 0.5, 0.0, 1.0)
+	giantshine.light_energy = 0.6 * lit * lit
+	giantshine.visible = giantshine.light_energy > 0.01
+	if giantshine.visible:
+		var up := Vector3.UP if absf(giant_dir.y) < 0.95 else Vector3.RIGHT
+		giantshine.global_transform = Transform3D(Basis.looking_at(-giant_dir, up), Vector3.ZERO)
 
 ## Sound under water: everything through a low-pass, as through the helmet
 ## and the water both.
@@ -864,6 +891,8 @@ func _start_player() -> void:
 	home = HomeClock.new()
 	home.reach = self
 	add_child(home)
+	if fold:
+		fold.home = home
 	player = Explorer.new()
 	player.system = system
 	add_child(player)
@@ -1709,6 +1738,7 @@ func _reset_loop() -> void:
 	var hb := home.node.global_basis
 	var g_dir := (hb * (-fire.basis.x * 0.88 + fire.basis.y * 0.44 + fire.basis.z * 0.16)).normalized()
 	sky_mat.set_shader_parameter("giant_dir", g_dir)
+	giant_dir = g_dir
 	# Its rings opened toward the village, tipped a little to the side.
 	sky_mat.set_shader_parameter("giant_axis", (hb * fire.basis.y * 1.0 - g_dir * 0.62 + hb * fire.basis.z * 0.28).normalized())
 	# The band's bright core low to the left of it; the galaxy above.

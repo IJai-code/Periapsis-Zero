@@ -41,6 +41,62 @@ func _ready() -> void:
 	_debris(away, along)
 	_drones(vault_mark)
 	_sinks(away, along, vault_mark)
+	_distress(away, along)
+
+## What brings a pilot to Hale's recorder: the Aster's distress mast,
+## blinking red over the wreck where it can be seen from orbit, and the
+## flares her crew dropped walking out of the bridge, a burning line on
+## the black ground from open landing ground to the bridge's hatch. Light
+## with a reason to be there, and it is the way (docs/art-direction.md).
+func _distress(away: Vector3, along: Vector3) -> void:
+	var m := _off(away, 14.0, along, -8.0)
+	var mast := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.09
+	cyl.bottom_radius = 0.14
+	cyl.height = 16.0
+	cyl.radial_segments = 6
+	cyl.rings = 1
+	mast.mesh = cyl
+	mast.material_override = Surfaces.get_material("seam")
+	add_child(mast)
+	mast.transform = Transform3D(m.basis.rotated(m.basis.z.normalized(), 0.08), m.origin + m.basis.y * 7.6)
+	_flare(m.origin + m.basis.y * 15.8, Color(1.0, 0.12, 0.06), 1.6, 0.0, 1.4)
+	_flare(m.origin + m.basis.y * 9.0, Color(1.0, 0.95, 0.9), 0.9, 0.5, 1.4)
+	# The line of flares: from 40 m out on open ground to the hatch.
+	var hatch: Vector3 = bridge_xf * Vector3(4.5, 0.0, 0.0)
+	var out_dir := (bridge_xf.basis.x - hatch.normalized() * bridge_xf.basis.x.dot(hatch.normalized())).normalized()
+	var n := 7
+	for i in n:
+		var k := float(i) / float(n - 1)
+		var p := hatch + out_dir * lerpf(40.0, 2.0, k) + along * sin(k * 3.0) * 3.0
+		var d := p.normalized()
+		var g := d * (body.radius + Worlds.height(body.key, d, body.radius) + 0.12)
+		_flare(g, Color(1.0, 0.25, 0.1), 0.7, float(i) * 0.37, 0.0)
+		if i == 1 or i == n - 1:
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.3, 0.12)
+			l.light_energy = 1.6
+			l.omni_range = 7.0
+			l.shadow_enabled = false
+			l.position = g + d * 0.6
+			add_child(l)
+
+func _flare(at: Vector3, colour: Color, size: float, phase: float, period: float) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/home/beacon.gdshader")
+	mat.set_shader_parameter("color", colour)
+	mat.set_shader_parameter("phase", phase)
+	mat.set_shader_parameter("period", period)
+	q.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 400.0
+	mi.position = at
+	add_child(mi)
 
 ## A ground frame `east`, `north` metres off the wreck's centre along two
 ## directions in the tangent plane.

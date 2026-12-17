@@ -19,7 +19,8 @@ void fragment() {
 	vec2 q = UV * 2.0 - 1.0;
 	float r = length(q);
 	float t = fract(TIME / period + phase);
-	float on = smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.12, 0.3, t));
+	// period 0: a burning flare, steady with a flicker, not a blink.
+	float on = period > 0.0 ? smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.12, 0.3, t)) : 0.82 + 0.18 * sin(TIME * 27.0 + phase * 40.0) * sin(TIME * 11.0 + phase * 7.0);
 	float k = (exp(-r * r * 9.0) + exp(-r * 3.5) * 0.25) * (0.15 + 0.85 * on);
 	ALBEDO = color * k * 3.0;
 	ALPHA = clamp(k, 0.0, 1.0);

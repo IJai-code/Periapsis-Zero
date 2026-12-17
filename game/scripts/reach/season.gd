@@ -28,7 +28,9 @@ const SEASONS := [
 ## What the tiers give: tier: [kind, id]. A kind's first entry is what
 ## everyone starts with.
 const LIVERIES := {
-	"hearth": ["Hearth", Color(0.86, 0.8, 0.7), Color(0.44, 0.27, 0.19)],
+	# The Kestrel as she leaves Cradle: worn survey grey, a burnt-orange
+	# stripe (was cream and rust, which read as an airliner).
+	"hearth": ["Survey Grey", Color(0.47, 0.48, 0.47), Color(0.66, 0.34, 0.16)],
 	"ember": ["Ember Stripe", Color(0.92, 0.55, 0.28), Color(0.2, 0.15, 0.13)],
 	"pine": ["Pine", Color(0.5, 0.66, 0.46), Color(0.24, 0.2, 0.15)],
 	"heron": ["Night Heron", Color(0.2, 0.27, 0.42), Color(0.85, 0.8, 0.7)],

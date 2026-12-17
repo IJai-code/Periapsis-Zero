@@ -25,7 +25,7 @@ var phase := 0.0
 var _model: Node3D
 var _light: SpotLight3D
 var _cone: MeshInstance3D
-var _cone_mat: StandardMaterial3D
+var _cone_mat: ShaderMaterial
 var _seen := 0.0
 var _lost := 0.0
 var _shot := 0.0
@@ -61,13 +61,8 @@ func _ready() -> void:
 	c.radial_segments = 20
 	c.cap_top = false
 	c.cap_bottom = false
-	_cone_mat = StandardMaterial3D.new()
-	_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_cone_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_cone_mat.albedo_color = Color(1.0, 0.85, 0.6, 0.07)
-	_cone_mat.no_depth_test = false
+	_cone_mat = ShaderMaterial.new()
+	_cone_mat.shader = load("res://shaders/reach/beam.gdshader")
 	c.material = _cone_mat
 	_cone.mesh = c
 	_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -201,7 +196,7 @@ func _physics_process(dt: float) -> void:
 		_place(dt)
 	var red := 1.0 if _alert else clampf(_seen / SPOT_TIME, 0.0, 1.0)
 	_light.light_color = Color(1.0, 0.92, 0.75).lerp(Color(1.0, 0.2, 0.1), red)
-	_cone_mat.albedo_color = Color(Color(1.0, 0.85, 0.6).lerp(Color(1.0, 0.2, 0.1), red), 0.07 + red * 0.05)
+	_cone_mat.set_shader_parameter("color", Color(Color(1.0, 0.85, 0.6).lerp(Color(1.0, 0.2, 0.1), red), 0.07 + red * 0.05))
 
 func _fire(at: Vector3) -> void:
 	Sfx.play("laser", -6.0, 0.8)

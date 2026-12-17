@@ -31,7 +31,7 @@ const SCENES := {
 var settings := {"music": 0.6, "sfx": 0.8, "mouse": 1.0, "invert": false, "cinematic": false, "tier_web": -1, "tier_desktop": -1, "tier_lite": -1, "echoes": true,
 	# Comfort and reading: camera shake 0 to 1, interface and text size, and
 	# the film's grain and vignette.
-	"shake": 1.0, "text": 1.0, "film": true}
+	"shake": 1.0, "text": 1.0, "film": false}
 var _music: AudioStreamPlayer
 var _busy := false
 ## A chapter's starting beat, from a test link or `-- --beat`.
@@ -152,6 +152,14 @@ func _ready() -> void:
 ## smaller map, and the 3D drawn at a resolution that follows the frame
 ## rate (the 2D overlay stays sharp).
 var _res := 1.0
+## A slow backdrop behind a menu (the title) renders at a fraction of the
+## 3D resolution: it drifts, nobody inspects it, and the menu is drawn sharp
+## over it at full size.
+var backdrop_k := 1.0:
+	set(v):
+		backdrop_k = v
+		if is_inside_tree():
+			get_viewport().scaling_3d_scale = _res * _hidpi_k() * backdrop_k
 var _pinned := false
 ## Set when this machine cannot hold the frame rate even at the lowest
 ## resolution: global illumination goes, in this scene and every later one.
@@ -291,7 +299,7 @@ func _tier_key() -> String:
 
 func _on_resize() -> void:
 	if not _pinned:
-		get_viewport().scaling_3d_scale = _res * _hidpi_k()
+		get_viewport().scaling_3d_scale = _res * _hidpi_k() * backdrop_k
 		if lite() and tier == 0:
 			get_viewport().msaa_3d = Viewport.MSAA_2X if _hidpi_k() < 0.95 else Viewport.MSAA_4X
 
@@ -310,7 +318,7 @@ func _start_tier() -> void:
 	if a >= 0:
 		_pinned = true
 		_res = float(OS.get_cmdline_user_args()[a + 1])
-		get_viewport().scaling_3d_scale = _res * _hidpi_k()
+		get_viewport().scaling_3d_scale = _res * _hidpi_k() * backdrop_k
 		return
 	var key := _tier_key()
 	var vp := get_viewport()
@@ -367,7 +375,7 @@ func set_tier(t: int) -> void:
 	tier = clampi(t, 0, _tiers().size() - 1)
 	var spec: Array = _tiers()[tier]
 	_res = spec[0]
-	get_viewport().scaling_3d_scale = _res * _hidpi_k()
+	get_viewport().scaling_3d_scale = _res * _hidpi_k() * backdrop_k
 	get_viewport().mesh_lod_threshold = spec[3]
 	# The two lightest browser tiers are slow machines: there, physics steps
 	# thirty times a second, not sixty (drawn frames are interpolated
@@ -672,7 +680,7 @@ func apply_settings() -> void:
 func film_fx(n: Node) -> void:
 	var m := (n as CanvasItem).material as ShaderMaterial if n is CanvasItem else null
 	if m:
-		var on := bool(settings.get("film", true))
+		var on := bool(settings.get("film", false))
 		m.set_shader_parameter("grain", 0.035 if on else 0.0)
 		m.set_shader_parameter("vignette", 0.32 if on else 0.0)
 

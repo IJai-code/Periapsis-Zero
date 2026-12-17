@@ -1,14 +1,17 @@
 class_name ReachStyle
-## The Reach's look: warm space-punk. Charcoal, campfire orange, pine green
-## and bone, on panels like oiled wood.
+## The Reach's interface: instruments, not a storybook (docs/art-direction.md).
+## Ink-black glass, paper white for reading, lamp amber for Home and what is
+## human (the one active lead, Home's clock, Wren), ice for the ship's own
+## readings. Sharp corners, thin rules, a film-title serif for places and
+## people, a narrow grotesk for everything read in passing, mono for numbers.
 
-const CHARCOAL := Color("#1d1a17")
-const PANEL := Color(0.11, 0.1, 0.09, 0.86)
-const EMBER := Color("#e8853d")
-const PINE := Color("#7fae74")
-const BONE := Color("#efe3c9")
-const MUTE := Color(0.937, 0.89, 0.788, 0.62)
-const FAINT := Color(0.937, 0.89, 0.788, 0.28)
+const CHARCOAL := Color("#0b0d10")
+const PANEL := Color(0.035, 0.045, 0.055, 0.84)
+const EMBER := Color("#f0a860")
+const PINE := Color("#8fd3c8")
+const BONE := Color("#ebe6dc")
+const MUTE := Color(0.92, 0.9, 0.86, 0.62)
+const FAINT := Color(0.92, 0.9, 0.86, 0.26)
 
 ## A storybook serif for titles, place names, the Choir's words (Fraunces,
 ## OFL, game/fonts), soft and a little wonky, as a hand-lettered log would be.
@@ -18,30 +21,37 @@ static var serif_italic: FontVariation
 
 ## The title's display faces: a chunky friendly one for the logo (Lilita
 ## One) and a rounded one for menus (Fredoka); both OFL, game/fonts.
-static var chunky: FontFile
+static var chunky: Font
 static var round: FontVariation
 static var round_bold: FontVariation
 
 static func _static_init() -> void:
-	chunky = load("res://fonts/LilitaOne-Regular.ttf")
-	var fred: FontFile = load("res://fonts/Fredoka.ttf")
-	round = FontVariation.new()
-	round.base_font = fred
-	round.variation_opentype = {"wght": 500, "wdth": 100}
-	round_bold = FontVariation.new()
-	round_bold.base_font = fred
-	round_bold.variation_opentype = {"wght": 640, "wdth": 100}
+	# (The names stay from the storybook faces they replaced: "round" is the
+	# reading grotesk now, "chunky" the logo's light serif.)
 	var roman: FontFile = load("res://fonts/Fraunces.ttf")
 	var italic: FontFile = load("res://fonts/Fraunces-Italic.ttf")
+	var logo := FontVariation.new()
+	logo.base_font = roman
+	logo.variation_opentype = {"wght": 300, "SOFT": 0, "WONK": 0, "opsz": 144}
+	logo.spacing_glyph = 6
+	chunky = logo
+	var grot: FontFile = load("res://fonts/BricolageGrotesque.ttf")
+	round = FontVariation.new()
+	round.base_font = grot
+	round.variation_opentype = {"wght": 420, "wdth": 82, "opsz": 14}
+	round_bold = FontVariation.new()
+	round_bold.base_font = grot
+	round_bold.variation_opentype = {"wght": 620, "wdth": 82, "opsz": 14}
+	round_bold.spacing_glyph = 1
 	serif = FontVariation.new()
 	serif.base_font = roman
-	serif.variation_opentype = {"wght": 420, "SOFT": 100, "WONK": 1, "opsz": 36}
+	serif.variation_opentype = {"wght": 380, "SOFT": 0, "WONK": 0, "opsz": 48}
 	serif_bold = FontVariation.new()
 	serif_bold.base_font = roman
-	serif_bold.variation_opentype = {"wght": 700, "SOFT": 100, "WONK": 1, "opsz": 72}
+	serif_bold.variation_opentype = {"wght": 520, "SOFT": 0, "WONK": 0, "opsz": 96}
 	serif_italic = FontVariation.new()
 	serif_italic.base_font = italic
-	serif_italic.variation_opentype = {"wght": 400, "SOFT": 100, "WONK": 1, "opsz": 24}
+	serif_italic.variation_opentype = {"wght": 380, "SOFT": 0, "WONK": 0, "opsz": 24}
 
 ## A label in the serif (titles, names, the Choir).
 static func title(text: String, size: int, color := BONE, bold := true) -> Label:
@@ -56,8 +66,8 @@ static func title(text: String, size: int, color := BONE, bold := true) -> Label
 static func keycap() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = BONE
-	s.set_corner_radius_all(5)
-	s.border_color = Color(0.55, 0.5, 0.42)
+	s.set_corner_radius_all(2)
+	s.border_color = Color(0.45, 0.47, 0.5)
 	s.border_width_bottom = 3
 	s.content_margin_left = 9
 	s.content_margin_right = 9
@@ -93,9 +103,10 @@ static func choice(b: Button, size := 19) -> void:
 static func panel(radius := 8) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = PANEL
-	s.set_corner_radius_all(radius)
-	s.border_color = Color(EMBER, 0.5)
-	s.border_width_top = 2
+	# Glass, not wood: square-cornered, a hairline lamp rule on top.
+	s.set_corner_radius_all(mini(radius, 2))
+	s.border_color = Color(EMBER, 0.55)
+	s.border_width_top = 1
 	s.content_margin_left = 22
 	s.content_margin_right = 22
 	s.content_margin_top = 16

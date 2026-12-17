@@ -45,22 +45,51 @@ float vnoise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
-// Three-way projection of a scan and its normal map (whiteout blend).
+// Three-way projection of a scan and its normal map (whiteout blend). An
+// axis that adds under 2% is not read at all: on a wall that is most of
+// them, a third of the reads saved.
 void tri(sampler2D col_t, sampler2D nor_t, vec3 p, vec3 n, float s, out vec3 col, out vec3 nrm) {
 	vec3 w = pow(abs(n), vec3(5.0));
 	w /= (w.x + w.y + w.z);
-	vec2 ux = vec2(p.z, -p.y) / s;
-	vec2 uy = p.xz / s;
-	vec2 uz = vec2(p.x, -p.y) / s;
-	col = texture(col_t, ux).rgb * w.x + texture(col_t, uy).rgb * w.y + texture(col_t, uz).rgb * w.z;
-	vec3 tx = texture(nor_t, ux).xyz * 2.0 - 1.0;
-	vec3 ty = texture(nor_t, uy).xyz * 2.0 - 1.0;
-	vec3 tz = texture(nor_t, uz).xyz * 2.0 - 1.0;
-	ty.y = -ty.y;
-	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
-	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
-	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
-	nrm = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+	w = max(w - 0.02, 0.0);
+	w /= (w.x + w.y + w.z);
+	col = vec3(0.0);
+	vec3 tx = vec3(0.0);
+	vec3 ty = vec3(0.0);
+	vec3 tz = vec3(0.0);
+	if (w.x > 0.0) {
+		vec2 ux = vec2(p.z, -p.y) / s;
+		col += texture(col_t, ux).rgb * w.x;
+		tx = texture(nor_t, ux).xyz * 2.0 - 1.0;
+		tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+	}
+	if (w.y > 0.0) {
+		vec2 uy = p.xz / s;
+		col += texture(col_t, uy).rgb * w.y;
+		ty = texture(nor_t, uy).xyz * 2.0 - 1.0;
+		ty.y = -ty.y;
+		ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+	}
+	if (w.z > 0.0) {
+		vec2 uz = vec2(p.x, -p.y) / s;
+		col += texture(col_t, uz).rgb * w.z;
+		tz = texture(nor_t, uz).xyz * 2.0 - 1.0;
+		tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+	}
+	nrm = normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z + n * 1e-4);
+}
+
+// The same, colour only.
+vec3 tri_col(sampler2D col_t, vec3 p, vec3 n, float s) {
+	vec3 w = pow(abs(n), vec3(5.0));
+	w /= (w.x + w.y + w.z);
+	w = max(w - 0.02, 0.0);
+	w /= (w.x + w.y + w.z);
+	vec3 col = vec3(0.0);
+	if (w.x > 0.0) col += texture(col_t, vec2(p.z, -p.y) / s).rgb * w.x;
+	if (w.y > 0.0) col += texture(col_t, p.xz / s).rgb * w.y;
+	if (w.z > 0.0) col += texture(col_t, vec2(p.x, -p.y) / s).rgb * w.z;
+	return col;
 }
 
 void fragment() {
@@ -75,35 +104,67 @@ void fragment() {
 		vec3 mn = normalize(vec3(nxz.x, sqrt(max(1.0 - dot(nxz, nxz), 0.02)), nxz.y));
 		n = normalize(mix(n, mn, smoothstep(0.2, 0.6, n.y)));
 		alb = 0.55;
+		// The baked shadow is a map seen from above, a texel a metre and a
+		// half: on a wall each rim texel ran down the face as a drip. Walls
+		// read it soft (a mesa's shadow on another, not its own edge).
+		float lie = smoothstep(0.45, 0.8, n.y);
 		sunvis = m.b;
+		if (lie < 1.0) {
+			sunvis = mix(textureLod(macro_map, muv, 4.5).b, m.b, lie);
+		}
 	}
 	float y = use_map ? wpos.y : opos.y;
-	// The bands, warped a lot at large scale and a little at small.
-	float warp = (vnoise(wpos.xz * 0.003) - 0.5) * 40.0 + (vnoise(wpos.xz * 0.02 + 7.0) - 0.5) * 6.0;
-	float b = (y + warp) / band_m + band_offset;
-	vec3 band = texture(strata, vec2(b, 0.5)).rgb;
-	// Each bed drifts in colour along its length.
-	float drift = vnoise(vec2(wpos.x * 0.004 + b * 13.0, wpos.z * 0.004));
-	band *= mix(vec3(0.88, 0.92, 1.0), vec3(1.08, 1.0, 0.92), drift);
-	vec3 wc;
-	vec3 wn;
-	tri(wall_tex, wall_nor, wpos, n, detail_m, wc, wn);
-	vec3 tc;
-	vec3 tnrm;
-	tri(top_tex, top_nor, wpos, n, detail_m * 0.6, tc, tnrm);
-	float flatness = smoothstep(0.62, 0.86, n.y + (vnoise(wpos.xz * 0.07) - 0.5) * 0.2);
-	// The scans keep their light and dark; the bands give the colour.
-	float wl = dot(wc, vec3(0.3, 0.5, 0.2));
-	vec3 wall = band * (0.35 + wl * 2.2);
-	// Desert varnish: long dark streaks down the walls, from the ledges.
-	float streak = vnoise(vec2((wpos.x + wpos.z) * 0.35, y * 0.012)) * vnoise(vec2((wpos.x - wpos.z) * 0.11, y * 0.004 + 3.0));
-	wall *= 1.0 - smoothstep(0.25, 0.6, streak) * 0.45 * (1.0 - flatness);
+	// The wall is a real canyon wall, photographed (Poly Haven cliff_side,
+	// CC0): its own colour, read at three sizes so it holds from a hand's
+	// width to the far mesas. Up close the stone; at thirty metres a repeat
+	// its beds; at two hundred the cliff's big bands. The bands are the
+	// rock's, not a gradient laid over it (that read as a layer cake).
+	float dcam = length(wpos - CAMERA_POSITION_WORLD);
+	float near1 = 1.0 - smoothstep(60.0, 260.0, dcam);
+	float near2 = 1.0 - smoothstep(500.0, 2200.0, dcam);
+	vec3 c1 = vec3(0.36);
+	vec3 n1 = n;
+	if (near1 > 0.0) {
+		tri(wall_tex, wall_nor, wpos, n, detail_m * 0.45, c1, n1);
+	}
+	vec3 c2;
+	vec3 n2;
+	tri(wall_tex, wall_nor, wpos + vec3(37.0, 11.0, 53.0), n, detail_m * 3.4, c2, n2);
+	vec3 c3 = tri_col(wall_tex, wpos + vec3(-210.0, 0.0, 90.0), n, detail_m * 24.0);
+	vec3 n3 = n;
+	float l1 = dot(c1, vec3(0.3, 0.5, 0.2));
+	float l2 = dot(c2, vec3(0.3, 0.5, 0.2));
+	// Colour from the big read, the finer reads as light and shade on it
+	// (each fades out where it would only shimmer).
+	vec3 wall = c3 * mix(1.0, l2 / 0.36, 0.75 * near2) * mix(1.0, l1 / 0.36, 0.7 * near1);
+	// A hint of the old strata texture, for colour drift from bed to bed.
+	float warp = (vnoise(wpos.xz * 0.003) - 0.5) * 40.0;
+	vec3 band = texture(strata, vec2((y + warp) / band_m + band_offset, 0.5)).rgb;
+	wall *= mix(vec3(1.0), band / max(dot(band, vec3(0.333)), 0.05), 0.12);
+	// Dust only where it can lie: a steep face never takes the top's colour
+	// (it ran down the walls in streaks).
+	// Judged by the face itself, not the smoothed normal: on the far
+	// mesh's twenty-metre faces a rim vertex's normal leans up and dust
+	// ran down the wall from it in wedges.
+	vec3 fn = normalize(cross(dFdx(wpos), dFdy(wpos)));
+	fn *= sign(dot(fn, n) + 1e-4);
+	float flatness = smoothstep(0.78, 0.93, min(n.y, fn.y + 0.06) + (vnoise(wpos.xz * 0.07) - 0.5) * 0.08);
+	vec3 tc = vec3(0.36);
+	vec3 tnrm = n;
+	if (flatness > 0.0) {
+		tri(top_tex, top_nor, wpos, n, detail_m * 0.6, tc, tnrm);
+	}
+	// Tops: the rubble scan's detail, in the colour of the wall's dust.
 	float tl = dot(tc, vec3(0.3, 0.5, 0.2));
-	vec3 top = mix(band, vec3(0.66, 0.56, 0.46), 0.6) * (0.45 + tl * 1.6);
+	vec3 top = mix(c3, vec3(0.6, 0.47, 0.36), 0.5) * (0.4 + tl * 1.7);
 	vec3 col = mix(wall, top, flatness);
 	col *= alb * 2.0;
+	// Sandstone under a white sun is less saturated than a photo's colour
+	// multiplied up: pulled a fifth of the way to grey.
+	col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.78);
 	// Undersides, out of reach of weather: darker, cooler.
 	col *= mix(1.0, 0.72, smoothstep(0.0, -0.7, n.y));
+	vec3 wn = normalize(mix(n3, mix(n2, n1, near1), near2));
 	ALBEDO = col;
 	ROUGHNESS = 0.9;
 	vec3 nw = normalize(mix(wn, tnrm, flatness));

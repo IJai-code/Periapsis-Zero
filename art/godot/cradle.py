@@ -133,7 +133,21 @@ wx = X + fbm(X, Z, 1 / 900, 3, 10) * 260
 wz = Z + fbm(X, Z, 1 / 900, 3, 20) * 260
 mass = fbm(wx, wz, 1 / 1400, 5, 30, 0.55) * 0.5 + 0.5
 mass = np.clip((mass - 0.35) * 2.2, 0, 1)
-H = 40.0 + mass ** 1.4 * 230.0 * np.clip(to_edge / 500.0, 0.25, 1.0)
+# Mesas as real ones stand (the plateaus of the American south-west were
+# the reference): a hard caprock with a flat top and a near-vertical rim,
+# ragged in plan (alcoves cut in, spurs left standing), on a talus apron
+# of what fell from it. Not rounded domes: a dome with bands across it
+# read as a layer cake.
+ragged = fbm(X, Z, 1 / 170, 3, 33, 0.55) * 0.07 + fbm(X, Z, 1 / 45, 2, 34) * 0.02
+# Mesas stand back from the Shelf's rim: their own cliffs, not a ramp up
+# from the edge (heights scaled by distance from the edge made one long
+# smooth incline, the least real thing in the picture).
+mass = mass * np.clip((to_edge - 60.0) / 160.0, 0, 1) ** 0.5
+cap = np.clip((mass + ragged - 0.5) / 0.045, 0, 1)
+cap = cap * cap * (3 - 2 * cap)
+apron = np.clip((mass + ragged * 0.6 - 0.18) / 0.34, 0, 1) ** 1.7
+top_var = np.clip(mass - 0.56, 0, None) * 0.35
+H = 40.0 + (0.34 * apron + 0.62 * cap + top_var) * 260.0
 canyon = ridged(wx * 0.9, wz * 0.9, 1 / 700, 3, 40)
 H -= np.clip(canyon - 1.05, 0, None) * 120.0
 H += fbm(X, Z, 1 / 120, 4, 50) * 6.0
@@ -145,7 +159,7 @@ base = np.floor(k)
 tt = k - base
 tt = np.clip((tt - (1 - sharp) * 0.5) / sharp, 0.0, 1.0)
 tt = tt * tt * (3 - 2 * tt)
-H = (base + tt) * step * 0.6 + H * 0.4
+H = (base + tt) * step * 0.8 + H * 0.2
 H += fbm(X, Z, 1 / 18, 3, 60) * 0.7
 
 # The colony's ground: graded level round the hall and toward the pad.
@@ -345,10 +359,18 @@ def skirt_rings(rim_xz, rim_h, centre, depth, seed, strata=13.0):
         # Out from the middle (metres): pits and buttresses, then columns
         # (vertical fractures: fine across, long down), then the bands' own
         # ledges and undercuts.
-        o = fbm(u, v, 1 / (70 * sc + 8), 4, seed + 3, 0.55) * 14 * sc
-        o += fbm(u, v * 0.25, 1 / (9 * sc + 2), 3, seed + 5, 0.5) * 3.5 * sc
-        o -= ridged(u, v * 0.08, 1 / (30 * sc + 4), 2, seed + 7) * 3.0 * sc
-        o += lip * 1.6 * sc * (0.6 + 0.4 * vnoise(u, v, 1 / 40, seed + 9))
+        # (At the size a real canyon wall shows them: buttresses tens of
+        # metres out, gullies cut deep down the joints, each hard bed a
+        # ledge with an undercut under it.)
+        o = fbm(u, v * 0.5, 1 / (90 * sc + 8), 4, seed + 3, 0.55) * 30 * sc
+        # (Nothing finer than four vertices round the rim: a bump finer than
+        # the mesh came out as zigzags from ring to ring. The scan's own
+        # normal map carries that scale.)
+        o += fbm(u, v * 0.05, 1 / (32 * sc + 2), 2, seed + 5, 0.5) * 4.0 * sc
+        o -= ridged(u, v * 0.05, 1 / (34 * sc + 4), 3, seed + 7) * 11.0 * sc
+        # Ledges: small, and the same all along a bed (a ledge that came and
+        # went round the rim stacked into zigzags down the wall).
+        o += lip * 0.0 * sc   # (the photographed rock carries the beds)
         # The top ring is the ground's own edge: no offset there, coming in
         # over the first metres down, so the wall meets the top without a seam.
         o *= np.clip(yd / (12.0 * sc + 2.0), 0.0, 1.0)

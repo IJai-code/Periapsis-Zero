@@ -129,7 +129,7 @@ func _ready() -> void:
 		# Real air now (shaders/reach/atmosphere.gdshader scatters): a blue
 		# day, a dawn that colours the whole sky, the stars and the giant's
 		# rings coming through only as the light goes.
-		_air_mat.set_shader_parameter("veil", 1.0)
+		_air_mat.set_shader_parameter("veil", body.veil)
 		_air_mat.set_shader_parameter("steps", 6 if hq else 4)
 		_air_mat.render_priority = 1
 		a.material = _air_mat

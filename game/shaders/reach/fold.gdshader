@@ -7,9 +7,18 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform float intensity = 0.16;
+// Home's time, in months (HomeClock). The Fold is the way home, and Home's
+// clock shows in it: a swell of Home's light runs out from its heart once
+// for every month that passes there (every 30 s flown), brighter at each
+// year's turn. Near the Nadir, where Home's months come faster, so do the
+// swells. The game's signature: you can watch the cost (art-direction.md).
+uniform float home_months = 0.0;
+uniform vec3 fold_center = vec3(0.0);
+uniform float fold_radius = 1700.0;
 
 varying vec4 custom;
 varying float dist;
+varying float swell;
 
 void vertex() {
 	custom = INSTANCE_CUSTOM;
@@ -17,6 +26,11 @@ void vertex() {
 	float s = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * bb * mat4(vec4(s, 0, 0, 0), vec4(0, s, 0, 0), vec4(0, 0, s, 0), vec4(0, 0, 0, 1));
 	dist = length((VIEW_MATRIX * MODEL_MATRIX[3]).xyz) / s;
+	float rr = length(MODEL_MATRIX[3].xyz - fold_center) / fold_radius;
+	float ph = home_months - rr * 0.9;
+	float month = pow(0.5 + 0.5 * cos(6.2831853 * ph), 10.0);
+	float year = pow(0.5 + 0.5 * cos(6.2831853 * ph / 12.0), 60.0);
+	swell = month * 0.9 + year * 2.2;
 }
 
 void fragment() {
@@ -43,5 +57,7 @@ void fragment() {
 	vec3 col = mix(mix(teal, rose, custom.x), gold, smoothstep(0.55, 0.9, n3) * custom.z);
 	// Near the eye a cloud thins away (dist is in cloud radii).
 	float near = smoothstep(0.25, 0.9, dist);
-	ALBEDO = col * dens * intensity * near;
+	// The swell: Home's light, warm white, lifting the cloud it passes through.
+	col = mix(col, vec3(1.0, 0.86, 0.66), clamp(swell * 0.45, 0.0, 0.8));
+	ALBEDO = col * dens * intensity * near * (1.0 + swell);
 }

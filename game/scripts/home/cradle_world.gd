@@ -31,8 +31,8 @@ func _ready() -> void:
 	rock = ShaderMaterial.new()
 	rock.shader = load("res://shaders/home/cradle_rock.gdshader")
 	rock.set_shader_parameter("strata", _strata())
-	rock.set_shader_parameter("wall_tex", load("res://art/home/tex/dark_rock_02_diff_1k.jpg"))
-	rock.set_shader_parameter("wall_nor", load("res://art/home/tex/dark_rock_02_nor_gl_1k.jpg"))
+	rock.set_shader_parameter("wall_tex", load("res://art/home/tex/cliff_side_diff_2k.jpg"))
+	rock.set_shader_parameter("wall_nor", load("res://art/home/tex/cliff_side_nor_gl_2k.jpg"))
 	rock.set_shader_parameter("top_tex", load("res://art/home/tex/rocks_ground_06_diff_1k.jpg"))
 	rock.set_shader_parameter("top_nor", load("res://art/home/tex/rocks_ground_06_nor_gl_1k.jpg"))
 	rock.set_shader_parameter("sun_world", SUN)
@@ -96,6 +96,10 @@ func _place(part: String, xf: Transform3D, mat: Material) -> Node3D:
 	add_child(n)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = mat
+		# Rock is lit by the sun and the giant only (layer 2, which the
+		# hall's lamps leave out): a lamp that reached the Shelf drew the
+		# whole Shelf again for itself in the browser's renderer.
+		mi.layers = 2
 		# Fragments far off throw no shadow anyone can see.
 		if not part.begins_with("shelf"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

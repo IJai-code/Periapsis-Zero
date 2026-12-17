@@ -370,7 +370,7 @@ func _settings_panel() -> Control:
 	film.text = "Film grain and vignette"
 	film.add_theme_font_override("font", ReachStyle.round)
 	film.add_theme_font_size_override("font_size", 19)
-	film.button_pressed = bool(Flow.settings.get("film", true))
+	film.button_pressed = bool(Flow.settings.get("film", false))
 	film.toggled.connect(func(on):
 		Flow.settings.film = on
 		Flow.apply_settings())

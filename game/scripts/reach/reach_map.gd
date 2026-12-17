@@ -237,7 +237,7 @@ func _paint() -> void:
 	var sys: ReachSystem = reach.system
 	var vp := _canvas.get_viewport_rect().size
 	var s := _scale()
-	_canvas.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.07, 0.065, 0.06, 0.95))
+	_canvas.draw_rect(Rect2(Vector2.ZERO, vp), Color(0.03, 0.038, 0.048, 0.95))
 	# Rings every two kilometres, faint.
 	var lc := _to_screen(Vector3.ZERO)
 	for k in range(1, 8):
@@ -327,6 +327,9 @@ func _paint() -> void:
 			var metres := float(a[2])
 			var how := ("%.1f km" % (metres / 1000.0)) if metres >= 1000.0 else ("%d m" % int(metres))
 			_canvas.draw_string(Style.mono, where + Vector2(12, 14), "%s  %s  @ %s" % [ab.title.to_upper(), how, _clock(float(a[3]))], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ab.tint, 0.95))
+			# What getting there costs Home, in months (HomeClock's rate).
+			var months := maxf(float(a[3]) - sys.t, 0.0) * HomeClock.RATE * 12.0
+			_canvas.draw_string(Style.mono, where + Vector2(12, 28), "HOME +%d MO" % int(round(months)), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(ReachStyle.EMBER, 0.9))
 		if _hit != "":
 			var e := seg[seg.size() - 1]
 			_canvas.draw_line(e + Vector2(-6, -6), e + Vector2(6, 6), ReachStyle.EMBER, 2.5)
@@ -351,10 +354,24 @@ func _header(vp: Vector2) -> void:
 	var w := clampf(clock_x - 24.0 - x0, 120.0, 520.0)
 	var y := 54.0
 	var f := clampf(sys.t / ReachSystem.LOOP, 0.0, 1.0)
-	_canvas.draw_string(Style.mono_bold, Vector2(x0, y - 18), "THE REACH  ·  LOOP %d" % int(reach.loop.loops), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ReachStyle.EMBER)
+	_canvas.draw_string(Style.mono_bold, Vector2(x0, y - 18), "THE REACH  ·  SORTIE %d" % int(reach.loop.loops), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ReachStyle.PINE)
 	_canvas.draw_string(Style.mono, Vector2(clock_x, y - 18), "%s  of  22:00" % _clock(sys.t), HORIZONTAL_ALIGNMENT_RIGHT, 160, 15, ReachStyle.BONE)
 	_canvas.draw_rect(Rect2(Vector2(x0, y - 4), Vector2(w, 4)), Color(ReachStyle.BONE, 0.12))
-	_canvas.draw_rect(Rect2(Vector2(x0, y - 4), Vector2(w * f, 4)), ReachStyle.EMBER)
+	_canvas.draw_rect(Rect2(Vector2(x0, y - 4), Vector2(w * f, 4)), ReachStyle.PINE)
+	# Home's clock under the ship's: the same width is Home's forty years of
+	# air, a tick a year; it fills as you fly. The two bars side by side are
+	# the game: minutes here, years there.
+	var hc: HomeClock = reach.get("home")
+	if hc:
+		var yh := y + 30.0
+		var hf := clampf(hc.years / HomeClock.LIMIT, 0.0, 1.0)
+		_canvas.draw_rect(Rect2(Vector2(x0, yh - 4), Vector2(w, 4)), Color(ReachStyle.EMBER, 0.12))
+		_canvas.draw_rect(Rect2(Vector2(x0, yh - 4), Vector2(w * hf, 4)), ReachStyle.EMBER)
+		for k in int(HomeClock.LIMIT) + 1:
+			var tx := x0 + w * k / HomeClock.LIMIT
+			_canvas.draw_line(Vector2(tx, yh - (9.0 if k % 10 == 0 else 6.0)), Vector2(tx, yh - 4), Color(ReachStyle.EMBER, 0.35), 1.0)
+		var whole := int(floor(hc.years))
+		_canvas.draw_string(Style.mono, Vector2(x0, yh + 16), "HOME  +%d Y %02d MO   ·   WREN %d   ·   AIR %d Y" % [whole, int((hc.years - whole) * 12.0), 9 + whole, int(ceil(maxf(HomeClock.LIMIT - hc.years, 0.0)))], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ReachStyle.EMBER)
 	if Lore.known("wan_door"):
 		var a := x0 + w * WandererSite.OPEN_FROM / ReachSystem.LOOP
 		var b := x0 + w * WandererSite.OPEN_TO / ReachSystem.LOOP

@@ -11,6 +11,9 @@ const RADIUS := 1700.0
 const CLOUDS := 34
 
 var _mm: MultiMeshInstance3D
+var _mat: ShaderMaterial
+## Home's clock, for the swells (set by Reach).
+var home: HomeClock
 
 func _ready() -> void:
 	position = AT
@@ -28,6 +31,8 @@ func _ready() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/reach/fold.gdshader")
 	mat.set_shader_parameter("noise_tex", tex)
+	mat.set_shader_parameter("fold_radius", RADIUS)
+	_mat = mat
 	var q := QuadMesh.new()
 	q.size = Vector2(2.0, 2.0)
 	q.material = mat
@@ -53,6 +58,12 @@ func _ready() -> void:
 	_mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mm.extra_cull_margin = RADIUS * 2.0
 	add_child(_mm)
+
+func _process(_dt: float) -> void:
+	if _mat:
+		_mat.set_shader_parameter("fold_center", global_position)
+		if home:
+			_mat.set_shader_parameter("home_months", home.years * 12.0)
 
 ## How deep inside the camera (world point) is: 0 outside, 1 at the heart.
 func depth(at: Vector3) -> float:

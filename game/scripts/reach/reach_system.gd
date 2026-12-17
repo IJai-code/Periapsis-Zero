@@ -46,7 +46,10 @@ static func define() -> Array:
 	hearth.air = true
 	hearth.sea = -3.0
 	# The haze and the light in it (the sky itself scatters on its own).
-	hearth.sky_day = Color(0.58, 0.7, 0.88)
+	# Thin cold air: a pale horizon, a deep blue-black zenith, the giant and
+	# the brightest stars still up at noon (docs/art-direction.md).
+	hearth.veil = 0.55
+	hearth.sky_day = Color(0.62, 0.72, 0.86)
 	hearth.sky_dusk = Color(0.95, 0.62, 0.5)
 	hearth.tint = Color(0.45, 0.66, 0.38)
 	out.append(hearth)

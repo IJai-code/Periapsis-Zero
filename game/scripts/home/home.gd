@@ -35,6 +35,18 @@ func _ready() -> void:
 	var beat := Flow.beat
 	Flow.beat = ""
 	_people()
+	# The title's backdrop (since 2026-12-16): the last city, small on the
+	# Shelf at the edge of the broken world, the cliff over it, black space
+	# beside it for the menu. A slow drift, no people to steer.
+	if has_meta("backdrop"):
+		Flow.backdrop_k = 0.8
+		tree_exiting.connect(func() -> void: Flow.backdrop_k = 1.0)
+		player.enabled = false
+		_view("-180:10:160:-20:12:58")
+		_drift_from = cam.position
+		set_process(true)
+		Flow.web_ready()
+		return
 	if beat.begins_with("view:"):
 		player.enabled = false
 		_view(beat.trim_prefix("view:"))
@@ -51,6 +63,7 @@ func _hall_life() -> void:
 	var hq := Flow.high_quality()
 	for z in [-4.0, -14.0, -24.0, -34.0, -42.0]:
 		var l := OmniLight3D.new()
+		l.light_cull_mask = 1
 		l.position = Vector3(0.5, 6.6, z)
 		l.omni_range = 11.0
 		l.light_energy = 1.1
@@ -59,6 +72,7 @@ func _hall_life() -> void:
 	# Low warm light along the window sill, so faces at the glass read
 	# against the night outside.
 	var sill := OmniLight3D.new()
+	sill.light_cull_mask = 1
 	sill.position = Vector3(-4.2, 0.6, -22.0)
 	sill.omni_range = 9.0
 	sill.light_energy = 0.9 if hq else 0.7
@@ -140,7 +154,12 @@ func _script() -> void:
 		await get_tree().create_timer(0.5).timeout
 		_talk()
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	if _drift_from != Vector3.INF and cam:
+		# Toward the Shelf a few metres a minute: enough to feel the depth.
+		_drift_t += dt
+		cam.position = _drift_from + Vector3(0.09, 0.012, -0.05) * _drift_t
+		return
 	if player and player.enabled and not _talked and is_instance_valid(wren):
 		Hud.objective_extra("%d m" % int(maxf(0.0, player.global_position.distance_to(wren.global_position) - 1.0)))
 
@@ -292,6 +311,9 @@ func _colony() -> void:
 		Surfaces.apply(h)
 		h.position = house[1]
 		h.rotation.y = deg_to_rad(house[2])
+
+var _drift_from := Vector3.INF
+var _drift_t := 0.0
 
 ## A still camera for looking at the place: view:<name> or
 ## view:<x>:<y>:<z>:<yaw deg>:<pitch deg>[:<fov>].
