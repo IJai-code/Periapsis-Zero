@@ -70,11 +70,11 @@ void fragment() {
 	if (use_map) {
 		vec2 muv = (wpos.xz - map_rect.xy) / map_rect.zw;
 		vec4 m = texture(macro_map, muv);
-		if (m.a < 0.012) discard;
+		if (m.a < 0.5) discard;
 		vec2 nxz = m.rg * 2.0 - 1.0;
 		vec3 mn = normalize(vec3(nxz.x, sqrt(max(1.0 - dot(nxz, nxz), 0.02)), nxz.y));
 		n = normalize(mix(n, mn, smoothstep(0.2, 0.6, n.y)));
-		alb = m.a;
+		alb = 0.55;
 		sunvis = m.b;
 	}
 	float y = use_map ? wpos.y : opos.y;

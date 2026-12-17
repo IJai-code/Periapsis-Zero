@@ -108,6 +108,9 @@ func _people() -> void:
 		add_child(q)
 		q.position = p[1]
 		q.rotation.y = deg_to_rad(p[2])
+		# The sun reaches them only through the glass: no shadow passes.
+		for mi: GeometryInstance3D in q.find_children("*", "GeometryInstance3D", true, false):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	player = Player.new()
 	add_child(player)
 	player.position = Vector3(-1.0, 0.05, -2.0)
@@ -249,7 +252,10 @@ func _environment() -> void:
 	sun.light_energy = 2.6
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if Flow.lite() else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 320.0
+	# Near shadows only: the Shelf's own are baked into its map (CradleWorld),
+	# so what the sun needs to cast is the hall, its people, the tower and
+	# the Kestrel.
+	sun.directional_shadow_max_distance = 160.0
 	sun.shadow_normal_bias = 1.4
 	add_child(sun)
 	# The core's light, from below: every underside glows with it.

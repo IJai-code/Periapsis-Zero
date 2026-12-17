@@ -92,7 +92,7 @@ func _run() -> void:
 	await get_tree().create_timer(2.0).timeout
 	_say("COST moving the worlds: %.2f ms a physics tick, %.2f ticks a frame" % [ReachSystem.place_us / 1000.0 / maxf(ReachSystem.place_n, 1), float(ReachSystem.place_n) / maxf(Engine.get_process_frames() - f0, 1)])
 	var at: Node = root
-	for depth in 5:
+	for depth in (5 if cpu else 0):
 		_say("COST inside %s" % (root.get_path_to(at) if at != root else NodePath(".")))
 		var groups := _groups(at)
 		var sub := []
@@ -110,6 +110,27 @@ func _run() -> void:
 		if at == null:
 			break
 	if not cpu:
+		# The whole-screen passes.
+		var vp := get_viewport()
+		var envs := get_tree().root.find_children("*", "WorldEnvironment", true, false)
+		var passes := {
+			"msaa": func(on): vp.msaa_3d = (vp.get_meta("pz_msaa", vp.msaa_3d) if on else Viewport.MSAA_DISABLED),
+			"glow": func(on): for e in envs: e.environment.glow_enabled = on,
+			"fog": func(on): for e in envs: e.environment.fog_enabled = on and e.environment.get_meta("pz_fog", false),
+			"grade": func(on): for e in envs: e.environment.adjustment_enabled = on,
+			"film and glass": func(on): for c in get_tree().root.find_children("*", "CanvasItem", true, false): if c.material is ShaderMaterial and c.material.shader and (c.material.shader.resource_path.contains("film") or c.material.shader.resource_path.contains("visor")): c.visible = on,
+		}
+		var fires := get_tree().root.find_children("*", "Node3D", true, false).filter(func(n): return n is Campfire)
+		passes["campfires"] = func(on): for f in fires: f.visible = on
+		vp.set_meta("pz_msaa", vp.msaa_3d)
+		for e in envs:
+			e.environment.set_meta("pz_fog", e.environment.fog_enabled)
+		for key in passes:
+			var b := await _sample(1.0)
+			passes[key].call(false)
+			var s := await _sample(1.0)
+			passes[key].call(true)
+			_say("COST %6.2f ms  %8d prims  %4d draws  pass: %s" % [b.x - s.x, b.y - s.y, b.z - s.z, key])
 		for l: DirectionalLight3D in root.find_children("*", "DirectionalLight3D", true, false):
 			if l.shadow_enabled and l.visible:
 				var b := await _sample(1.0)

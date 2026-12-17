@@ -65,6 +65,7 @@ func _ready() -> void:
 	_debris()
 	_core()
 	_bleed()
+	_dress()
 
 func _strata() -> Texture2D:
 	var g := Gradient.new()
@@ -90,6 +91,7 @@ func _strata() -> Texture2D:
 
 func _place(part: String, xf: Transform3D, mat: Material) -> Node3D:
 	var n: Node3D = (load("res://art/home/%s.glb" % part) as PackedScene).instantiate()
+	n.set_meta("part", part)
 	n.transform = xf
 	add_child(n)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
@@ -97,7 +99,8 @@ func _place(part: String, xf: Transform3D, mat: Material) -> Node3D:
 		# Fragments far off throw no shadow anyone can see.
 		if not part.begins_with("shelf"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		elif part != "shelf_near":
+		else:
+			# The Shelf's shadows are baked into its map.
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
 
@@ -213,3 +216,142 @@ static func sky_material() -> ShaderMaterial:
 	sm.set_shader_parameter("giant_axis", Vector3(0.35, 1.0, -0.2))
 	sm.set_shader_parameter("panorama_gain", 0.9)
 	return sm
+
+
+## The Shelf and the pieces dressed (art/godot/cradle.py writes where):
+## boulders over the plain, outposts out on it with their masts and
+## lights, dead towns on the drifting pieces with a few windows still lit,
+## and rock carried up the Bleed. What gives the world its size.
+func _dress() -> void:
+	var f := FileAccess.open("res://art/home/cradle_sites.json", FileAccess.READ)
+	if f == null:
+		return
+	var sites: Dictionary = JSON.parse_string(f.get_as_text())
+	var lite := Flow.lite()
+	var src: Node3D = (load("res://art/ph/ph-moon_rock_01.glb") as PackedScene).instantiate()
+	var rock_mesh: Mesh = (src.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	src.free()
+	# Boulders, half sunk.
+	var rocks: Array = sites.get("rocks", [])
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = rock_mesh
+	var n := rocks.size() if not lite else int(rocks.size() * 0.6)
+	mm.instance_count = n
+	for k in n:
+		var r: Array = rocks[k]
+		var s: float = r[3]
+		var b := Basis(Vector3.UP, r[4]).rotated(Vector3(1, 0, 0), sin(k * 1.7) * 0.4).scaled(Vector3(s, s * (0.55 + 0.35 * absf(sin(k * 3.1))), s))
+		mm.set_instance_transform(k, Transform3D(b, Vector3(r[0], r[1] - s * 0.25, r[2])))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = rock
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+	# Outposts: a module, a mast, a red light on top and a white one low.
+	var mast_mat := StandardMaterial3D.new()
+	mast_mat.albedo_color = Color(0.16, 0.15, 0.15)
+	mast_mat.metallic = 0.6
+	mast_mat.roughness = 0.5
+	var i := 0
+	for p: Array in sites.get("posts", []):
+		var at := Vector3(p[0], p[1], p[2])
+		var house: Node3D = (load("res://art/valley-house_%s.glb" % ("a" if i % 2 == 0 else "b")) as PackedScene).instantiate()
+		Surfaces.apply(house)
+		house.position = at
+		house.rotation.y = i * 1.3
+		house.scale = Vector3.ONE * 1.4
+		add_child(house)
+		var mast := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.25
+		cyl.bottom_radius = 0.45
+		var h := 26.0 + 14.0 * absf(sin(i * 2.1))
+		cyl.height = h
+		cyl.radial_segments = 6
+		cyl.rings = 1
+		mast.mesh = cyl
+		mast.material_override = mast_mat
+		mast.position = at + Vector3(9, h * 0.5, 4)
+		add_child(mast)
+		_beacon(at + Vector3(9, h + 0.6, 4), Color(1.0, 0.16, 0.06), 2.0 + 0.3 * i, i * 0.37, 2.2)
+		_beacon(at + Vector3(0, 7.5, 0), Color(1.0, 0.78, 0.5), 9.0, 0.0, 1.4)
+		i += 1
+	# Dead towns on the pieces (the nearer and the bigger ones).
+	var ruin := ShaderMaterial.new()
+	ruin.shader = load("res://shaders/home/ruin.gdshader")
+	ruin.set_shader_parameter("wall_tex", load("res://art/home/tex/dark_rock_02_diff_1k.jpg"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for fi in [0, 1, 2, 3, 6, 7]:
+		if fi >= _frags.size():
+			continue
+		var node: Node3D = _frags[fi][0]
+		var part := String(node.get_meta("part", ""))
+		var spots: Array = sites.get(part, [])
+		var count := 10 if fi < 3 else 6
+		for k in mini(count, spots.size()):
+			var sp: Array = spots[(k * 7 + fi * 3) % spots.size()]
+			var w := rng.randf_range(8.0, 22.0)
+			var d := rng.randf_range(8.0, 22.0)
+			var hgt := rng.randf_range(9.0, 48.0) * (1.6 if k == 0 else 1.0)
+			var box := BoxMesh.new()
+			box.size = Vector3(w, hgt, d)
+			var bm := MeshInstance3D.new()
+			bm.mesh = box
+			var m := ruin.duplicate() as ShaderMaterial
+			m.set_shader_parameter("seed", float(fi * 31 + k))
+			m.set_shader_parameter("lit", rng.randf_range(0.02, 0.12))
+			bm.material_override = m
+			bm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# Leaning a little: the ground under it moved.
+			bm.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3(1, 0, 0), rng.randf_range(-0.08, 0.08)), Vector3(sp[0], sp[1] + hgt * 0.5 - 2.0, sp[2]))
+			node.add_child(bm)
+			if k % 3 == 0:
+				_beacon(Vector3(sp[0], sp[1] + hgt + 1.0, sp[2]), Color(1.0, 0.2, 0.08), 3.0, rng.randf(), 2.6 + rng.randf(), node)
+	_bleed_debris(rock_mesh, 140 if lite else 220)
+
+func _beacon(at: Vector3, colour: Color, size: float, phase: float, period: float, parent: Node3D = null) -> void:
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/home/beacon.gdshader")
+	m.set_shader_parameter("color", colour)
+	m.set_shader_parameter("phase", phase)
+	m.set_shader_parameter("period", period)
+	q.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	mi.extra_cull_margin = 200.0
+	(parent if parent else self).add_child(mi)
+
+## Rock carried up the Bleed, placed on the GPU (bleed_debris.gdshader).
+func _bleed_debris(mesh: Mesh, count: int) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	mm.instance_count = count
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	for k in count:
+		var s := pow(rng.randf(), 2.5) * 260.0 + 18.0
+		var b := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled(Vector3.ONE * s)
+		mm.set_instance_transform(k, Transform3D(b, Vector3.ZERO))
+		var g := Vector2(rng.randfn(0.0, 0.45), rng.randfn(0.0, 0.45)).limit_length(1.0)
+		mm.set_instance_custom_data(k, Color(rng.randf(), g.x, g.y, rng.randf()))
+	# Everything is placed in the shader: the bounds are the whole stream's.
+	mm.custom_aabb = AABB(Vector3(-25000, -12000, -9000), Vector3(50000, 40000, 18000))
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/home/bleed_debris.gdshader")
+	m.set_shader_parameter("a", BLEED_A)
+	m.set_shader_parameter("b", bleed_end())
+	m.set_shader_parameter("c", BLEED_C)
+	m.set_shader_parameter("rock_tex", load("res://art/home/tex/dark_rock_02_diff_1k.jpg"))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = m
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)

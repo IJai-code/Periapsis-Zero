@@ -80,6 +80,16 @@ func _ready() -> void:
 	hi.mesh = mesh_hi
 	hi.material_override = _near_mat
 	add_child(hi)
+	# In the browser the sun's shadow map draws a quarter of the triangles,
+	# sunk half a metre (tools/shadow_meshes.gd): the full ground in the
+	# shadow pass was the largest single cost of a Hearthstone frame.
+	var shadow_path := "res://art/planets/%s-shadow.res" % body.key
+	if Flow.lite() and ResourceLoader.exists(shadow_path):
+		hi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sh := MeshInstance3D.new()
+		sh.mesh = load(shadow_path)
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		hi.add_child(sh)
 	lo = MeshInstance3D.new()
 	lo.mesh = mesh_lo
 	lo.material_override = _far_mat

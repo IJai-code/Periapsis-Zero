@@ -211,7 +211,10 @@ img = np.zeros((N, N, 4), dtype=np.float32)
 img[..., 0] = nx * 0.5 + 0.5
 img[..., 1] = nz * 0.5 + 0.5
 img[..., 2] = vis * 0.6 + 0.4 * ao * (0.4 + 0.6 * vis)
-img[..., 3] = np.where(to_edge > 0.0, alb, 0.0)
+# Alpha is the distance to the edge, soft over a few texels and cut at
+# one half by the shader: the edge lands between texels where it really is.
+# (A hard in/out, filtered, cut a sawtooth along every diagonal.)
+img[..., 3] = np.clip(0.5 + to_edge / (3.0 * PX), 0.0, 1.0)
 im = bpy.data.images.new('shelf_map', N, N, alpha=True, float_buffer=False)
 im.colorspace_settings.name = 'Non-Color'
 im.alpha_mode = 'STRAIGHT'
@@ -349,6 +352,10 @@ def skirt_rings(rim_xz, rim_h, centre, depth, seed, strata=13.0):
         # The top ring is the ground's own edge: no offset there, coming in
         # over the first metres down, so the wall meets the top without a seam.
         o *= np.clip(yd / (12.0 * sc + 2.0), 0.0, 1.0)
+        # And never out past the top's edge near the top (an edge is the
+        # outermost of a cliff; a lip out past it read from above as teeth):
+        # only cut in, until well down the wall.
+        o = np.where(o > 0, o * np.clip((yd - 8.0 * sc) / (30.0 * sc + 4.0), 0.0, 1.0), o)
         # The underside: in toward the middle, at a different rate round the
         # rim (one side bulges, another is cut away under), lumpy.
         pw = 0.55 + 2.2 * np.clip(vnoise(u, u * 0.0, 1 / (900 * sc + 60), seed + 15) * 0.5 + 0.5, 0, 1)
@@ -400,8 +407,15 @@ def skirt_mesh(name, rings, tip, top=None):
 
 
 print('skirt')
-SEG = 1100
-th = np.arange(SEG) / SEG * 2 * math.pi
+SEG = 1300
+# Round the rim, dense where it is seen up close (the colony's edge and the
+# pad's ledge, theta near pi: under a metre apart) and sparse far off: an
+# even 7 m stepped the ledge's sides into stairs.
+fine = np.linspace(0, 2 * math.pi, 20000, endpoint=False)
+dens = 1 + 14 * np.exp(-((np.angle(np.exp(1j * (fine - math.pi - 0.03)))) / 0.12) ** 2)
+cdf = np.concatenate([[0], np.cumsum(dens)])[:-1]
+cdf /= cdf[-1] + dens[-1]
+th = np.interp(np.arange(SEG) / SEG, cdf, fine)
 er = outline(th)
 rim = np.stack([CX + np.cos(th) * er, CZ + np.sin(th) * er], axis=1)
 rim_h = height(rim[:, 0], rim[:, 1]) - 1.5 - np.abs(np.sin(th * 97) * 1.2)
@@ -485,11 +499,60 @@ def fragment(name, seed, radius):
     o = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(o)
     export([o], os.path.join(OUT, name + '.glb'))
+    # Where something could stand on its top (Godot axes, the piece's own
+    # space): a dead town's houses and its last lights (CradleWorld).
+    pts = []
+    for _ in range(40):
+        a = rr.uniform(0, 2 * math.pi)
+        i = int(a / (2 * math.pi) * S) % S
+        t = rr.uniform(0.05, 0.5)
+        x, z = math.cos(a) * er[i] * t, math.sin(a) * er[i] * t
+        h = fbm(np.array([x + seed * 1000]), np.array([z]), 1 / (radius * 0.9), 4, seed, 0.55)[0] * radius * 0.22
+        h = h + radius * 0.12 * (1 - t ** 2)
+        h = terrace(np.array([h]), radius * 0.04, 0.5)[0] * 0.55 + h * 0.45
+        h *= (1 - t ** 6)
+        pts.append([round(x, 2), round(float(h), 2), round(z, 2)])
+    SITES[name] = pts
+
+
+SITES = {}
 
 
 fragment('frag_a', 101, 520.0)
 fragment('frag_b', 202, 380.0)
 fragment('frag_c', 303, 260.0)
+
+# The Shelf dressed: boulders over the plain (fewer and bigger far off),
+# and small outposts out on it, each lit. Godot axes (x, y, z).
+rr = np.random.default_rng(77)
+rocks = []
+while len(rocks) < 900:
+    d = 30 + 900 * rr.random() ** 1.6
+    a = rr.uniform(0, 2 * math.pi)
+    x, z = math.cos(a) * d, -20 + math.sin(a) * d
+    rel = math.atan2(z - CZ, x - CX)
+    rr_ = math.hypot(x - CX, z - CZ)
+    if rr_ > outline(np.array([rel]))[0] - 14:
+        continue
+    if math.hypot(x - 40, z + 20) < 120 or math.hypot(x - PAD[0], z - PAD[1]) < 50 or x < 8 and abs(z + 22) < 30:
+        continue
+    y = float(height(np.array([x]), np.array([z]))[0])
+    size = 0.4 + 7.0 * rr.random() ** 3.2 * (0.5 + d / 900)
+    rocks.append([round(x, 1), round(y, 2), round(z, 1), round(size, 2), round(rr.uniform(0, 6.28), 2)])
+posts = []
+while len(posts) < 12:
+    d = rr.uniform(180, 1100)
+    a = rr.uniform(-1.4, 1.4)
+    x, z = 40 + math.cos(a) * d, -20 + math.sin(a) * d
+    rel = math.atan2(z - CZ, x - CX)
+    if math.hypot(x - CX, z - CZ) > outline(np.array([rel]))[0] - 60:
+        continue
+    posts.append([round(x, 1), round(float(height(np.array([x]), np.array([z]))[0]), 2), round(z, 1)])
+SITES['rocks'] = rocks
+SITES['posts'] = posts
+import json
+with open(os.path.join(OUT, 'cradle_sites.json'), 'w') as f:
+    json.dump(SITES, f)
 
 with open(os.path.join(OUT, 'cradle_marks.txt'), 'w') as f:
     f.write('pad %.2f\n' % height(np.array([PAD[0]]), np.array([PAD[1]]))[0])

@@ -289,6 +289,8 @@ func _tier_key() -> String:
 func _on_resize() -> void:
 	if not _pinned:
 		get_viewport().scaling_3d_scale = _res * _hidpi_k()
+		if lite() and tier == 0:
+			get_viewport().msaa_3d = Viewport.MSAA_2X if _hidpi_k() < 0.95 else Viewport.MSAA_4X
 
 ## In the browser the page is drawn at the screen's own pixels (so text is
 ## sharp on a Retina screen); the 3D is drawn at about the pixel count it
@@ -364,11 +366,22 @@ func set_tier(t: int) -> void:
 	_res = spec[0]
 	get_viewport().scaling_3d_scale = _res * _hidpi_k()
 	get_viewport().mesh_lod_threshold = spec[3]
+	# The two lightest browser tiers are slow machines: there, physics steps
+	# thirty times a second, not sixty (drawn frames are interpolated
+	# between steps). A frame running late at sixty owed two or three steps,
+	# which made the next frame later still: 9 to 34 ms of physics a frame on
+	# a throttled Chromebook.
+	if on_web():
+		Engine.physics_ticks_per_second = 30 if tier >= _tiers().size() - 2 else 60
+		Engine.max_physics_steps_per_frame = 3 if tier >= _tiers().size() - 2 else 8
 	# Edges: without antialiasing every rail, roof line and branch stairs
 	# and crawls (it read as "choppy"). MSAA in the browser on the top two
 	# tiers, where the GPU has room for it; none below, where it has not.
 	if lite():
-		get_viewport().msaa_3d = Viewport.MSAA_4X if tier == 0 else (Viewport.MSAA_2X if tier == 1 else Viewport.MSAA_DISABLED)
+		# (A Retina screen's pixels are small enough that 2x reads as 4x,
+		# for half the cost: 1.75 ms of a hall's 11 at 2560 x 1664.)
+		var dense := _hidpi_k() < 0.95
+		get_viewport().msaa_3d = (Viewport.MSAA_2X if dense else Viewport.MSAA_4X) if tier == 0 else (Viewport.MSAA_2X if tier == 1 else Viewport.MSAA_DISABLED)
 	for mi in get_tree().get_nodes_in_group("pz_detail"):
 		_thin(mi as MultiMeshInstance3D)
 	for n in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
