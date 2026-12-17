@@ -94,6 +94,13 @@ vec3 tri_col(sampler2D col_t, vec3 p, vec3 n, float s) {
 
 void fragment() {
 	vec3 n = normalize(wnorm);
+	// The face's own normal: on the far mesh's twenty-metre faces the
+	// smoothed normal leans up at a rim, and a wall lit as ground showed
+	// pale wedges hanging from every mesa top.
+	vec3 fn = normalize(cross(dFdx(wpos), dFdy(wpos)));
+	fn *= sign(dot(fn, n) + 1e-4);
+	float steep = 1.0 - smoothstep(0.35, 0.7, fn.y);
+	n = normalize(mix(n, fn, steep * 0.45));
 	float alb = 0.5;
 	sunvis = 1.0;
 	if (use_map) {
@@ -102,7 +109,7 @@ void fragment() {
 		if (m.a < 0.5) discard;
 		vec2 nxz = m.rg * 2.0 - 1.0;
 		vec3 mn = normalize(vec3(nxz.x, sqrt(max(1.0 - dot(nxz, nxz), 0.02)), nxz.y));
-		n = normalize(mix(n, mn, smoothstep(0.2, 0.6, n.y)));
+		n = normalize(mix(n, mn, smoothstep(0.2, 0.6, n.y) * (1.0 - steep)));
 		alb = 0.55;
 		// The baked shadow is a map seen from above, a texel a metre and a
 		// half: on a wall each rim texel ran down the face as a drip. Walls
@@ -146,8 +153,6 @@ void fragment() {
 	// Judged by the face itself, not the smoothed normal: on the far
 	// mesh's twenty-metre faces a rim vertex's normal leans up and dust
 	// ran down the wall from it in wedges.
-	vec3 fn = normalize(cross(dFdx(wpos), dFdy(wpos)));
-	fn *= sign(dot(fn, n) + 1e-4);
 	float flatness = smoothstep(0.78, 0.93, min(n.y, fn.y + 0.06) + (vnoise(wpos.xz * 0.07) - 0.5) * 0.08);
 	vec3 tc = vec3(0.36);
 	vec3 tnrm = n;

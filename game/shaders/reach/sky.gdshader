@@ -80,7 +80,9 @@ vec4 giant(vec3 d, vec3 sun) {
 		vec3 albedo = textureGrad(giant_map, uv, gx, gy).rgb;
 		// Richer than the map: the tonemapper and the film grade wash pale
 		// colours out, and a giant this close to the eye wants its bands.
-		albedo = max(mix(vec3(dot(albedo, vec3(0.3, 0.55, 0.15))), albedo, 1.45), 0.0);
+		// (The map is a photograph, Cassini's: its colours are right as
+		// they are, only a touch fuller for the tonemapper.)
+		albedo = max(mix(vec3(dot(albedo, vec3(0.3, 0.55, 0.15))), albedo, 1.1), 0.0);
 		float ndl = dot(n, sun);
 		float mu = clamp(dot(n, -d), 0.0, 1.0);
 		// A soft terminator (deep air), limb darkening toward the edge.
@@ -131,6 +133,25 @@ vec4 giant(vec3 d, vec3 sun) {
 	return vec4(base, cover);
 }
 
+// The giant's air past its edge: a thin lit shell that the sun shines
+// through, brightest on the day side's limb, a faint ring round the night
+// side where it is backlit. (Without it the disc was cut out of the sky.)
+vec3 giant_halo(vec3 d, vec3 sun) {
+	vec3 g = normalize(giant_dir);
+	float R = giant_size;
+	float b = dot(d, g);
+	if (b <= 0.0) return vec3(0.0);
+	float h = sqrt(max(1.0 - b * b, 0.0));
+	if (h < R) return vec3(0.0);
+	float over = (h - R) / R;
+	if (over > 0.06) return vec3(0.0);
+	vec3 limb = normalize(d * b - g);
+	float day = smoothstep(-0.3, 0.4, dot(limb, sun));
+	float back = pow(max(dot(d, sun), 0.0), 4.0);
+	float k = exp(-over / 0.008) + 0.25 * exp(-over / 0.03);
+	return vec3(0.72, 0.68, 0.6) * k * (0.06 + 0.5 * day + 0.6 * back);
+}
+
 void sky() {
 	vec3 d = pano * EYEDIR;
 	vec2 uv = vec2(atan(d.x, -d.z) / 6.2831853 + 0.5, acos(clamp(d.y, -1.0, 1.0)) / 3.1415927);
@@ -160,6 +181,7 @@ void sky() {
 		col += stars(EYEDIR, 60.0, 0.1, 0.05, 3.0) * star_gain;
 		// The giant and its rings cover the stars and the band behind them.
 		col = mix(col, gi.rgb * giant_gain, gi.a);
+		col += giant_halo(EYEDIR, gl) * giant_gain;
 		COLOR = col * brightness;
 	}
 }

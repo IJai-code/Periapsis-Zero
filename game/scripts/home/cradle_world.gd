@@ -96,10 +96,10 @@ func _place(part: String, xf: Transform3D, mat: Material) -> Node3D:
 	add_child(n)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = mat
-		# Rock is lit by the sun and the giant only (layer 2, which the
-		# hall's lamps leave out): a lamp that reached the Shelf drew the
-		# whole Shelf again for itself in the browser's renderer.
-		mi.layers = 2
+		# Rock is on its own layer (3), which the hall's lamps leave out: a
+		# lamp that reached the Shelf drew the whole Shelf again for itself
+		# in the browser's renderer. (Layer 2 is the hall's own.)
+		mi.layers = 4
 		# Fragments far off throw no shadow anyone can see.
 		if not part.begins_with("shelf"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -181,27 +181,29 @@ func _bleed() -> void:
 	for k in seg + 1:
 		var t := float(k) / seg
 		pts.append(a.lerp(c, t).lerp(c.lerp(b, t), t))
-	for strip in 2:
-		for k in seg:
-			var t0 := float(k) / seg
-			var t1 := float(k + 1) / seg
-			var p0 := pts[k]
-			var p1 := pts[k + 1]
-			var along := (p1 - p0).normalized()
-			var side := along.cross(Vector3.UP).normalized()
-			if strip == 1:
-				side = along.cross(side).normalized()
-			var w0 := lerpf(900.0, 5200.0, pow(t0, 1.2))
-			var w1 := lerpf(900.0, 5200.0, pow(t1, 1.2))
-			var q := [p0 - side * w0, p0 + side * w0, p1 + side * w1, p1 - side * w1]
-			var uv := [Vector2(t0, 0), Vector2(t0, 1), Vector2(t1, 1), Vector2(t1, 0)]
-			for idx in [0, 1, 2, 0, 2, 3]:
-				st.set_uv(uv[idx])
-				st.add_vertex(q[idx])
+	# One ribbon, turned about its own spine toward the eye in its shader
+	# (two crossed strips showed one edge-on and the other's thin edges):
+	# each vertex is its spine point, the way along it in its normal, its
+	# half-width and side in UV2.
+	for k in seg:
+		var t0 := float(k) / seg
+		var t1 := float(k + 1) / seg
+		var al0 := (pts[mini(k + 1, seg)] - pts[k]).normalized()
+		var al1 := (pts[mini(k + 2, seg)] - pts[k + 1]).normalized() if k + 1 < seg else al0
+		var w0 := lerpf(900.0, 5200.0, pow(t0, 1.2))
+		var w1 := lerpf(900.0, 5200.0, pow(t1, 1.2))
+		var q := [[pts[k], al0, t0, w0, -1.0], [pts[k], al0, t0, w0, 1.0], [pts[k + 1], al1, t1, w1, 1.0], [pts[k + 1], al1, t1, w1, -1.0]]
+		for idx in [0, 1, 2, 0, 2, 3]:
+			var e: Array = q[idx]
+			st.set_normal(e[1])
+			st.set_uv(Vector2(e[2], 0.5 + 0.5 * e[4]))
+			st.set_uv2(Vector2(e[3], e[4]))
+			st.add_vertex(e[0])
 	bleed = MeshInstance3D.new()
 	bleed.mesh = st.commit()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/home/bleed.gdshader")
+	mat.set_shader_parameter("sun_dir", SUN)
 	bleed.material_override = mat
 	bleed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bleed.extra_cull_margin = 40000.0

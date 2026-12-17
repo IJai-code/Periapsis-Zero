@@ -449,70 +449,59 @@ print('fragments')
 
 
 def fragment(name, seed, radius):
-    """A whole small fragment: a ring-and-spoke top (terraced mesas) and
-    its skirt, sharing the rim. y = 0 is the rim's mean."""
+    """A piece of crust broken off the world: a slab, not a floating
+    mountain (the old ones narrowed smoothly to a point, a fantasy look).
+    Its top is the old ground, terraced; its sides are fracture faces, flat
+    planes where it split from its neighbours, roughened; its underside is
+    the broken rock below, faceted and jagged. Made as a dense sphere
+    pressed flat against a dozen planes (every vertex past a plane is moved
+    onto it), so the faces are true planes and the topology stays clean.
+    Blender axes here (z up); the sites come out in Godot axes."""
+    from mathutils import noise, Vector
     rr = np.random.default_rng(seed)
-    S = 240
-    th = np.arange(S) / S * 2 * math.pi
-    ph = rr.uniform(0, 6, 6)
-    er = radius * (1 + 0.32 * np.sin(2 * th + ph[0]) + 0.14 * np.sin(3 * th + ph[4]) + 0.08 * np.sin(7 * th + ph[1]) + 0.04 * np.sin(13 * th + ph[2]) + 0.02 * np.sin(29 * th + ph[3]))
-    # A straight break or two: where it split from its neighbour.
-    for c in rr.uniform(0, 2 * math.pi, 2):
-        d = np.angle(np.exp(1j * (th - c)))
-        flat = np.abs(d) < 0.7
-        er = np.where(flat, np.minimum(er, radius * 0.8 / np.maximum(np.cos(d), 0.5)), er)
-    K = 18
-    verts = []
-    for k in range(K + 1):
-        t = k / K
-        r = er * t
-        x = np.cos(th) * r
-        z = np.sin(th) * r
-        h = fbm(x + seed * 1000, z, 1 / (radius * 0.9), 4, seed, 0.55) * radius * 0.22
-        h = h + radius * 0.12 * (1 - t ** 2)
-        h = terrace(h, radius * 0.04, 0.5) * 0.55 + h * 0.45
-        h *= (1 - t ** 6)
-        verts.append(np.stack([x, h, z], axis=1))
-    centre = np.array([[0.0, verts[0][:, 1].mean() + radius * 0.02, 0.0]])
-    top = np.concatenate([centre] + verts)
-    faces = []
-    for i in range(S):
-        faces.append((0, 1 + (i + 1) % S, 1 + i, 1 + i))
-    for k in range(K):
-        a, b = 1 + k * S, 1 + (k + 1) * S
-        for i in range(S):
-            j = (i + 1) % S
-            faces.append((a + i, a + j, b + j, b + i))
-    rim_xz = np.stack([verts[-1][:, 0], verts[-1][:, 2]], axis=1)
-    rings, tip = skirt_rings(rim_xz, verts[-1][:, 1], np.array([0.0, 0.0]), radius * 1.1, seed + 1, strata=radius * 0.035)
-    # The skirt's first ring is the top's rim: share it.
-    rings[0] = verts[-1]
-    sk = np.concatenate(rings + [tip])
-    base = len(top)
-    n = S
-    for k in range(len(rings) - 1):
-        a, b = base + k * n, base + (k + 1) * n
-        for i in range(n):
-            j = (i + 1) % n
-            faces.append((a + i, b + i, b + j, a + j))
-    t = base + len(sk) - 1
-    last = base + (len(rings) - 1) * n
-    tris = [(last + i, t, last + (i + 1) % n) for i in range(n)]
-    allv = np.concatenate([top, sk])
-    # Faces as a bmesh (mixed sizes; the centre fan is triangles).
-    vb = np.stack([allv[:, 0], -allv[:, 2], allv[:, 1]], axis=1)
+    noise.seed_set(seed)
     bm = bmesh.new()
-    bv = [bm.verts.new(p) for p in vb]
-    bm.verts.ensure_lookup_table()
-    for f in faces + tris:
-        idx = list(dict.fromkeys(f))
-        if len(idx) < 3:
-            continue
-        try:
-            bm.faces.new([bv[i] for i in idx])
-        except ValueError:
-            pass
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.01)
+    bmesh.ops.create_icosphere(bm, subdivisions=6, radius=1.0)
+    P = np.array([v.co[:] for v in bm.verts])
+    P *= np.array([radius, radius * rr.uniform(0.7, 0.9), radius * 0.62])
+    # Lumpy before the cuts, so no two pieces are the same ellipsoid.
+    for k, p in enumerate(P):
+        q = Vector(p / radius * 1.3)
+        P[k] = p * (1.0 + 0.16 * noise.noise(q) + 0.06 * noise.noise(q * 3.1))
+    planes = [(np.array([0.0, 0.0, 1.0]), radius * 0.1)]   # the old ground
+    for c in range(rr.integers(5, 8)):
+        # Fractures round the sides: steep, a little off vertical.
+        a = rr.uniform(0, 2 * math.pi)
+        tilt = rr.uniform(-0.45, 0.25)
+        n = np.array([math.cos(a), math.sin(a), tilt])
+        planes.append((n / np.linalg.norm(n), radius * rr.uniform(0.55, 0.85)))
+    for c in range(rr.integers(3, 6)):
+        # The underside: broken off below at angles, not rounded.
+        a = rr.uniform(0, 2 * math.pi)
+        n = np.array([math.cos(a) * rr.uniform(0.4, 1.0), math.sin(a) * rr.uniform(0.4, 1.0), -1.0])
+        planes.append((n / np.linalg.norm(n), radius * rr.uniform(0.3, 0.5)))
+    for n, d in planes:
+        over = P @ n - d
+        P -= np.outer(np.maximum(over, 0.0), n)
+    top = P[:, 2] > radius * 0.1 - 1e-3
+    # Fracture faces are rough at every scale; the top is ground, terraced
+    # as the Shelf's is.
+    for k, p in enumerate(P):
+        q = Vector(p / radius)
+        if top[k]:
+            x, y = p[0], p[1]
+            h = fbm(np.array([x + seed * 1000]), np.array([-y]), 1 / (radius * 0.9), 4, seed, 0.55)[0] * radius * 0.12
+            h = terrace(np.array([h]), radius * 0.03, 0.5)[0] * 0.6 + h * 0.4
+            rim = np.hypot(x / radius, y / radius)
+            P[k, 2] += h * max(0.0, 1.0 - rim ** 4) - radius * 0.02 * rim ** 2
+        else:
+            g = noise.noise(q * 5.0) * 0.022 + noise.noise(q * 13.0) * 0.009
+            # Beds in the broken sides: a ledge every few metres down.
+            bed = math.sin(p[2] / (radius * 0.045) * math.pi + noise.noise(q * 2.0) * 2.0)
+            dirn = p / max(np.linalg.norm(p), 1e-6)
+            P[k] += dirn * radius * (g + 0.006 * bed)
+    for v, p in zip(bm.verts, P):
+        v.co = p
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
@@ -520,21 +509,22 @@ def fragment(name, seed, radius):
     me.shade_smooth()
     o = bpy.data.objects.new(name, me)
     bpy.context.collection.objects.link(o)
+    # Crisp where two fracture faces meet, soft over the rough of a face.
+    es = o.modifiers.new('split', 'EDGE_SPLIT')
+    es.split_angle = math.radians(38.0)
+    es.use_edge_sharp = False
+    bpy.context.view_layer.objects.active = o
+    dec = o.modifiers.new('dec', 'DECIMATE')
+    dec.ratio = 0.45
+    o.modifiers.move(1, 0)
     export([o], os.path.join(OUT, name + '.glb'))
     # Where something could stand on its top (Godot axes, the piece's own
     # space): a dead town's houses and its last lights (CradleWorld).
-    pts = []
-    for _ in range(40):
-        a = rr.uniform(0, 2 * math.pi)
-        i = int(a / (2 * math.pi) * S) % S
-        t = rr.uniform(0.05, 0.5)
-        x, z = math.cos(a) * er[i] * t, math.sin(a) * er[i] * t
-        h = fbm(np.array([x + seed * 1000]), np.array([z]), 1 / (radius * 0.9), 4, seed, 0.55)[0] * radius * 0.22
-        h = h + radius * 0.12 * (1 - t ** 2)
-        h = terrace(np.array([h]), radius * 0.04, 0.5)[0] * 0.55 + h * 0.45
-        h *= (1 - t ** 6)
-        pts.append([round(x, 2), round(float(h), 2), round(z, 2)])
-    SITES[name] = pts
+    tops = P[top]
+    reach = np.hypot(tops[:, 0], tops[:, 1])
+    inner = tops[reach < np.percentile(reach, 55)]
+    pick = rr.choice(len(inner), size=min(40, len(inner)), replace=False)
+    SITES[name] = [[round(float(q[0]), 2), round(float(q[2]), 2), round(float(-q[1]), 2)] for q in inner[pick]]
 
 
 SITES = {}

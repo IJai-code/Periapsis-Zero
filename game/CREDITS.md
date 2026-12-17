@@ -63,3 +63,10 @@ Characters, Modular Character Outfits (Fantasy) and Universal Animation
 Library (CC0, quaternius.com): heads and hair from the base characters,
 peasant and ranger outfits, the animation library's idle, talk, walk, run,
 sit and the rest retargeted onto them (art/godot/crew_people.py).
+
+## NASA / JPL / Space Science Institute
+
+The giant's face, over Cradle and beyond the Reach, is Cassini's global map
+of Jupiter (PIA07782, December 2000, public domain), flipped north for south,
+turned and lightly regraded so it is a giant of its own
+(art/sources/nasa-cassini-giant-2026-12-16).

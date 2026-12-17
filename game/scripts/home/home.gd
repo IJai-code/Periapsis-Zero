@@ -42,7 +42,11 @@ func _ready() -> void:
 		Flow.backdrop_k = 0.8
 		tree_exiting.connect(func() -> void: Flow.backdrop_k = 1.0)
 		player.enabled = false
-		_view("-180:10:160:-20:12:58")
+		# Off the Shelf's north rim, looking west along it: the wall going
+		# away on the right, the giant on the left with the Bleed rising
+		# into it and the fragments between (the giant is due west, the
+		# Shelf east of its tip: from most places they are back to back).
+		_view("1250:110:1800:66:12:60")
 		_drift_from = cam.position
 		set_process(true)
 		Flow.web_ready()
@@ -63,7 +67,7 @@ func _hall_life() -> void:
 	var hq := Flow.high_quality()
 	for z in [-4.0, -14.0, -24.0, -34.0, -42.0]:
 		var l := OmniLight3D.new()
-		l.light_cull_mask = 1
+		l.light_cull_mask = 3
 		l.position = Vector3(0.5, 6.6, z)
 		l.omni_range = 11.0
 		l.light_energy = 1.1
@@ -72,7 +76,7 @@ func _hall_life() -> void:
 	# Low warm light along the window sill, so faces at the glass read
 	# against the night outside.
 	var sill := OmniLight3D.new()
-	sill.light_cull_mask = 1
+	sill.light_cull_mask = 3
 	sill.position = Vector3(-4.2, 0.6, -22.0)
 	sill.omni_range = 9.0
 	sill.light_energy = 0.9 if hq else 0.7
@@ -241,26 +245,30 @@ func _environment() -> void:
 	sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.5, 0.46, 0.62)
-	env.ambient_light_energy = 0.32
+	# The sky is black: what fills the shadows is the giant's light, warm
+	# off its bands, and the core's from below. (A violet fill made every
+	# shaded face lilac.)
+	env.ambient_light_color = Color(0.46, 0.38, 0.32)
+	env.ambient_light_energy = 0.2
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.95
 	env.glow_enabled = true
 	env.glow_intensity = 0.8
 	env.glow_bloom = 0.05
 	env.glow_hdr_threshold = 1.0
-	# What is left of Cradle's air: a violet haze that takes the far
-	# fragments back into the sky.
+	# What is left of Cradle's air: thin, so the far fragments only dim
+	# toward the black they hang in (a bright haze against a black sky
+	# turned them milky, which no air does), a little warm toward the sun.
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.36, 0.3, 0.46)
-	env.fog_density = 0.00009
+	env.fog_light_color = Color(0.05, 0.04, 0.045)
+	env.fog_density = 0.00006
 	env.fog_sky_affect = 0.0
-	env.fog_sun_scatter = 0.25
+	env.fog_sun_scatter = 0.06
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.08
+	env.adjustment_saturation = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -280,12 +288,22 @@ func _environment() -> void:
 	# The core's light, from below: every underside glows with it.
 	var core := DirectionalLight3D.new()
 	core.basis = Basis.looking_at(Vector3(0.25, 1.0, -0.1), Vector3.FORWARD)
-	core.light_color = Color(1.0, 0.42, 0.16)
-	core.light_energy = 0.9
+	core.light_color = Color(1.0, 0.52, 0.26)
+	core.light_energy = 0.45
 	core.shadow_enabled = false
 	# Not indoors: the hall (layer 2) is shut against the core's light.
-	core.light_cull_mask = 1
+	core.light_cull_mask = 1 | 4
 	add_child(core)
+	# Giantshine: the giant fills a fifth of the sky, half lit; its light
+	# off the bands is the fill on every face turned from the sun.
+	var gs := DirectionalLight3D.new()
+	gs.basis = Basis.looking_at(-CradleWorld.GIANT.normalized(), Vector3.UP)
+	gs.light_color = Color(0.95, 0.84, 0.7)
+	gs.light_energy = 0.32
+	gs.shadow_enabled = false
+	gs.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	gs.light_cull_mask = 1 | 4
+	add_child(gs)
 
 ## The colony: the hall at the origin (its window wall at x = -6, facing
 ## west), the launch tower on the pad below with the Kestrel on top.
