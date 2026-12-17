@@ -11,8 +11,14 @@ The star no longer dies and the morning no longer comes back. The user asked
 for "Interstellar, but a game": a new game, for the better, and addictive.
 Themes only, nothing taken from the film.
 
-- **Home** is the colony under the Moon's south pole (where the Founders'
-  core was dug up), beyond the Fold, with forty years of air. The Reach sits
+- **Home** is the last city on Cradle, a world a giant broke apart: the
+  city sits on the Shelf, the biggest piece left, and the giant pulls its
+  air away up the Bleed (where the Founders' core was dug up), beyond the
+  Fold, with forty years of air. The game opens there (scenes/home.tscn,
+  scripts/home/): the last night, Wren at the hall's window, the launch
+  from the ledge, through the Bleed into the Fold (HomeLaunch). Seen once,
+  New Game goes straight to the Reach; the title keeps "The Last Night at
+  Home" to play it again. The ground is generated (art/godot/cradle.py). The Reach sits
   deep in the Nadir's well: every minute you fly is two months at Home, and
   near the Nadir, where the slowing comes on top, it costs the square of the
   slowing (at the Tern, about six years a minute). HomeClock

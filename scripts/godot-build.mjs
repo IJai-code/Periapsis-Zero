@@ -84,6 +84,9 @@ for (const file of textures) {
     : target === 'web'
     ? { 'compress/mode': 1, 'compress/lossy_quality': 0.78, 'mipmaps/generate': 'true', 'process/size_limit': webLimit(file, name, big), 'compress/normal_map': 0 }
     : { 'compress/mode': 2, 'mipmaps/generate': 'true', 'process/size_limit': big || /skin|male_diffuse|female_diffuse/i.test(name) ? 4096 : 1024, 'compress/normal_map': normal ? 1 : 0 }
+  // Cradle's Shelf map is data (normals, baked sunlight, albedo): never
+  // lossy, never block-compressed, full size.
+  if (/shelf_map/.test(name)) Object.assign(want, { 'compress/mode': 0, 'process/size_limit': 2048, 'detect_3d/compress_to': 0, 'compress/normal_map': 2 })
   // The cockpit's printed panels are small text: kept sharp (2048, never
   // block-compressed, lossy only lightly on the web).
   if (/cockpit-panels/.test(name)) Object.assign(want, target === 'web'

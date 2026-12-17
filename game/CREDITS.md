@@ -54,7 +54,7 @@ fir_sapling and pine_sapling_small bark (art/godot/pines.py). Hearth's
 crater wall is its scanned rock_face_01 and rock_face_02 (stratified
 sandstone), with namaqualand_boulder_03 at the foot, on the Zero-G cave's
 dome, as Verdance's floating stones and as the root of the crystal
-clusters (art/godot/crystals.py, made for the game).
+clusters (art/godot/crystals.py, made for the game). Cradle's walls and tops (Home) are its scanned dark_rock_02 and rocks_ground_06, laid over ground generated for the game (art/godot/cradle.py); the rocks drifting off its edge are moon_rock_01.
 
 ## Quaternius
 

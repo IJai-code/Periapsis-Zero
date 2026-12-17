@@ -124,9 +124,9 @@ func _fill_menu() -> void:
 	_items.clear()
 	if _confirm:
 		_button("Yes, start over", func():
-			for key in ["reach_facts", "reach_read", "reach_loops", "reach_finished", "reach_signals"]:
+			for key in ["reach_facts", "reach_read", "reach_loops", "reach_finished", "reach_signals", Home.DONE]:
 				Flow.set_progress(key, null)
-			Flow.go("reach"))
+			Flow.go("home"))
 		_button("Keep my ship's log", func():
 			_confirm = false
 			_fill_menu())
@@ -140,7 +140,9 @@ func _fill_menu() -> void:
 				_confirm = true
 				_fill_menu())
 		else:
-			_button("New Game", func(): Flow.go("reach"))
+			# The first night at Home, then the Reach (once seen, straight on).
+			_button("New Game", func(): Flow.go("reach" if Flow.progress(Home.DONE, false) else "home"))
+		_button("The Last Night at Home", func(): Flow.go("home"))
 		# The opening film, any time (it plays by itself only once).
 		_button("Opening Film", func():
 			Flow.beat = "intro"
@@ -273,7 +275,7 @@ func _toggle_help() -> void:
 ## The game in plain words, on the title screen: the goal, the first few
 ## minutes, the keys, and the words the Reach uses. The pause menu's help
 ## says the same in game; this is what a new pilot reads before starting.
-const HELP_GOAL := "You are a pilot from the colony under the Moon's south pole, which has forty years of air left. You came through the Fold escorting the Aster, the freighter carrying the Founders' core, and crashed on a little world called Hearthstone. The Reach sits deep in a black hole's well, where time runs slow: every minute you fly costs Home two months, and near the Nadir, years. Your daughter grows up in the messages. Get the core to the Founders' Engine before Home's air runs out."
+const HELP_GOAL := "You are a pilot from Home, the last city on Cradle, a broken world whose air a giant planet is pulling away. It has forty years of air left. You came through the Fold escorting the Aster, the freighter carrying the Founders' core, and crashed on a little world called Hearthstone. The Reach sits deep in a black hole's well, where time runs slow: every minute you fly costs Home two months, and near the Nadir, years. Your daughter grows up in the messages. Get the core to the Founders' Engine before Home's air runs out."
 const HELP_STEPS := [
 	"Talk to Mara by the fire: look at her and press E.",
 	"Mara gives you the Kestrel's launch codes. Each sortie has 22 minutes of air; then she flies you back, and you start the next one in her seat.",

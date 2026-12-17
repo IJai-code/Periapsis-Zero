@@ -15,6 +15,7 @@ const PLACES := {
 
 ## id: [place, text, leads to (a place this is a rumour of, or "")]
 const FACTS := {
+	"home_wren": ["hearth", "The night you left Cradle, Wren gave you her recorder at the hall's window: her voice and the sound of the air pumps. Record everything out here; swap when you're home.", ""],
 	"hearth_crash": ["hearth", "Your Kestrel came down outside Hearth three days ago, burning, half an hour after the Aster's distress call. The village pulled you out.", ""],
 	"hearth_codes": ["hearth", "Mara gave you the Kestrel's launch codes (Okafor left them with her). She waits on top of the launch tower: the lift at its foot goes up.", ""],
 	"hearth_loop": ["hearth", "Every sortie costs Home years. The Reach sits deep in the Nadir's well, where time runs slow; your daughter is growing up in the messages.", ""],
@@ -196,6 +197,32 @@ static func forget_all() -> void:
 # talked to them already this loop.
 
 const TALK := {
+	# Home, the night you leave: Wren, nine, at the hall's window.
+	"wren": {
+		"start": {"lines": [
+			["Wren", "You've got the flight jacket on. So it's tonight."],
+			["Wren", "The Council said the Fold opened at the top of the hour. They said it like it was the weather."]],
+			"choices": [["It's tonight. I wanted to see you first.", "first", "", ""], ["Sit with me a minute.", "sit", "", ""]]},
+		"sit": {"lines": [
+			["Wren", "You can see your ship from here. And the Bleed. It's brighter tonight. Teacher says that's the air we lost today."],
+			["Wren", "She says on the other side of the Fold, time goes slower. Near the black hole."]],
+			"choices": [["That's why I'll be quick.", "quick", "", ""], ["Then I'll send you a message every day.", "messages", "", ""]]},
+		"first": {"lines": [
+			["Wren", "Teacher says on the other side of the Fold, time goes slower. Near the black hole."],
+			["Wren", "She says if you stay a day out there, I could be a whole year older when you get back."]],
+			"choices": [["That's why I'll be quick.", "quick", "", ""], ["Then I'll send you a message every day.", "messages", "", ""]]},
+		"quick": {"lines": [
+			["Wren", "You don't know that. Nobody's come back from there. Not the Aster. Not anyone."]],
+			"choices": [["I'll be the first.", "recorder", "", ""], ["I know.", "recorder", "", ""]]},
+		"messages": {"lines": [
+			["Wren", "Then I'll answer every one. Even if they all come at once, and I'm old, and you're not."]],
+			"choices": [["Deal.", "recorder", "", ""]]},
+		"recorder": {"lines": [
+			["Wren", "Here. My recorder. It's got my voice on it, and the air pumps, so you remember what home sounds like."],
+			["Wren", "Record everything out there. When you come back, we swap."],
+			["Wren", "Go on. I'll watch from the window. I'll watch until I can't see your light."]],
+			"learn": ["home_wren"], "end": true},
+	},
 	"mara": {
 		"start": {"first": [["hearth_loop", "again"], ["@mara", "short"]], "lines": [
 			["Mara Voss", "There you are. Sleep well? You came down burning three days ago, pilot, half an hour after the Aster called mayday. We pulled you out of the cockpit."],
@@ -317,7 +344,7 @@ const TALK := {
 	"hale_rec": {
 		"start": {"lines": [
 			["Hale's recorder", "...recording. This is Elias Hale, master of the Aster. We are coming down on Ashfall. The Hollow were waiting at the Fold. Somebody sold our route."],
-			["Hale's recorder", "For whoever finds this: the vaccine crates are a cover. There is one crate that matters. It holds the Founders' core, dug out of the Moon's south pole, and Rook wants it more than he wants any of us."],
+			["Hale's recorder", "For whoever finds this: the vaccine crates are a cover. There is one crate that matters. It holds the Founders' core, dug out of the Shelf on Cradle, and Rook wants it more than he wants any of us."],
 			["Hale's recorder", "I have locked it in the cargo vault. The code is zero four one two. Mara will know why."],
 			["Hale's recorder", "Mara, if this reaches you: I'm sorry about the wing. Keep the fire lit. ...End recording."],
 		], "learn": ["ash_hale"], "end": true},

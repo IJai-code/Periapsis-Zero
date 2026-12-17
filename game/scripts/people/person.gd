@@ -42,12 +42,15 @@ const QUAT := {
 	"vex": ["vex", Color(0.28, 0.3, 0.32)], "pilot": ["pilot", Color(0.2, 0.32, 0.5)],
 	"fen": ["fen", Color(0.35, 0.5, 0.32)], "tull": ["tull", Color(0.55, 0.45, 0.28)], "isa": ["isa", Color(0.75, 0.48, 0.16)],
 	"hale": ["hale", Color(0.3, 0.32, 0.4)], "warden": ["warden", Color(0.4, 0.3, 0.25)],
+	# Wren, nine: Fen's build, drawn as a child (ChildProportions).
+	"wren": ["fen", Color(0.4, 0.5, 0.62)],
 }
 var _quat := false
 ## Hair colour, by who (Quaternius's hair is a grey texture to be tinted).
 const HAIR := {"mara": Color(0.22, 0.14, 0.1), "okafor": Color(0.08, 0.07, 0.07), "fen": Color(0.78, 0.6, 0.35),
 	"tull": Color(0.45, 0.42, 0.4), "isa": Color(0.12, 0.09, 0.08), "renn": Color(0.55, 0.25, 0.12),
-	"vex": Color(0.75, 0.75, 0.78), "pilot": Color(0.25, 0.17, 0.11), "hale": Color(0.5, 0.48, 0.46), "warden": Color(0.1, 0.08, 0.07)}
+	"vex": Color(0.75, 0.75, 0.78), "pilot": Color(0.25, 0.17, 0.11), "hale": Color(0.5, 0.48, 0.46), "warden": Color(0.1, 0.08, 0.07),
+	"wren": Color(0.3, 0.17, 0.09)}
 
 static func make(name: String) -> Person:
 	var p := Person.new()
@@ -113,6 +116,9 @@ func _ready() -> void:
 		life.active = not "--nolife" in OS.get_cmdline_user_args()
 		life.person = self
 		sks[0].add_child(life)
+		if who == "wren":
+			body.scale = Vector3.ONE * 0.66
+			sks[0].add_child(ChildProportions.new())
 
 ## MakeHuman exports every material as layered transparency, which is
 ## slow, sorts badly and rules out subsurface scattering. Each part gets

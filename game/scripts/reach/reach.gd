@@ -1202,7 +1202,7 @@ func _on_woke(n: int, _first: bool) -> void:
 	_guided.clear()
 	if n == 1 and not Lore.known("hearth_codes"):
 		# Two lines, not a page: the marker and the box top left say the rest.
-		hud.guide("Your goal", "Home, beyond the Fold, has forty years of air left. Find the Founders' Engine before it runs out. Every minute you fly costs Home two months; near the Nadir, years. The clock at the top keeps count. Start with Mara by the fire: look at her and press E.", 11.0)
+		hud.guide("Three days later. Hearthstone, through the Fold", "The Kestrel came out of the Fold burning and came down here; Hearth pulled you out. Cradle has forty years of air left, and Wren is waiting. Find the Founders' Engine before the air runs out. Every minute you fly costs Home two months; near the Nadir, years. Start with Mara by the fire: look at her and press E.", 13.0)
 	if n <= 2:
 		hud.hint("E  talk, use, read    X  signalscope    M  map\nL  ship log    H  help    Esc  every key", 20.0)
 

@@ -1,7 +1,7 @@
 class_name HomeClock
 extends Node
-## Time only goes forward. Home (the colony under the Moon's south pole,
-## where the Founders' core was dug up) has forty years of air, and the
+## Time only goes forward. Home (the last city, on the Shelf of Cradle,
+## the broken world, where the Founders' core was dug up) has forty years of air, and the
 ## Reach sits deep in the Nadir's well, where time runs slow: every minute
 ## you fly here is two months there, and near the Nadir itself, where the
 ## slowing comes on top, it costs years (as the square of the slowing).
