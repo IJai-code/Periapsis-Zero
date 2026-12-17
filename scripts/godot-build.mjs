@@ -117,6 +117,9 @@ rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
 if (target === 'web') {
   godot('--export-release', 'Web', join(out, 'index.html'))
+  // Two packs: the title and Home first, the rest streamed behind them
+  // (scripts/godot-split-pack.mjs). PZ_ONE_PACK=1 keeps one.
+  if (!process.env.PZ_ONE_PACK) execFileSync('node', [join(root, 'scripts/godot-split-pack.mjs'), out, String(stamp)], { stdio: 'inherit' })
   // The loading page's own script is ours: its comments out, the script
   // obfuscated (js-confuser), as the site's own code is (vite.config.js).
   {

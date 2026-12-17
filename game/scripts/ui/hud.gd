@@ -820,6 +820,11 @@ func wake(seconds: float) -> void:
 func loading(on: bool) -> void:
 	_loading.visible = on
 
+## What the loading mark says (it waits on the rest of the game, on the web).
+func loading_text(text: String) -> void:
+	_loading.text = text
+	_loading.offset_left = -40.0 - _loading.get_minimum_size().x
+
 ## Everything off, for a scene change.
 func reset() -> void:
 	for t in _fades.values():

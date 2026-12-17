@@ -124,6 +124,7 @@ func _ready() -> void:
 	if lite() and not on_web():
 		Engine.max_fps = 60
 	get_tree().node_added.connect(_tune)
+	_later_start()
 	var q := str(JavaScriptBridge.eval("location.search", true)) if on_web() else ""
 	if q.contains("costs") or "--cpucosts" in OS.get_cmdline_user_args():
 		var probe := CostProbe.new()
@@ -542,6 +543,87 @@ func lite() -> bool:
 func on_web() -> bool:
 	return OS.has_feature("web")
 
+## The web game comes in two packs (scripts/godot-split-pack.mjs): the first
+## holds the title and Home, all the first minutes load; the rest streams in
+## from the first frame while you are at Home, and any other scene waits for
+## it (with how far it has got) if it has not come yet. Desktop: one pack.
+const LATER_MARK := "res://later_pack.cfg"
+var _later_file := ""
+var later_ready := true
+var _later_req: HTTPRequest
+var _later_size := 1
+var _later_url := ""
+var _later_tries := 0
+
+func _later_start() -> void:
+	if not on_web() or not FileAccess.file_exists(LATER_MARK):
+		return
+	var cfg := ConfigFile.new()
+	if cfg.load(LATER_MARK) != OK:
+		return
+	later_ready = false
+	var name := str(cfg.get_value("pack", "file", "later.pck"))
+	var bytes := int(cfg.get_value("pack", "bytes", 0))
+	_later_size = maxi(bytes, 1)
+	# Kept in the browser's storage: a second visit to the same build mounts
+	# it at once. Another build's copy is deleted.
+	_later_file = "user://" + name
+	var kept := DirAccess.open("user://")
+	if kept:
+		for f in kept.get_files():
+			if f.begins_with("later-") and f.ends_with(".pck") and f != name:
+				kept.remove(f)
+	var have := FileAccess.open(_later_file, FileAccess.READ)
+	if have and have.get_length() == bytes and bytes > 0:
+		have.close()
+		if ProjectSettings.load_resource_pack(_later_file, false):
+			later_ready = true
+			return
+	var href := str(JavaScriptBridge.eval("location.href.split('#')[0].split('?')[0]", true))
+	_later_url = href.substr(0, href.rfind("/") + 1) + name
+	_later_req = HTTPRequest.new()
+	# (Into memory, then written: on the web a download_file reported
+	# success and wrote nothing.)
+	_later_req.download_chunk_size = 1 << 20
+	add_child(_later_req)
+	_later_req.request_completed.connect(_later_done)
+	_later_req.request(_later_url)
+
+func _later_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var whole := result == HTTPRequest.RESULT_SUCCESS and code == 200 and body.size() == _later_size
+	if whole:
+		var f := FileAccess.open(_later_file, FileAccess.WRITE)
+		if f:
+			f.store_buffer(body)
+			f.close()
+	body = PackedByteArray()
+	if whole and ProjectSettings.load_resource_pack(_later_file, false):
+		later_ready = true
+		_later_req.queue_free()
+		_later_req = null
+		return
+	# A dropped connection: try again, a little later each time.
+	_later_tries += 1
+	var why := "later pack: result %d code %d bytes %d of %d retry %d" % [result, code, body.size(), _later_size, _later_tries]
+	push_warning(why)
+	JavaScriptBridge.eval("window.pzLaterErr = %s" % JSON.stringify(why), true)
+	await get_tree().create_timer(minf(2.0 * _later_tries, 20.0), true).timeout
+	_later_req.request(_later_url)
+
+## How much of the rest of the game has come, 0 to 1.
+func later_progress() -> float:
+	if later_ready:
+		return 1.0
+	return clampf(float(_later_req.get_downloaded_bytes()) / _later_size, 0.0, 0.99) if _later_req else 0.0
+
+func _await_later() -> void:
+	while not later_ready:
+		var pct := int(later_progress() * 100.0)
+		Hud.loading_text("READYING THE REACH  %d%%" % pct)
+		load_note("Readying the Reach… %d%%" % pct)
+		await get_tree().create_timer(0.25, true).timeout
+	Hud.loading_text("LOADING")
+
 func go(scene: String) -> void:
 	if _busy:
 		return
@@ -549,6 +631,8 @@ func go(scene: String) -> void:
 	await Hud.fade_out(0.8)
 	Hud.reset()
 	Hud.loading(true)
+	if not later_ready and scene != "home" and scene != "title":
+		await _await_later()
 	await get_tree().process_frame
 	get_tree().paused = false
 	get_tree().change_scene_to_file(SCENES[scene])
