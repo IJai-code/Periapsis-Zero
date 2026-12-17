@@ -73,8 +73,8 @@ export function Title({ onPlay, onNew, onSimulator, onSquadron, onLand, onTermin
         {tab === 'career' && <>
           <section className="tt-hero" style={{ backgroundImage: `url(${BASE}game/keyart-reach.jpg)` }}>
             <div className="tt-hero-copy"><span className="tt-eyebrow">A mystery in the Reach / 3091</span><h1>Periapsis<br /><em>Zero</em></h1>
-              <p className="tt-hook">Every twenty-two minutes the star dies and the same morning comes back. Only you remember. And Rook.</p>
-              <p>A tiny solar system on real orbits. Fly the Kestrel between five small worlds, listen for signals, read what the Choir left behind, and find out why the morning keeps coming back. What you learn is all you keep. In your browser, or downloaded at full quality.</p>
+              <p className="tt-hook">Every minute you fly costs Home two months. Wren is waiting.</p>
+              <p>A tiny solar system on real orbits. Fly the Kestrel between five small worlds, listen for signals, play what the Founders left behind, and piece together the Engine's song before Cradle's air runs out. What you learn is kept in your log. In your browser, or downloaded at full quality.</p>
               {isPhone ? <><p className="tt-device-note">The game and its prologue need a computer with a keyboard and mouse. Flight school and surface exploration work on this device.</p><button className="tt-primary control" onClick={() => setTab('training')}>Enter flight school →</button></> : <>
                 <div className="tt-actions">
                   {/* The game is the Godot build (game/, published to /play/); #reach goes straight in. */}
@@ -174,7 +174,7 @@ function HowToPlay({ onClose }) {
       <button ref={close} className="lp-help-x" onClick={onClose} aria-label="Close">×</button>
       <h2 id="lp-help-title">How to play</h2>
       <h3>The goal</h3>
-      <p>You are a pilot who crashed on a little world called Hearthstone while escorting a freighter, the Aster. Every twenty-two minutes the star at the middle of this tiny solar system dies and the same morning comes back. Nobody remembers it but you, and Rook, whose drones brought the Aster down. What you learn is the only thing you keep, so each morning you get a little further toward the Engine on the comet, and the choice of what the morning becomes.</p>
+      <p>You fly the Kestrel out of Cradle, a broken world with forty years of air left, through the Fold into the Reach: five small worlds around a star called the Lantern. Somewhere out there is the Founders' Engine, and it could save Home. Each sortie has twenty-two minutes of air, and time runs slow out here: every minute you fly costs Home two months, and near the Nadir, years. Wren grows up while you search. What you learn stays in your log, so each sortie gets you closer to the Engine's five-part song, and to deciding what to do with it. Rook, whose drones brought the Aster down, wants it too.</p>
       <h3>Your first few minutes</h3>
       <ol>
         <li>Follow the marker to Mara by the fire, look at her and press <kbd>E</kbd>. (A marker always shows where to go next.)</li>
@@ -192,14 +192,14 @@ function HowToPlay({ onClose }) {
       <h3>Words you will meet</h3>
       <dl>
         <dt>Your ship</dt><dd>the Kestrel, a small two-engine craft parked on the launch tower.</dd>
-        <dt>The star</dt><dd>the Lantern. The five worlds go round it. It is dying.</dd>
+        <dt>The star</dt><dd>the Lantern. The five worlds go round it.</dd>
         <dt>The Reach</dt><dd>this little solar system: Hearthstone (home), Verdance (jungle), Ashfall (a volcanic moon), the Phantom (a moon that moves) and the Wanderer (a comet).</dd>
         <dt>Ship log</dt><dd>your notebook (<kbd>L</kbd>): everything you have learned, and where it points next.</dd>
         <dt>Signalscope</dt><dd>hears beacons, old recordings and the drones (<kbd>X</kbd>). Turn toward the loudest and follow it.</dd>
         <dt>The Founders</dt><dd>Hearth&rsquo;s first settlers, a century ago. They left recorders all over the Reach: look at one and press <kbd>E</kbd> to play it.</dd>
-        <dt>Rook</dt><dd>whose drones brought the Aster down. He remembers the mornings too, and he wants the core.</dd>
-        <dt>The core</dt><dd>what the Aster carried. Once you take it, it stays with you through every morning.</dd>
-        <dt>Seasons</dt><dd>the Reach changes on the real calendar. Esc, then Season: your tier, the week&rsquo;s three challenges, your paints and the Fold&rsquo;s transmissions.</dd>
+        <dt>Rook</dt><dd>whose drones brought the Aster down. He wants the core.</dd>
+        <dt>The core</dt><dd>what the Aster carried. Once you take it, it stays with you.</dd>
+        <dt>The record</dt><dd>optional, at your own pace. Esc, then Record: starlight tiers, feats, your paints and the Fold&rsquo;s transmissions. Nothing expires.</dd>
         <dt>Echoes</dt><dd>the faint lights are other people playing right now. <kbd>K</kbd> waves to them.</dd>
         <dt>The Phantom</dt><dd>a moon that jumps when nobody watches it. Lock onto it with <kbd>T</kbd> and it holds still.</dd>
       </dl>
@@ -228,7 +228,7 @@ function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame,
       </nav>
       <div className="lp-left">
         <Logo />
-        <p className="lp-tag">Every twenty-two minutes the star dies and the same morning comes back. Only you remember.</p>
+        <p className="lp-tag">Every minute you fly costs Home two months. Wren is waiting.</p>
         {isPhone
           ? <p className="lp-note">The game needs a keyboard and mouse. Come back on a computer.</p>
           : <div className="lp-cta">

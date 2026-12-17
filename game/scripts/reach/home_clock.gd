@@ -39,17 +39,17 @@ var _s_msgs := 0
 
 ## [home years, who, words].
 const MESSAGES := [
-	[0.15, "Wren, 9", "Grandad says you can't hear me yet but the relay keeps everything. So: hi. I did the airlock drill. I was fastest. Come back before I'm ten."],
-	[1.5, "Wren, 10", "I'm ten. You missed it. The council says your ship went through the Fold all right and you're working. Mum would have said you're showing off. Are you?"],
+	[0.15, "Wren, 9", "Grandad says you can't hear me yet, but the relay keeps everything. So: hi. I did the airlock drill and I was fastest. I'm keeping a list of things to tell you. This is number one."],
+	[1.5, "Wren, 10", "I'm ten. Grandad made a cake out of ration bars. It was bad and we ate all of it. The council says the Kestrel came through the Fold all right. Mum would have said you're showing off. Are you?"],
 	[3.5, "Colony Council", "Scrubber stack two has failed. North ring sealed; families moved inward. Reserve now thirty-six years. The core is our only way out. Godspeed."],
-	[6.0, "Wren, 15", "Two more birthdays. Everyone says you're doing something important. I know. I just wanted you to see me drive the rover. I'm good at it. I'm like you."],
-	[9.0, "Wren, 18", "I'm on the air crew now. I fix the things that keep us breathing. Grandad died in the spring. He wasn't scared. He told me to tell you to hurry, so: hurry."],
-	[13.0, "Colony Council", "Reserve twenty-seven years. The council has voted to start building barges for a crossing, on the strength of your reports. Don't make that a mistake."],
-	[17.0, "Wren, 26", "I'm not angry anymore. I was for a long time. I read every report you sent. You were close at the comet. Go back. I'll keep the air on until you do."],
-	[22.0, "Wren, 31", "I run the air crew now. Reserve eighteen. We're rationing light. I sit in the dark sometimes and play your messages; there are not many. Send more."],
-	[27.0, "Wren, 36", "The barges are finished. Nine of them, for six thousand people. We're ready when you are. We've been ready a long time."],
-	[33.0, "Wren, 42", "I have a daughter. She's nine. Her name is Sadie. She asks about you the way I used to. I tell her you're coming. Don't make me a liar."],
-	[38.0, "Wren, 47", "The reserve's nearly gone. We're all in the core ring now. If you get this: it was worth it. Even if. You were out there for us. I know that now. Come home."],
+	[6.0, "Wren, 15", "Two more birthdays. I drive the rover on the outer ring now and I've only hit one wall. I listen to your reports at night like they're stories. You sounded tired in the last one. Eat something."],
+	[9.0, "Wren, 18", "I'm on the air crew now. I fix the things that keep us breathing, which is funny, because so are you. Grandad died in the spring. He wasn't scared. He said he was proud of you, and to tell you to look at things properly. So: look properly."],
+	[13.0, "Colony Council", "Reserve twenty-seven years. On the strength of your reports, the council has voted to start building barges for a crossing."],
+	[17.0, "Wren, 26", "Something I should say plainly. When I was small I was angry you went. I'm not now; I'd have gone too. I've read every report you sent. You were close at the comet. Go back and look again."],
+	[22.0, "Wren, 31", "I run the air crew now. Reserve eighteen. We're rationing light, so the ring is all lanterns and long shadows, and the night shift has started singing. They play your messages too. They're popular. Don't let it go to your head."],
+	[27.0, "Wren, 36", "The barges are finished. Nine of them, for six thousand people. I painted a kestrel on the side of mine. Nobody asked permission. We're ready when you are."],
+	[33.0, "Wren, 42", "I have a daughter. She's nine. Her name is Sadie. She wants to know if the Reach has weather. I said I'd ask. Does it?"],
+	[38.0, "Wren, 47", "The reserve's low and we're all in the core ring now, warm and crowded and mostly fine. If you get this: what you're doing out there matters to us, and so do you. Take the time to do it right. Then come home."],
 ]
 
 ## Checks start Home's clock fresh and never save it (a test save that ran
@@ -61,7 +61,7 @@ var _volatile := false
 const STORY := [
 	["ash_hale", "Colony Council", "Your report on Captain Hale reached us. He was carrying the only core we ever found. Everything we are is in that crate. Whatever it costs."],
 	["ph_shrine", "Colony Archive", "We ran the Founders' recording you sent through the archive. The calendar in it is ours: the colony's, not Hearth's. The voices match no one living. It is a hundred years old, and it was made by people from Home. We cannot explain it."],
-	["ash_core", "Wren", "They said you have it. The core. Everyone in the ring cheered. I didn't. I cried. Hurry."],
+	["ash_core", "Wren", "They said you have it. The core. Everyone in the ring cheered. I cried, the good kind. Then I went back to work, because the scrubbers don't care."],
 	["wan_door", "Wren", "The archive says the Founders talk about the Nadir like a door, not a grave. 'Past the edge, time folds.' If that's what you're thinking of doing, don't you dare do it without telling me."],
 ]
 var _told: Array = []

@@ -1101,7 +1101,8 @@ func _launch_cam_step() -> void:
 	var up := _lift_xf.basis.y.normalized()
 	var look := global_position + up * 0.55 - _launch_cam_at
 	var b := Basis.looking_at(look, up)
-	b = b * Basis(Vector3.RIGHT, sin(_shake_t * 43.0) * 0.0045 * _shake) * Basis(Vector3.UP, sin(_shake_t * 31.0) * 0.0035 * _shake)
+	var sk := _shake * Flow.shake()
+	b = b * Basis(Vector3.RIGHT, sin(_shake_t * 43.0) * 0.0045 * sk) * Basis(Vector3.UP, sin(_shake_t * 31.0) * 0.0035 * sk)
 	_launch_cam.global_transform = Transform3D(b, _launch_cam_at)
 	if _lift_t >= LIFT_HOLD + 1.55:
 		_launch_shot = false
@@ -1212,7 +1213,7 @@ func _process(dt: float) -> void:
 		_knock = maxf(_knock - dt * 2.2, 0.0)
 		if launching:
 			_shake = maxf(_shake, 0.8)
-		var amp := _shake * _shake + _knock * _knock * 0.6
+		var amp := (_shake * _shake + _knock * _knock * 0.6) * Flow.shake()
 		var push := clampf(_thrust.length(), 0.0, 1.0)
 		_sway_t += dt * (1.0 + push * 1.5)
 		_seat = _seat.lerp(Vector3(-_thrust.x, -_thrust.y, -_thrust.z) * 0.035, minf(1.0, dt * 2.5))

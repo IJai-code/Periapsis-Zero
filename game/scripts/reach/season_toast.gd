@@ -32,7 +32,7 @@ func starlight(gain: int, words: String, tier: int, frac: float) -> void:
 	Sfx.play("ping", -18.0, 1.6)
 
 func tier_up(tier: int, reward: String) -> void:
-	_banner_title = "Season tier %d" % tier
+	_banner_title = "Record tier %d" % tier
 	_banner_sub = reward if reward != "" else "Keep climbing: the next reward is a few tiers on"
 	_banner = 6.0
 	Sfx.play("objective", -8.0, 1.2)

@@ -171,6 +171,7 @@ func _aim() -> void:
 	cam.rotation = Vector3(_pitch, _yaw, 0.0)
 
 func _shake(k: float) -> void:
+	k *= Flow.shake()
 	var t := Time.get_ticks_msec() * 0.001
 	cam.position = EYE + Vector3(sin(t * 37.0) * k, sin(t * 43.0 + 1.0) * k, 0.0)
 

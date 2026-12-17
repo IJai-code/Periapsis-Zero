@@ -1215,8 +1215,8 @@ func cockpit_guide() -> void:
 	_cockpit_wakes += 1
 	var lead := _lead().trim_prefix("Lead: ")
 	# The first time, what the loop is: only what you learned carries over.
-	var why := " Nobody else remembers; only what you learned carries over, in your ship's log (L)." if _cockpit_wakes == 1 else ""
-	hud.guide("In the Kestrel, on the tower", "The star went out and the morning began again. You woke in your ship's seat, on top of the launch tower: 22 minutes on the clock.%s\n\n1.  Hold Space to lift off.\n2.  Find the marker on screen: it points where to go. Look at that world and press T to lock it.\n3.  Press G and the autopilot flies you there. Let go of everything to hold still; Shift sets her down.\n\nWhere to go: %s\n\nLanded, E leaves the seat." % [why, lead], 40.0)
+	var why := " Everything you learn is kept in your ship's log (L), sortie to sortie." if _cockpit_wakes == 1 else ""
+	hud.guide("In the Kestrel, on the tower", "A new sortie. You are in the Kestrel's seat on top of the launch tower, with 22 minutes of air.%s\n\n1.  Hold Space to lift off.\n2.  Find the marker on screen: it points where to go. Look at that world and press T to lock it.\n3.  Press G and the autopilot flies you there. Let go of everything to hold still; Shift sets her down.\n\nWhere to go: %s\n\nLanded, E leaves the seat." % [why, lead], 40.0)
 	if _cockpit_wakes <= 3:
 		hud.hint("Space  lift off, climb    Shift  sink, land    W S  forward, back    A D  sideways\nMouse  turn    Q E  roll    T  lock a world    G  autopilot    let go  hold still\nR  flight assist    V  outside view    Right mouse  look about", 30.0)
 
@@ -1491,7 +1491,7 @@ func _season_test() -> void:
 	Season.add(Season.TIER_XP * 4)
 	var tier := Season.tier()
 	var owned := "%s/%s/%s" % [",".join(Season.owned("livery")), ",".join(Season.owned("flame")), ",".join(Season.owned("title"))]
-	var week := Season.this_week()
+	var week := Season.this_week().slice(0, 3)
 	var done := 0
 	for id: String in week:
 		var ch: Array = Season.CHALLENGES[id]
@@ -1537,7 +1537,7 @@ func _season_news(_loop: int, _first: bool) -> void:
 		waited += 2.0
 	await get_tree().create_timer(20.0).timeout
 	if hud:
-		hud.caption("A transmission from the Fold has come in (week %d: %s). Read it on the Season page: Esc." % [trs[-1][0], trs[-1][1]], 8.0)
+		hud.caption("A transmission from the Fold has come in (%d. %s). Read it on the Record page: Esc." % [trs[-1][0], trs[-1][1]], 8.0)
 		Sfx.play("comm", -6.0)
 
 ## A photograph (P): the view as it is, kept in the corner of the visor

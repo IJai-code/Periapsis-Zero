@@ -28,7 +28,10 @@ const SCENES := {
 	"home": "res://scenes/home.tscn",
 }
 
-var settings := {"music": 0.6, "sfx": 0.8, "mouse": 1.0, "invert": false, "cinematic": false, "tier_web": -1, "tier_desktop": -1, "tier_lite": -1, "echoes": true}
+var settings := {"music": 0.6, "sfx": 0.8, "mouse": 1.0, "invert": false, "cinematic": false, "tier_web": -1, "tier_desktop": -1, "tier_lite": -1, "echoes": true,
+	# Comfort and reading: camera shake 0 to 1, interface and text size, and
+	# the film's grain and vignette.
+	"shake": 1.0, "text": 1.0, "film": true}
 var _music: AudioStreamPlayer
 var _busy := false
 ## A chapter's starting beat, from a test link or `-- --beat`.
@@ -657,22 +660,50 @@ func music_db() -> float:
 func apply_settings() -> void:
 	if _music.playing:
 		_music.volume_db = _db(settings.music)
+	get_tree().root.content_scale_factor = clampf(float(settings.get("text", 1.0)), 0.8, 1.5)
+	for n in get_tree().get_nodes_in_group("film_fx"):
+		film_fx(n)
 	var c := ConfigFile.new()
 	for k in settings:
 		c.set_value("s", k, settings[k])
 	c.save(SETTINGS)
 
+## The film over the picture: grain and vignette, or neither.
+func film_fx(n: Node) -> void:
+	var m := (n as CanvasItem).material as ShaderMaterial if n is CanvasItem else null
+	if m:
+		var on := bool(settings.get("film", true))
+		m.set_shader_parameter("grain", 0.035 if on else 0.0)
+		m.set_shader_parameter("vignette", 0.32 if on else 0.0)
+
+## How much the camera may shake, 0 to 1.
+func shake() -> float:
+	return clampf(float(settings.get("shake", 1.0)), 0.0, 1.0)
+
 func _db(v: float) -> float:
 	return -80.0 if v <= 0.001 else linear_to_db(v)
 
+## The save, read from disk once and kept: progress() used to parse the
+## whole file on every call, dozens of times a frame in places, which was
+## script time a slow machine could not spare. Only these two touch it.
+var _prog: ConfigFile
+
+func _progress_file() -> ConfigFile:
+	if _prog == null:
+		_prog = ConfigFile.new()
+		_prog.load(PROGRESS)
+	return _prog
+
 func progress(key: String, default = null):
-	var c := ConfigFile.new()
-	c.load(PROGRESS)
-	return c.get_value("p", key, default)
+	var v = _progress_file().get_value("p", key, default)
+	# A copy, as a fresh read gave: callers change what they get back.
+	return v.duplicate(true) if v is Array or v is Dictionary else v
+
+func has_progress(key: String) -> bool:
+	return _progress_file().has_section_key("p", key)
 
 func set_progress(key: String, value) -> void:
-	var c := ConfigFile.new()
-	c.load(PROGRESS)
+	var c := _progress_file()
 	c.set_value("p", key, value)
 	c.save(PROGRESS)
 

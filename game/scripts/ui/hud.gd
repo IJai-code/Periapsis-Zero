@@ -110,6 +110,8 @@ func _ready() -> void:
 	var fm := ShaderMaterial.new()
 	fm.shader = load("res://shaders/film.gdshader")
 	film.material = fm
+	film.add_to_group("film_fx")
+	Flow.film_fx(film)
 	root.add_child(film)
 	_wake = ColorRect.new()
 	_wake.set_anchors_preset(Control.PRESET_FULL_RECT)

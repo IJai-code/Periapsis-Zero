@@ -1,8 +1,8 @@
 class_name SeasonPanel
-## The season, in the pause menu: its name and how long it has left, the
-## orbit of tiers (each a bead, the rewards bigger, the Kestrel on the one
-## you have reached), the week's three challenges, what you wear, and the
-## transmissions from the Fold so far.
+## The Kestrel's record, in the pause menu: the orbit of tiers (each a
+## bead, the rewards bigger, the Kestrel on the one you have reached), the
+## feats, what you wear, and the transmissions from the Fold so far. All at
+## your own pace: nothing expires, nothing counts down.
 
 static func make(pause: ReachPause) -> Control:
 	var p := pause._card()
@@ -34,19 +34,10 @@ static func _fill(v: VBoxContainer, pause: ReachPause) -> void:
 	for c in v.get_children():
 		c.queue_free()
 	var s := Season.current()
-	var title := ReachStyle.title("Season %d: %s" % [s.n, s.name], 38, Color("#ffd9a0"))
+	var title := ReachStyle.title("The Kestrel's record", 38, Color("#ffd9a0"))
 	v.add_child(title)
-	_para(v, s.line, 17, ReachStyle.MUTE)
-	var left := Season.event_at() - Season.now()
-	var when := "Week %d.  " % Season.week()
-	if not Season.scheduled():
-		when += "The season has no end yet. Something in the Fold is coming home; its day will be announced here, a good while ahead. Until then, every week brings new challenges and a new transmission."
-	elif s.id == "s1":
-		when += "The live event, the Homecoming: in %s. Be in the Reach when it happens." % Season.span(left) if left > 0 else "The Homecoming has happened."
-	else:
-		when += "Season %d ends in %s." % [s.n, Season.span(left)]
-	_para(v, when, 17, Color(0.75, 0.9, 1.0))
-	if Season.now() >= Season.homecoming_at():
+	_para(v, "Starlight for what you do and learn, paint and fire colours for the starlight, and the Fold's transmissions as you fly. None of it is needed for the story, and none of it runs out: play at your own pace.", 17, ReachStyle.MUTE)
+	if Season.scheduled() and Season.now() >= Season.homecoming_at():
 		var again := Button.new()
 		again.text = "Watch the Homecoming again"
 		ReachStyle.choice(again, 19)
@@ -69,13 +60,13 @@ static func _fill(v: VBoxContainer, pause: ReachPause) -> void:
 			break
 	if next != "":
 		_para(v, next, 16, ReachStyle.MUTE)
-	_head(v, "THIS WEEK'S CHALLENGES")
+	_head(v, "FEATS")
 	for id: String in Season.this_week():
 		var ch: Array = Season.CHALLENGES[id]
 		var n := mini(Season.progress_of(id), int(ch[1]))
 		var done := n >= int(ch[1])
 		_para(v, "%s  %s   %d/%d   +%d" % ["done " if done else "•", ch[3], n, ch[1], ch[2]], 17, ReachStyle.PINE if done else ReachStyle.BONE)
-	_para(v, "New challenges every Monday, the same for every traveller. Starlight also comes from everything you learn, every verse you read, every starstone and every run.", 15, ReachStyle.MUTE)
+	_para(v, "Each feat counts once. Starlight also comes from everything you learn, every verse you read, every starstone and every run.", 15, ReachStyle.MUTE)
 	_head(v, "WHAT YOU WEAR")
 	for row in [["livery", "Kestrel paint"], ["flame", "Campfire"], ["title", "Echo title"]]:
 		var kind: String = row[0]
@@ -104,7 +95,7 @@ static func _fill(v: VBoxContainer, pause: ReachPause) -> void:
 	for i in trs.size():
 		var tr: Array = trs[i]
 		var b := Button.new()
-		b.text = "Week %d: %s%s" % [tr[0], tr[1], "" if Season.heard(i + 1) else "   (new)"]
+		b.text = "%d. %s%s" % [tr[0], tr[1], "" if Season.heard(i + 1) else "   (new)"]
 		ReachStyle.choice(b, 18)
 		b.pressed.connect(func():
 			var words := PackedStringArray()
@@ -112,14 +103,14 @@ static func _fill(v: VBoxContainer, pause: ReachPause) -> void:
 				words.append("%s:  %s" % [line[0], line[1]])
 			body.text = "\n\n".join(words)
 			Season.mark_heard(maxi(i + 1, 0))
-			b.text = "Week %d: %s" % [tr[0], tr[1]])
+			b.text = "%d. %s" % [tr[0], tr[1]])
 		v.add_child(b)
 		v.move_child(body, v.get_child_count() - 1)
 	var more: int = (Season.TRANSMISSIONS.get(s.id, []) as Array).size() - trs.size()
 	if more > 0:
-		_para(v, "%d more to come, a week apart." % more, 15, ReachStyle.MUTE)
+		_para(v, "%d more to come: another every second sortie." % more, 15, ReachStyle.MUTE)
 	_head(v, "ECHOES")
-	_para(v, "The faint lights you see are other travellers, living their own mornings right now. Press K to wave; they see a ring of light where you are. Turn echoes off in Settings.", 15, ReachStyle.MUTE)
+	_para(v, "The faint lights you see are other travellers, flying their own sorties right now. Press K to wave; they see a ring of light where you are. Turn echoes off in Settings.", 15, ReachStyle.MUTE)
 
 static func _name(kind: String, id: String) -> String:
 	match kind:

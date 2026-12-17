@@ -1,15 +1,14 @@
 class_name Season
-## Seasons of the Reach, on the real calendar: a season runs for weeks, the
-## same for everyone. Playing earns starlight, starlight climbs the season's
-## orbit of tiers, and the tiers give the Kestrel her paint, the campfire
-## its colour and your echo its title. Three challenges a week, the same
-## three for every traveller; a transmission from the Fold each week, the
-## season's story arriving a piece at a time; and at the season's end one
-## live event, at one moment for everyone, after which the Reach is not as
-## it was (Homecoming).
+## The Kestrel's record, at your own pace. Playing earns starlight,
+## starlight climbs an orbit of tiers, and the tiers give the Kestrel her
+## paint, the campfire its colour and your echo its title. Feats stay open
+## until you do them (nothing rotates out, nothing expires); the Fold's
+## transmissions arrive as you fly sorties, not by the calendar. Nothing
+## here is needed for the story or its ending.
 ##
-## Saved in Flow progress under "season_<id>_..." so a new season starts a
-## fresh orbit and keeps what was won (rewards are kept for good).
+## (This was a weekly season on the real calendar until 2026-12-16; the
+## class keeps its name and its save keys, so earlier progress and rewards
+## carry over. The Homecoming event stays unscheduled.)
 
 const TIER_XP := 1000
 const TIERS := 30
@@ -60,8 +59,8 @@ const REWARDS := {
 	24: ["flame", "lantern"], 25: ["livery", "lantern"], 28: ["title", "keeper"], 30: ["livery", "longsong"],
 }
 
-## The challenge pool: id: [what counts, how many, starlight, the words].
-## Each week picks three, the same three for everyone.
+## The feats: id: [what counts, how many, starlight, the words]. All of
+## them are open at once, each done once.
 const CHALLENGES := {
 	"stones": ["starstone", 3, 800, "Take 3 starstones from the morning's craters"],
 	"runs": ["rimrun", 2, 700, "Fly Isa's Rim Run twice"],
@@ -74,7 +73,7 @@ const CHALLENGES := {
 	"mornings": ["loop", 4, 600, "Fly 4 sorties"],
 	"rest": ["rest", 2, 500, "Rest at a campfire twice"],
 	"photos": ["photo", 5, 500, "Take 5 photographs"],
-	"faraway": ["supernova_away", 1, 900, "Watch the Lantern fall from any world but Hearth"],
+	"nadir": ["arrive:nadir", 1, 900, "Fly down to the Nadir"],
 	"cave": ["zerog", 1, 700, "Play the recording in the Founders' dome"],
 	"wave": ["wave", 3, 600, "Wave (K) to another traveller's echo 3 times"],
 }
@@ -83,8 +82,8 @@ const CHALLENGES := {
 const XP := {"fact": 150, "verse": 60, "starstone": 80, "rimrun": 120, "rimrun_gold": 200, "loop": 50,
 	"rest": 40, "photo": 10, "zerog": 150, "fold": 120, "supernova_away": 100, "wave": 20, "ending": 1500, "arrive": 40}
 
-## The Fold's transmissions: one a week from the season's start, the
-## season's story. [week, title, [speaker, text]...]
+## The Fold's transmissions, in order, the first at once and another every
+## second sortie flown. [number, title, [speaker, text]...]
 const TRANSMISSIONS := {"s1": [
 	[1, "A carrier wave", [["Fold signal", "…ong Song to Hearth. Long Song to Hearth. If anyone still keeps the fire, answer."],
 		["Fold signal", "This is Sadie Marr. We left you a hundred years ago with the Engine's core. We are trying to bring it back."]]],
@@ -105,7 +104,7 @@ const TRANSMISSIONS := {"s1": [
 	[9, "The Fold opens", [["Pell", "We have found the way through. The Fold opens when the Engine sings its whole song, the way a door opens to the right knock."],
 		["Sadie Marr", "We will come through when the Reach is darkest. Watch the Fold, all of you. Every one of you still waiting."]]],
 	[10, "We see the Lantern", [["Sadie Marr", "We see the Lantern. It is smaller than I remember. Redder. Tired."],
-		["Sadie Marr", "Saturday the twenty-third of January, nineteen hundred hours by the old clock. Look to the Fold. We are coming home."]]],
+		["Sadie Marr", "When the whole song is sung, look to the Fold. We are coming home."]]],
 ]}
 
 # --- Time -------------------------------------------------------------------
@@ -225,7 +224,7 @@ static func note(what: String, once_key := "") -> void:
 	# The week's challenges.
 	var counts = Flow.progress(_week_key(), {})
 	var c: Dictionary = counts if counts is Dictionary else {}
-	for id: String in this_week():
+	for id: String in CHALLENGES:
 		var ch: Array = CHALLENGES[id]
 		if ch[0] != what:
 			continue
@@ -235,7 +234,7 @@ static func note(what: String, once_key := "") -> void:
 		c[id] = before + 1
 		if before + 1 >= int(ch[1]):
 			gain += int(ch[2])
-			words = "Challenge complete: %s" % ch[3]
+			words = "Feat: %s" % ch[3]
 	Flow.set_progress(_week_key(), c)
 	if gain > 0:
 		add(gain, words)
@@ -270,31 +269,35 @@ static func _notify() -> void:
 	if r:
 		r.call_group("season_watch", "season_changed")
 
+## Every feat's count, kept for good. The first time, what a player had
+## done towards the old weekly three carries over.
 static func _week_key() -> String:
-	return _key("w%d" % week())
+	var k := _key("feats")
+	if not Flow.has_progress(k):
+		var old = Flow.progress(_key("w%d" % week()), {})
+		Flow.set_progress(k, (old as Dictionary).duplicate() if old is Dictionary else {})
+	return k
 
-## The week's three, the same for everyone: picked by the week's number.
+## All the feats, not yet done first, then done; each in the pool's order.
 static func this_week() -> Array:
 	var ids := CHALLENGES.keys()
-	ids.sort()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%s-%d" % [current().id, week()])
-	var pick: Array = []
-	while pick.size() < 3:
-		var id: String = ids[rng.randi() % ids.size()]
-		if not id in pick:
-			pick.append(id)
-	return pick
+	var open: Array = []
+	var done: Array = []
+	for id: String in ids:
+		(done if progress_of(id) >= int(CHALLENGES[id][1]) else open).append(id)
+	return open + done
 
 static func progress_of(id: String) -> int:
 	var counts = Flow.progress(_week_key(), {})
 	return int((counts as Dictionary).get(id, 0)) if counts is Dictionary else 0
 
-## The transmissions received so far (this season's, by the week).
+## The transmissions received so far: the first at once, then one every
+## second sortie.
 static func transmissions() -> Array:
+	var got := 1 + int(Flow.progress("reach_loops", 0)) / 2
 	var out: Array = []
 	for tr: Array in TRANSMISSIONS.get(current().id, []):
-		if int(tr[0]) <= week():
+		if int(tr[0]) <= got:
 			out.append(tr)
 	return out
 

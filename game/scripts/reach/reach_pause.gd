@@ -61,7 +61,7 @@ func _ready() -> void:
 	_menu.add_theme_constant_override("separation", 4)
 	left.add_child(_menu)
 	_button("Resume", func(): resume.emit())
-	_button("Season %d" % Season.current().n, func(): _show(_season))
+	_button("Record", func(): _show(_season))
 	_button("How to play", func(): _show(_help))
 	_button("Controls", func(): _show(_keys))
 	_button("Opening film", func():
@@ -186,7 +186,7 @@ const WORDS := [
 	["The Founders", "Hearth's first settlers, a century ago; they left recordings all over the Reach"],
 	["Recording", "a Founders' recorder; look at it and press E to play it"],
 	["Echoes", "the faint lights: other travellers, playing right now in their own mornings; K waves to them"],
-	["Seasons", "the Reach changes with the real calendar; the pause menu's Season page has the tiers, the week's challenges and the Fold's transmissions"],
+	["The record", "optional and at your own pace: the pause menu's Record page has your starlight tiers, the feats, your paints and the Fold's transmissions"],
 	["Hearthstone", "home: the village, the lake, the observatory, the tower"],
 	["Verdance, Ashfall", "the jungle world and the volcanic moon"],
 	["The Phantom, the Wanderer", "the moon that moves, and the comet"],
@@ -339,7 +339,7 @@ func _settings_panel() -> Control:
 	var head := ReachStyle.label("SETTINGS", 15, ReachStyle.EMBER)
 	head.add_theme_font_override("font", ReachStyle.round_bold)
 	v.add_child(head)
-	for row in [["Music", "music", 0.0, 1.0], ["Effects", "sfx", 0.0, 1.0], ["Mouse speed", "mouse", 0.3, 2.5]]:
+	for row in [["Music", "music", 0.0, 1.0], ["Effects", "sfx", 0.0, 1.0], ["Mouse speed", "mouse", 0.3, 2.5], ["Camera shake", "shake", 0.0, 1.0], ["Text and interface size", "text", 0.85, 1.4]]:
 		v.add_child(ReachStyle.label(row[0], 20, ReachStyle.BONE))
 		var s := HSlider.new()
 		s.min_value = row[2]
@@ -347,9 +347,15 @@ func _settings_panel() -> Control:
 		s.step = 0.05
 		s.value = Flow.settings[row[1]]
 		var key: String = row[1]
-		s.value_changed.connect(func(x):
-			Flow.settings[key] = x
-			Flow.apply_settings())
+		if key == "text":
+			# Resizing under a dragging cursor moves the slider; on let-go.
+			s.drag_ended.connect(func(_changed):
+				Flow.settings[key] = s.value
+				Flow.apply_settings())
+		else:
+			s.value_changed.connect(func(x):
+				Flow.settings[key] = x
+				Flow.apply_settings())
 		v.add_child(s)
 	var inv := CheckBox.new()
 	inv.text = "Invert mouse"
@@ -360,6 +366,15 @@ func _settings_panel() -> Control:
 		Flow.settings.invert = on
 		Flow.apply_settings())
 	v.add_child(inv)
+	var film := CheckBox.new()
+	film.text = "Film grain and vignette"
+	film.add_theme_font_override("font", ReachStyle.round)
+	film.add_theme_font_size_override("font_size", 19)
+	film.button_pressed = bool(Flow.settings.get("film", true))
+	film.toggled.connect(func(on):
+		Flow.settings.film = on
+		Flow.apply_settings())
+	v.add_child(film)
 	var echo := CheckBox.new()
 	echo.text = "Echoes: see other travellers"
 	echo.add_theme_font_override("font", ReachStyle.round)
