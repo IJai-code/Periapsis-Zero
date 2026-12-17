@@ -346,9 +346,9 @@ def skirt_rings(rim_xz, rim_h, centre, depth, seed, strata=13.0):
     y = 0.0
     while y < depth * 0.24:
         step = strata * rr.uniform(0.7, 1.4)
+        # One ring a band: the ledge-and-undercut rings went with the
+        # ledges (the photographed rock carries the beds), half the mesh.
         levels.append((y, 0.0, 0.0))
-        levels.append((y + step * 0.45, 0.0, 1.0))
-        levels.append((y + step * 0.8, 0.0, -1.0))
         y += step
     for k in range(1, 19):
         t = k / 18.0
