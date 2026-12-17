@@ -30,7 +30,7 @@ const stamp = process.argv[3] ?? String(Math.floor(Date.now() / 1000))
 const SMALL = 24_000
 // Code, scenes and maps go first whatever their size: a missing one fails
 // loudly, and they are small together.
-const ALWAYS = /\.(gd|gdc|remap|import|tscn|cfg|json|gdshader|uid|binary|ttf|otf|woff2|txt)$/
+const ALWAYS = /\.(gd|gdc|remap|import|tscn|cfg|json|gdshader|uid|binary|ttf|otf|woff2|txt)$|^icon\.png$/
 
 // 1. What the first minutes load.
 const work = join(tmpdir(), `pz-split-${process.pid}`)

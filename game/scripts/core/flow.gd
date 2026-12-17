@@ -582,6 +582,9 @@ func _later_start() -> void:
 	var href := str(JavaScriptBridge.eval("location.href.split('#')[0].split('?')[0]", true))
 	_later_url = href.substr(0, href.rfind("/") + 1) + name
 	_later_req = HTTPRequest.new()
+	# The browser has already undone the site's gzip; Godot undoing it again
+	# failed every time (result 8), and the Reach waited for ever.
+	_later_req.accept_gzip = false
 	# (Into memory, then written: on the web a download_file reported
 	# success and wrote nothing.)
 	_later_req.download_chunk_size = 1 << 20
@@ -619,7 +622,8 @@ func later_progress() -> float:
 func _await_later() -> void:
 	while not later_ready:
 		var pct := int(later_progress() * 100.0)
-		Hud.loading_text("READYING THE REACH  %d%%" % pct)
+		var again := "  (CONNECTION DROPPED, TRYING AGAIN)" if _later_tries > 0 else ""
+		Hud.loading_text("READYING THE REACH  %d%%%s" % [pct, again])
 		load_note("Readying the Reach… %d%%" % pct)
 		await get_tree().create_timer(0.25, true).timeout
 	Hud.loading_text("LOADING")
