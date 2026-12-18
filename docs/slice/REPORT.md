@@ -44,6 +44,22 @@ All materials are CC0 scans (Poly Haven and ambientCG). The homes are lit live, 
 
 Its geometry is unchanged, and the panel artwork keeps its own shader. The arrow keys and the right stick now steer the ship as well as the mouse.
 
+**Hearth's well (2026-12-18).** Rebuilt in Blender (`art/godot/hearth_well.py`), in the homes' materials:
+- dry-laid crater stone with a poured cap;
+- timber posts, an iron winch and crank, rope and bucket;
+- a corrugated roof;
+- dark water two metres down.
+
+Ambient occlusion is baked. It's 3,298 triangles. Shot at `after/well-40s.png`. Hearth is now at 351 draws and 510 MB of graphics memory.
+
+**Vex's camp on Ashfall (2026-12-18).** The tutorial camp's wooden barrels and crate are replaced with scans (Poly Haven, CC0):
+- three oil drums and a stool;
+- a barrel stove with its own warm light;
+- a generator, a jerrycan and propane;
+- crates, cement and a tyre.
+
+Shot from the same spot (the new `vexcamp` beat): `before/vexcamp-45s.png`, `after/vexcamp-45s.png`. The change is modest: the camp is still a small lit island on a black plain, and the stove's light hardly reaches the ground. Ashfall's ground and sky are the next job there. 304 to 307 draws, 60 fps.
+
 **Wren.**
 - Three messages were rewritten to be about her own life (the radio with Ines, her notes on your landings, Sadie's betting pool) rather than guilt.
 - She now answers what you find: Vex, Captain Hale, the Verdance pictures, the moving moon, the astronomer. Those answers wait at Hearth's relay mast, so you hear from her when you come home.

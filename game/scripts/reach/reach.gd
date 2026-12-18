@@ -1050,6 +1050,9 @@ func _start_player() -> void:
 		elif beat == "keeper" or beat == "keeperwreck":
 			# The Keeper mended and at your shoulder, or lying where it fell.
 			_beat_keeper.call_deferred(beat == "keeper")
+		elif beat == "vexcamp":
+			# On Ashfall at Vex's camp, a few metres out, looking at it.
+			_beat_vexcamp.call_deferred()
 		elif beat == "ashpit":
 			# On Ashfall, a few steps from a pit of sinking ash, looking at it.
 			_beat_ashpit.call_deferred()
@@ -2516,6 +2519,16 @@ func _beat_keeper(mended: bool) -> void:
 		var from := k + back * 6.0 + up * 0.6
 		player.place(Transform3D(Site.upright(up, k - from), from), k - from)
 		player._pitch = -0.15
+
+func _beat_vexcamp() -> void:
+	await _go("ashfall")
+	var ash: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+	var mark := Worlds.place(system.bodies["ashfall"], "vex")
+	var at := ash.ground(Vector2(4.5, -5.5), mark)
+	var to := ash.ground(Vector2(-0.5, 0.5), mark).origin
+	player.place(Transform3D(Site.upright(at.basis.y, to - at.origin), at.origin + at.basis.y * 0.2), to - at.origin)
+	player._pitch = -0.18
+	player.flashlight.visible = true
 
 func _beat_ashpit() -> void:
 	await _go("ashfall")

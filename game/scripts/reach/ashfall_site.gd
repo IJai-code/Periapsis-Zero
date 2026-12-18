@@ -299,10 +299,28 @@ func _vex() -> void:
 	center = Worlds.place(body, "vex")
 	put("site-tent", Vector2(-3.0, 2.0), Vector2(2, -2))
 	lamp(put("village-lamp", Vector2(1.6, 2.2), Vector2.ZERO), Vector3(0, 1.9, 0.55), Color(1.0, 0.8, 0.55), 1.4, 8.0)
-	put("village-barrel", Vector2(1.2, -1.0), Vector2.ZERO)
-	put("village-barrel", Vector2(1.9, -0.6), Vector2.ZERO)
 	put("site-debris_truss", Vector2(-5.0, -3.5), Vector2(0, 5), true, 0.7)
-	put("village-crate", Vector2(-1.5, 3.4), Vector2.ZERO)
+	# (Since 2026-12-17 her things are scans, Poly Haven, CC0.) Her drums:
+	# oil drums, three, the middle one dented where she hits it, a stool
+	# behind them. A barrel stove for the cold, a generator and its fuel,
+	# what she has pulled off the wreck in crates, a tyre for a seat.
+	for d in [[Vector2(1.2, -1.0), 1.0], [Vector2(1.9, -0.5), 0.92], [Vector2(1.55, -1.75), 0.96]]:
+		put("ph/ph-Barrel_01", d[0], Vector2.ZERO, true, d[1], 0.02)
+	put("ph/ph-metal_stool_02", Vector2(0.6, -1.6), Vector2(1.5, -1.0), true, 1.0, 0.02)
+	var stove := put("ph/ph-barrel_stove", Vector2(-1.2, -0.4), Vector2.ZERO, true, 1.0, 0.02)
+	var warm := OmniLight3D.new()
+	warm.position = Vector3(0, 0.6, 0.4)
+	warm.light_color = Color(1.0, 0.55, 0.25)
+	warm.light_energy = 1.6
+	warm.omni_range = 5.0
+	stove.add_child(warm)
+	put("ph/ph-portable_generator", Vector2(-3.6, -0.6), Vector2(0, 0), true, 1.0, 0.02)
+	put("ph/ph-metal_jerrycan", Vector2(-4.2, 0.2), Vector2(0, 0), true, 1.0, 0.02)
+	put("ph/ph-propane_tank", Vector2(-4.4, -1.4), Vector2.ZERO, true, 1.0, 0.02)
+	put("ph/ph-wooden_military_crate", Vector2(-1.5, 3.4), Vector2(0, 0), true, 1.0, 0.02)
+	put("ph/ph-plastic_crate_01", Vector2(-0.6, 3.6), Vector2(0, 0), true, 1.0, 0.02)
+	put("ph/ph-old_tyre", Vector2(-0.4, 1.0), Vector2.ZERO, true, 1.0, 0.02)
+	put("ph/ph-cement_bag", Vector2(-2.4, 3.1), Vector2.ZERO, true, 1.0, 0.02)
 	person("vex", "vex", Vector2(0.4, -0.2), Vector2(-6, -14))
 	center = Worlds.place(body, "wreck")
 
