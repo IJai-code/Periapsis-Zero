@@ -149,9 +149,17 @@ static func lodes(b: ReachBody) -> Array:
 		if not homes.is_empty() and out.size() < DEPOSITS / 2:
 			var home: Vector3 = homes[out.size() % homes.size()]
 			var side := home.cross(d).normalized()
-			d = home.rotated(side, rng.randf_range(26.0, 150.0) / b.radius)
+			d = home.rotated(side, rng.randf_range(30.0, 150.0) / b.radius)
 		var h := Worlds.height(b.key, d, b.radius)
 		if b.sea != 0.0 and h < b.sea + 0.6:
+			continue
+		# Never on settled ground: a lode 5 m from Hearth's fire sat in
+		# the square among the homes.
+		var settled := false
+		for home: Vector3 in homes:
+			if d.angle_to(home) * b.radius < 24.0:
+				settled = true
+		if settled:
 			continue
 		var kind := "ferrite"
 		var roll := rng.randf()

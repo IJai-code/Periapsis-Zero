@@ -218,6 +218,16 @@ def prop(mid, at, rot=0.0, tris=None, scale=1.0, on=None, name=None):
     ob.name = name or mid
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if tris and n > tris:
+        # glTF splits vertices at every UV seam, and a photoscan is nearly
+        # all seams: unwelded, the decimator keeps each split as a border
+        # and stalls (66k triangles came down only to 26k). UVs live on the
+        # face corners, so welding loses nothing.
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
+        bm.to_mesh(ob.data)
+        bm.free()
         d = ob.modifiers.new('dec', 'DECIMATE')
         d.ratio = tris / n
         bpy.ops.object.modifier_apply(modifier='dec')

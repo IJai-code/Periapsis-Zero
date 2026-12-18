@@ -1057,6 +1057,9 @@ func _start_player() -> void:
 		elif beat == "vexcamp":
 			# On Ashfall at Vex's camp, a few metres out, looking at it.
 			_beat_vexcamp.call_deferred()
+		elif beat.begins_with("lode:"):
+			# Standing at the nearest ore lode of a kind on Hearthstone.
+			_beat_lode.call_deferred(beat.get_slice(":", 1))
 		elif beat == "ashpit":
 			# On Ashfall, a few steps from a pit of sinking ash, looking at it.
 			_beat_ashpit.call_deferred()
@@ -2523,6 +2526,25 @@ func _beat_keeper(mended: bool) -> void:
 		var from := k + back * 6.0 + up * 0.6
 		player.place(Transform3D(Site.upright(up, k - from), from), k - from)
 		player._pitch = -0.15
+
+func _beat_lode(kind: String) -> void:
+	var b: ReachBody = system.bodies["hearthstone"]
+	var home := Worlds.place(b, "village").origin
+	var best: Dictionary = {}
+	for l: Dictionary in Outpost.lodes(b):
+		if l.kind == kind and (best.is_empty() or (l.d as Vector3).distance_to(home.normalized()) < (best.d as Vector3).distance_to(home.normalized())):
+			best = l
+	if best.is_empty():
+		return
+	var up: Vector3 = best.d
+	var side := up.cross(Vector3.UP if absf(up.y) < 0.9 else Vector3.RIGHT).normalized()
+	var at := up.rotated(side, 2.6 / b.radius)
+	var h := Worlds.height("hearthstone", at, b.radius)
+	var foot: Vector3 = (planets["hearthstone"] as Node3D).to_global(at * (b.radius + h + 0.3))
+	var lode: Vector3 = (planets["hearthstone"] as Node3D).to_global(up * (b.radius + float(best.h)))
+	var g_up := (foot - (planets["hearthstone"] as Node3D).global_position).normalized()
+	player.place(Transform3D(Site.upright(g_up, lode - foot), foot), lode - foot)
+	player._pitch = -0.3
 
 func _beat_vexcamp() -> void:
 	await _go("ashfall")
