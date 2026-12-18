@@ -36,6 +36,8 @@ var _frost := 0.0
 var _core_home := Vector3.ZERO
 var _test := false
 var _told := {}
+var _drip := 0.0
+var _tour_goodbye := false
 
 func _ready() -> void:
 	_environment()
@@ -81,6 +83,17 @@ func _ready() -> void:
 	Flow.scene_ready()
 	if _test:
 		_tour()
+	elif beat == "goodbye":
+		# In the hall with the core, at Wren's door (for a look at the end).
+		_told["radio"] = true
+		_set_door("door_cellar", true, 0.0)
+		player.global_position = house.to_global(Vector3(0.1, 0.0, -6.3))
+		player.face(house.to_global(Vector3(-0.8, 1.4, -6.65)))
+		_tour_goodbye = true
+		await get_tree().create_timer(0.5).timeout
+		_take_core()
+		await get_tree().create_timer(2.0).timeout
+		_knock()
 	else:
 		_open()
 
@@ -107,6 +120,13 @@ func _process(dt: float) -> void:
 		var r := rate_at(_water.global_position)
 		_water.gravity = Vector3(0, -9.8 * r * r, 0)
 		_water.speed_scale = r
+		# Each drop heard landing, as slowly as time runs at the tap.
+		_drip -= dt * r
+		var d := player.global_position.distance_to(_water.global_position)
+		if _drip <= 0.0:
+			_drip = 0.9
+			if d < 5.0:
+				Sfx.play("splash", -26.0 - d * 2.0, 1.6 * r + 0.4)
 	if carrying:
 		_frost = move_toward(_frost, 1.0, dt / 90.0)
 		house.set_frost(_frost)
@@ -161,7 +181,7 @@ func _water_tap() -> void:
 
 # --- Doors -----------------------------------------------------------------------
 
-const SLIDE := {"door_hall": Vector3(1.05, 0, 0), "door_cellar": Vector3(0, 0, -1.25)}
+const SLIDE := {"door_hall": Vector3(1.05, 0, 0), "door_cellar": Vector3(0, 0, -1.25), "door_wren": Vector3(0, 0, 0.95)}
 var _door_shut := {}
 
 func _doors_start() -> void:
@@ -233,6 +253,7 @@ func _radio() -> void:
 		await get_tree().create_timer(9.5).timeout
 		text.note("The core has been in your cellar since this morning. Nobody else on the Shelf has a cellar that locks.", 6.0)
 		_set_door("door_cellar", true)
+		Sfx.play("door", -12.0, 0.9)
 		(_it["core"] as Interactable).set_meta("prompt", "[E] Take the core")
 		return
 	text.radio("COUNCIL", "...seal your doors. Reserve stands at forty years and two months.", 5.0)
@@ -288,8 +309,12 @@ func _take_core() -> void:
 	var c := house.core
 	c.reparent(player.camera)
 	var t := create_tween()
-	t.tween_property(c, "position", Vector3(0.22, -0.3, -0.55), 0.8).set_trans(Tween.TRANS_SINE)
+	t.tween_property(c, "position", Vector3(0.24, -0.36, -0.6), 0.8).set_trans(Tween.TRANS_SINE)
 	t.parallel().tween_property(c, "scale", Vector3.ONE * 0.45, 0.8)
+	# Up close it is a light to see by, not to look into.
+	var m := c.material_override as StandardMaterial3D
+	if m:
+		t.parallel().tween_property(m, "emission_energy_multiplier", 0.9, 0.8)
 	Sfx.play("objective", -8.0, 0.7)
 	text.note("It is warm, and heavier than it looks. Up close the light in it moves the way a candle does, slowly, a long way down.", 6.0)
 	_seal_watch()
@@ -307,8 +332,10 @@ func _seal_watch() -> void:
 	text.radio("HOUSE", "Pressure falling. Sealing.", 3.0)
 	Sfx.play("alarm", -10.0)
 	_set_door("door_cellar", false, 1.4)
+	Sfx.play("shutter", -8.0, 0.8)
 	await get_tree().create_timer(1.8).timeout
 	_set_door("door_hall", false, 1.6)
+	Sfx.play("shutter", -6.0, 0.7)
 	await get_tree().create_timer(2.0).timeout
 	text.note("The hall, Wren's door, and the hatch. The clocks in here say three different times.", 6.0)
 
@@ -320,9 +347,20 @@ func _ladder() -> void:
 
 func _goodbye() -> void:
 	player.enabled = false
-	text.say("WREN", "Is that it? It's glowing. Grandad, wake up, it's glowing.", 4.0)
-	await get_tree().create_timer(3.0).timeout
+	# She opens it herself: nine, in a jumper over her pyjamas, the room's
+	# lamp behind her.
+	var wren := Person.make("wren")
+	wren.scan = true
+	wren.solid = false
+	house.add_child(wren)
+	wren.position = Vector3(-1.25, 0.0, -6.65)
+	wren.face(player.global_position)
 	_set_door("door_wren", true, 1.0)
+	Sfx.play("door", -14.0, 1.1)
+	await player.turn_to(house.to_global(Vector3(-1.1, 1.2, -6.65)), 1.0)
+	_walk(wren, Vector3(-0.85, 0.0, -6.65), 0.8)
+	text.say("WREN", "Is that it? It's glowing. Grandad, wake up, it's glowing.", 4.0)
+	await get_tree().create_timer(4.0).timeout
 	var fade := ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -333,8 +371,25 @@ func _goodbye() -> void:
 	var t := create_tween()
 	t.tween_property(fade, "color:a", 1.0, 2.0)
 	await t.finished
+	if _tour_goodbye:
+		return
 	Flow.set_progress("lasthouse_done", true)
 	Flow.go("wren")
+
+func _walk(p: Person, to: Vector3, speed := 1.0) -> void:
+	var from := p.position
+	var d := from.distance_to(to)
+	if d < 0.05:
+		return
+	p.face(house.to_global(to))
+	var t := 0.0
+	while t < d / speed:
+		t += get_process_delta_time()
+		p.position = from.lerp(to, t * speed / d)
+		p.locomote(speed)
+		await get_tree().process_frame
+	p.position = to
+	p.locomote(0.0)
 
 ## The checks' run: every step, by teleport.
 func _tour() -> void:
@@ -377,6 +432,11 @@ func _tour() -> void:
 	for k in clock_min:
 		spread = maxf(spread, absf(float(clock_min[k]) - float(clock_min["clock_cr"])))
 	steps.append("clock spread %.1f min" % spread)
+	_tour_goodbye = true
+	_knock()
+	await get_tree().create_timer(9.0).timeout
+	var w := house.find_children("*", "Person", false, false)
+	steps.append("wren at door %s" % (w.size() > 0 and absf((w[0] as Node3D).position.x + 0.85) < 0.1))
 	Report.line("LASTHOUSE %s" % " | ".join(steps))
 	Report.line("LASTHOUSE done")
 	get_tree().quit()

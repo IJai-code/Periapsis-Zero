@@ -82,11 +82,11 @@ const checks = [
     const ok = /HOMETOUR talked true/.test(out) && /HOMETOUR fold reached, done true/.test(out) && !/door stuck/.test(out)
     return [ok, (out.match(/HOMETOUR [^\n]*/g) ?? ['no result']).join(', ')]
   }],
-  ['the Last House: the core slows time, the stair walks, the doors seal', async () => {
+  ['the Last House: the core slows time, the stair walks, the doors seal, Wren opens her door', async () => {
     const out = await run('lasthouse', ['--lasthousetour'], /LASTHOUSE done/, 150000)
     const line = (out.match(/LASTHOUSE [^\n]*\|[^\n]*/) ?? ['no result'])[0]
     const lost = parseFloat((line.match(/cellar clock lost ([\d.]+)/) ?? [0, 0])[1])
-    const ok = /core true/.test(line) && /sealed true/.test(line) && /stair walked [\d.]+s to x 0\.[0-3]\d y 0\.0/.test(line) && /cellar floor y -2\.[67]/.test(line) && lost > 0.3
+    const ok = /core true/.test(line) && /sealed true/.test(line) && /stair walked [\d.]+s to x 0\.[0-3]\d y 0\.0/.test(line) && /cellar floor y -2\.[67]/.test(line) && lost > 0.3 && /wren at door true/.test(line)
     return [ok, line]
   }],
   ['rendezvous: docks with the Calla by her orbit', async () => {

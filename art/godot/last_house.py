@@ -160,6 +160,19 @@ K.box('door_front', (-0.5, 11.07, 0.0), (0.5, 11.13, 2.1), M['shutter'], 1.0)
 K.box('door_wren', (-0.77, 6.2, 0.0), (-0.83, 7.1, 2.05), M['shutter'], 1.0)
 K.box('door_cellar', (0.77, 7.0, 0.0), (0.83, 8.2, 2.1), M['shutter'], 1.0)
 
+# --- A corner of Wren's room, seen through her door: x -3.4..-0.9, y 5.4..8.4.
+# (The room itself, its window and the night from it, are the Prologue's.)
+K.box('wr_floor', (-3.4, 5.4, -0.25), (-0.9, 8.4, 0.0), M['planks'], 1.2)
+K.box('wr_ceiling', (-3.4, 5.4, H), (-0.9, 8.4, H + 0.2), M['concrete'], 2.0)
+K.box('wr_west', (-3.6, 5.4, 0.0), (-3.4, 8.4, H), M['plaster'], 1.6)
+K.box('wr_south', (-3.6, 5.2, 0.0), (-0.7, 5.4, H), M['plaster'], 1.6)
+K.box('wr_north', (-3.6, 8.4, 0.0), (-0.7, 8.6, H), M['plaster'], 1.6)
+K.prop('SchoolDesk_01', (-3.0, 7.6), -90.0, 4000, name='wr_desk')
+K.prop('desk_lamp_arm_01', (-3.1, 7.9), -60.0, 2500, name='wr_lamp').location.z = 0.76
+K.prop('vintage_day_bed', (-2.4, 5.85), 180.0, 6000, scale=0.85, name='wr_bed')
+K.prop('rubber_duck_toy', (-3.0, 7.3), 30.0, 1500, name='wr_duck').location.z = 0.76
+K.prop('book_encyclopedia_set_01', (-3.2, 6.7), 90.0, 3000, scale=0.8, name='wr_books')
+
 # --- The stair down and the cellar: x 0.9..4.9, y 5.6..10.6, floor CZ. --------------
 SY0, SY1 = 7.0, 8.2
 STEPS = 12
@@ -228,6 +241,8 @@ for x in (-1.4, 1.4):
 K.lamp('giant', 'AREA', (0.0, -6.0, 2.4), 700.0, (0.74, 0.84, 1.0), size=6.0, aim=(0, 1, -0.12), shape='RECTANGLE', size_y=2.6)
 for k, y in enumerate((5.8, 9.0)):
     K.lamp(f'hall{k}', 'POINT', (0.45, y, 1.95), 35.0, (1.0, 0.78, 0.55), size=0.08)
+K.lamp('wren_lamp', 'SPOT', (-3.0, 7.75, 1.25), 50.0, (1.0, 0.62, 0.34), size=0.03, aim=(0.2, -0.2, -1.0))
+K.lamp('wren_fill', 'POINT', (-2.0, 6.9, 2.1), 16.0, (1.0, 0.7, 0.45), size=0.2)
 K.lamp('stair', 'POINT', (2.0, 7.6, 1.2), 18.0, (1.0, 0.8, 0.6), size=0.1)
 K.lamp('tube', 'AREA', (3.0, 8.6, -0.62), 60.0, (0.85, 0.92, 1.0), size=1.2, aim=(0, 0, -1), shape='RECTANGLE', size_y=0.15)
 K.lamp('bulb', 'POINT', (3.6, 6.4, -0.5), 20.0, (1.0, 0.76, 0.5), size=0.04)
