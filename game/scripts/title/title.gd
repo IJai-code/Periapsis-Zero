@@ -22,21 +22,46 @@ func _ready() -> void:
 	# most of the wait: Flow changes scene from the address as soon as the
 	# first frame is up.
 	if Flow.start_scene == "":
-		var home: Node = load("res://scenes/home.tscn").instantiate()
-		home.set_meta("backdrop", true)
-		add_child(home)
-		# --noui (or ?noui in the browser): the backdrop alone, for the
-		# website's front page.
+		# The backdrop is a still: the path-traced view from Wren's window
+		# (the giant, the Bleed, the cliffs), drifting slowly. It used to be
+		# the whole of Home built live, the heaviest thing on the first
+		# screen, and a machine choked on it while the rest of the game
+		# downloaded behind.
+		_backdrop()
 		var noui := "--noui" in OS.get_cmdline_user_args() or (OS.has_feature("web") and str(JavaScriptBridge.eval("location.search", true)).contains("noui"))
 		if not noui:
 			_ui()
-		# The backdrop says when it has a picture (Reach._backdrop): the
-		# village is made a piece at a time, and the browser's loading
-		# screen should stay up until then.
+		Flow.web_ready.call_deferred()
+		Hud.fade_in(1.5)
 	Flow.music(false)
+
+var _still: TextureRect
+
+func _backdrop() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -10
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	_still = TextureRect.new()
+	_still.texture = load("res://art/prologue/vista.png")
+	_still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_still.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_still.pivot_offset = get_viewport().get_visible_rect().size * Vector2(0.62, 0.4)
+	# The panorama is stored as encoded light (the sky shader decodes it):
+	# darker than it is seen. Lifted a little here.
+	_still.modulate = Color(1.25, 1.2, 1.15)
+	layer.add_child(_still)
 
 func _process(dt: float) -> void:
 	_t += dt
+	if _still:
+		# A slow push in, the way a camera breathes on a still.
+		var k := 1.06 + 0.04 * sin(_t * 0.05)
+		_still.scale = Vector2(k, k)
 	_update_progress()
 	if _marker:
 		_marker.queue_redraw()
@@ -89,7 +114,7 @@ func _ui() -> void:
 	root.add_child(links)
 	for text in ["Free in your browser  ·  periapsiszero.dev", "Download for Mac, Windows and Linux"]:
 		links.add_child(_small(text, 20))
-	var ver := _small("Periapsis Zero  ·  The Reach  ·  early build %s" % Time.get_date_string_from_unix_time(Build.STAMP), 17)
+	var ver := _small("Periapsis Zero  ·  early build %s" % Time.get_date_string_from_unix_time(Build.STAMP), 17)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -116,6 +141,9 @@ func _small(text: String, size: int) -> Label:
 	l.add_theme_color_override("font_color", Color(CREAM, 0.6))
 	return l
 
+## Set when the Prologue has been played to its end (Prologue._launch_now).
+const PROLOGUE_SEEN := "prologue_wren_seen"
+
 ## The menu's lines, for now: the game, a new start, the road here, settings.
 func _fill_menu() -> void:
 	for c in _menu.get_children():
@@ -133,19 +161,16 @@ func _fill_menu() -> void:
 		_menu.add_child(note)
 	else:
 		var loops := int(Flow.progress("reach_loops", 0))
-		if loops > 0:
-			_button("Continue", func(): Flow.go("reach"))
-			_button("New Game", func():
-				_confirm = true
-				_fill_menu())
+		var begun: bool = Flow.progress(PROLOGUE_SEEN, false)
+		if not begun:
+			# The story starts on the last night, as Wren: for everyone,
+			# with a ship's log from the Reach or without.
+			_button("Begin", func(): Flow.go("wren"))
 		else:
-			# The last night, as Wren, then the Reach (once seen, straight on).
-			_button("New Game", func(): Flow.go("reach" if Flow.progress(Home.DONE, false) else "wren"))
-		_button("The Last Night", func(): Flow.go("wren"))
-		# The opening film, any time (it plays by itself only once).
-		_button("Opening Film", func():
-			Flow.beat = "intro"
-			Flow.go("reach"))
+			_button("Continue: the Ladder", func(): Flow.go("slope"))
+			_button("The Last Night again", func(): Flow.go("wren"))
+		if loops > 0:
+			_button("Continue in the Reach", func(): Flow.go("reach"))
 		var done: bool = Flow.progress("prologue_done", false)
 		var seen: bool = Flow.progress("intro_seen", false)
 		var chapter: String = Flow.progress("chapter", "hearth" if done else ("corridor" if seen else "intro"))

@@ -27,6 +27,12 @@ var car: LiftCar
 var skylight: SpotLight3D
 var film: Film
 var pilot: WrenPlayer
+var deck: LadderDeck
+## The Founders' own car, far below the last stop.
+var below: Node3D
+var _door_use: Interactable
+var _stop_things: Array[Interactable] = []
+var _seen_founders := false
 var text: PrologueText
 var watch: Label
 ## Where the car is: 0 at the Spindle, 3 at the last stop, between while
@@ -36,7 +42,8 @@ var stop := 0
 var riding := false
 ## Time: the pilot's own (seconds), and home's (days) since the Kestrel left.
 var pilot_secs := 0.0
-var home_days := 0.0
+## (The flight out, six days near the Nadir's well, cost eleven months.)
+var home_days := 335.0
 var _test := false
 var _shake := 0.0
 var _heard := 0
@@ -67,6 +74,10 @@ func _ready() -> void:
 	car = LiftCar.new()
 	car.exposure = 2.2
 	add_child(car)
+	deck = LadderDeck.new()
+	add_child(deck)
+	deck.show_stop(0)
+	deck.visible = false
 	skylight = SpotLight3D.new()
 	skylight.position = Vector3(0, 6.0, 0)
 	skylight.rotation_degrees = Vector3(-90, 0, 0)
@@ -108,7 +119,9 @@ func _ready() -> void:
 
 func _begin() -> void:
 	_loop_start("hum", Sfx.hum_stream(), -20.0)
-	await get_tree().create_timer(2.0).timeout
+	await get_tree().create_timer(1.5).timeout
+	text.note("Six days out from Cradle. The Kestrel is docked at the Spindle, above the Nadir. At home, eleven months have gone.", 7.0)
+	await get_tree().create_timer(8.0).timeout
 	text.hint("Mouse to look.  W A S D to move.  E to use.")
 	await get_tree().create_timer(3.0).timeout
 	text.note("The Founders' Ladder: a cable hung from here down toward the Nadir, and a car on it. Each stop down, the clocks at home run faster.", 7.0)
@@ -117,8 +130,14 @@ func _begin() -> void:
 		for i in 3:
 			await descend()
 			await get_tree().create_timer(4.0).timeout
-		await get_tree().create_timer(30.0).timeout
-		Report.line("SLOPE done, depth %.1f, home %.1f years, messages %d" % [depth, home_days / 365.25, _heard])
+		car.open_door(true)
+		await get_tree().create_timer(3.0).timeout
+		pilot.position = Vector3(0.3, 0.0, 3.9)
+		pilot.rotation.y = 0.0
+		await get_tree().create_timer(1.0).timeout
+		await _founders()
+		await get_tree().create_timer(4.0).timeout
+		Report.line("SLOPE done, depth %.1f, home %.1f years, messages %d, founders %s" % [depth, home_days / 365.25, _heard, _seen_founders])
 		get_tree().quit()
 
 ## The lever and the radio, the bag, the floor port.
@@ -154,6 +173,10 @@ func ascend() -> void:
 
 func _ride(to: int) -> void:
 	riding = true
+	if car._door_target > 0.0:
+		car.open_door(false)
+		await get_tree().create_timer(1.8).timeout
+	_clear_stop()
 	var from := depth
 	Sfx.play("click", -10.0, 0.6)
 	_loop_start("ride", Prologue._rumble(), -40.0)
@@ -170,9 +193,26 @@ func _ride(to: int) -> void:
 		_shake = 0.25 + 0.5 * speed
 		_scroll(speed * (8.0 if to > from else -8.0) * dt)
 		_set_depth(depth)
+		# The deck: falls away above as the car leaves a stop, comes up from
+		# below as it reaches the next (the car is what moves).
+		var dir := 1.0 if to > from else -1.0
+		if t < secs * 0.2 and int(from) > 0:
+			deck.visible = true
+			deck.position.y = dir * 60.0 * pow(t / (secs * 0.2), 2.0)
+		elif t > secs * 0.75 and to > 0:
+			if not deck.visible or deck.position.y * dir > 0.0:
+				deck.show_stop(to)
+			deck.visible = true
+			deck.position.y = -dir * 60.0 * pow(1.0 - (t - secs * 0.75) / (secs * 0.25), 2.0)
+		else:
+			deck.visible = false
 		await get_tree().process_frame
 	stop = to
 	_set_depth(float(to))
+	deck.position.y = 0.0
+	deck.visible = to > 0
+	deck.show_stop(to)
+	_at_stop(to)
 	_shake = 0.0
 	_loop_stop("ride", 2.0)
 	Sfx.play("click", -8.0, 0.5)
@@ -182,6 +222,115 @@ func _ride(to: int) -> void:
 		await get_tree().create_timer(6.5).timeout
 		text.hint("Look up.", 5.0)
 	riding = false
+
+## What there is to do at a stop: the door, and the Founders' things.
+func _at_stop(i: int) -> void:
+	if i == 0:
+		return
+	_door_use = Interactable.new(Vector3(1.0, 2.0, 0.3), "[E] Open the door", 1.4)
+	_door_use.position = Vector3(0, 1.0, LiftCar.D + 0.05)
+	add_child(_door_use)
+	_door_use.activated.connect(func() -> void:
+		car.open_door(true)
+		_door_use.queue_free()
+		text.note("No air out there. The suit seals at the wrist and neck with a click you feel more than hear.", 5.0))
+	var things: Array = []
+	match i:
+		1:
+			things = [
+				[Vector3(-1.2, 0.5, 3.9), Vector3(0.9, 0.8, 0.7), "Look", "Their generator. The gauge reads three-quarters full. At home it was filled a hundred and nine years ago."],
+				[Vector3(1.45, 0.6, 4.35), Vector3(0.6, 1.0, 0.6), "Look", "A searchlight, aimed straight down the cable. To see what was coming up it, or to be seen from below."],
+				[Vector3(0.2, 0.25, 4.4), Vector3(0.6, 0.4, 0.4), "Read", "A logbook in the toolbox, the Founders' hand: 'Day 2. Home sends a message every hour by our clocks. We read them all. None of us can bear to answer the old ones.'"],
+			]
+		2:
+			things = [
+				[Vector3(0.0, 0.9, 3.45), Vector3(0.5, 0.6, 0.5), "Look", "The lamp is still burning. At home it was lit a hundred and ten years ago. Down here it has burned for four days."],
+				[Vector3(0.9, 0.6, 4.05), Vector3(0.8, 1.1, 0.9), "Look", "A rocking chair, turned to face the rail. Somebody sat here and watched the sky close."],
+				[Vector3(-0.3, 0.5, 3.5), Vector3(1.0, 0.7, 0.7), "Read", "Pages under the lamp: 'Day 4. Tomas says we should go back up. We would come home to strangers. We stay one more day, and the day costs eight years.'"],
+			]
+		3:
+			things = [
+				[Vector3(0.3, 0.75, 4.45), Vector3(0.5, 0.6, 0.5), "Look through", _founders],
+				[Vector3(-0.6, 0.1, 4.2), Vector3(0.5, 0.3, 0.5), "Read", "Letters from home to the Founders, a century old, held down by a bolt. On top, in a child's writing: 'Come back when you can. I'll still be here.'"],
+			]
+			_place_below()
+	for th in things:
+		var it := Interactable.new(th[1], "[E] %s" % th[2], 1.4)
+		it.position = th[0]
+		add_child(it)
+		_stop_things.append(it)
+		var what = th[3]
+		it.activated.connect(func() -> void:
+			if what is Callable:
+				what.call()
+			else:
+				text.note(what, 8.0))
+
+func _clear_stop() -> void:
+	for it in _stop_things:
+		if is_instance_valid(it):
+			it.queue_free()
+	_stop_things.clear()
+	if is_instance_valid(_door_use):
+		_door_use.queue_free()
+
+## The Founders' car: on the same cable, far below the last stop, its
+## lights on. Someone at its window.
+func _place_below() -> void:
+	if below:
+		return
+	below = Node3D.new()
+	below.position = Vector3(0.0, -90.0, 0.0)
+	add_child(below)
+	var their := BakedSet.new()
+	their.glb = "res://art/slope/lift_car.glb"
+	their.lightmap = "res://art/slope/lift_car_lightmap.png"
+	their.exposure = 2.6
+	below.add_child(their)
+	var glow := OmniLight3D.new()
+	glow.position = Vector3(0, 1.8, 0)
+	glow.light_color = Color(0.86, 0.92, 1.0)
+	glow.light_energy = 2.0
+	glow.omni_range = 7.0
+	below.add_child(glow)
+	var who := Person.make("pilot")
+	who.scan = true
+	who.solid = false
+	who.suit_tint = Color(0.5, 0.42, 0.34)
+	who.position = Vector3(0.2, 0.0, 0.9)
+	below.add_child(who)
+	who.look_at(Vector3(0.2, 90.0, 6.0), Vector3.UP, true)
+	who.gesture("wave")
+	# A moment into the wave, and then held: an hour of theirs is a lifetime
+	# up here.
+	get_tree().create_timer(1.1).timeout.connect(func() -> void:
+		who.process_mode = Node.PROCESS_MODE_DISABLED)
+
+## The binoculars at the last stop, down at the Founders.
+func _founders() -> void:
+	var c := pilot.camera
+	pilot.enabled = false
+	pilot.turn_to(below.global_position + Vector3(0.2, 1.4, 0.9), 2.0)
+	var t := create_tween()
+	t.tween_property(c, "fov", 3.0, 2.5).set_trans(Tween.TRANS_SINE)
+	if film:
+		film.cinematic(true, 0.3)
+	await get_tree().create_timer(3.0).timeout
+	text.note("Far down the cable, a light: their car. A figure at its window, one hand raised.", 6.0)
+	await get_tree().create_timer(7.0).timeout
+	text.note("You watch for a long time. The hand does not move. For them you have been here less than a second.", 7.0)
+	await get_tree().create_timer(8.0).timeout
+	t = create_tween()
+	t.tween_property(c, "fov", 72.0, 2.0)
+	await t.finished
+	if film:
+		film.cinematic(false)
+	pilot.enabled = true
+	pilot._look_lock = false
+	if not _seen_founders:
+		_seen_founders = true
+		await get_tree().create_timer(1.0).timeout
+		text.note("The Ladder ends here. To reach them you would have to go lower than any cable. The Kestrel could.", 7.0)
 
 func _scroll(metres: float) -> void:
 	if car.tether and car.tether.material_override:

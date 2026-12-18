@@ -285,7 +285,8 @@ func _launch_now() -> void:
 		return
 	await text.title("PERIAPSIS ZERO", "Every minute out there costs two months at home.")
 	Flow.set_progress(Home.DONE, true)
-	Flow.go("reach")
+	Flow.set_progress("prologue_wren_seen", true)
+	Flow.go("slope")
 
 func _process(dt: float) -> void:
 	if ship and is_instance_valid(ship):
