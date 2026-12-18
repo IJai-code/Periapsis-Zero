@@ -42,9 +42,10 @@ scene = K.setup()
 T, H = 0.2, 2.55                # wall thickness, room height
 CZ = -2.7                       # the cellar's floor
 M = {
-    'plaster': K.scan_material('lh_plaster', 'worn_plaster_wall', tint=(0.9, 0.88, 0.84)),
-    'lino': K.scan_material('lh_lino', 'old_linoleum_flooring_01'),
+    'plaster': K.scan_material('lh_plaster', 'worn_plaster_wall', tint=(0.86, 0.88, 0.9)),
+    'lino': K.scan_material('lh_lino', 'old_linoleum_flooring_01', tint=(0.72, 0.78, 0.86)),
     'concrete': K.scan_material('lh_concrete', 'concrete_wall_003', tint=(0.85, 0.84, 0.82)),
+    'ceiling': K.acg_material('lh_ceiling', 'PaintedPlaster017', tint=(0.86, 0.86, 0.85)),
     'rock': K.scan_material('lh_rock', 'rock_wall_10', tint=(0.8, 0.78, 0.76)),
     'planks': K.acg_material('lh_planks', 'Planks037A', tint=(0.8, 0.72, 0.62)),
     'steel': K.acg_material('lh_steel', 'Metal027', tint=(0.6, 0.6, 0.6), metal_k=0.8),
@@ -99,7 +100,7 @@ def wall(name, lo, hi, mat, holes=(), axis='x', tile=1.6):
 
 # --- The common room: x -3..3, y 0..5. -------------------------------------------
 K.box('cr_floor', (-3.0, 0.0, -0.25), (3.0, 5.0, 0.0), M['lino'], 1.2)
-K.box('cr_ceiling', (-3.0, 0.0, H), (3.0, 5.0, H + 0.2), M['concrete'], 2.0)
+K.box('cr_ceiling', (-3.0, 0.0, H), (3.0, 5.0, H + 0.2), M['ceiling'], 2.0)
 WIN = (-2.0, 2.0, 0.55, 2.15)
 wall('cr_south', (-3.0 - T, -T - 0.25, 0.0), (3.0 + T, 0.0, H), M['concrete'], [WIN])
 wall('cr_north', (-3.0 - T, 5.0, 0.0), (3.0 + T, 5.0 + T, H), M['plaster'], [(-0.5, 0.5, 0.0, 2.1)])
@@ -136,9 +137,9 @@ K.box('clock_cr', (-0.35, 4.97, 2.0), (0.35, 5.0, 2.3), M['clock'], 1.0)
 Y0, Y1 = 5.0 + T, 11.0
 K.box('hall_floor', (-0.7, Y0, -0.25), (0.7, Y1, 0.0), M['planks'], 1.2)
 HATCH = (-0.65, 0.05, 9.6, 10.4)
-K.box('hall_ceiling_a', (-0.7, Y0, H), (0.7, HATCH[2], H + 0.2), M['concrete'], 2.0)
-K.box('hall_ceiling_b', (-0.7, HATCH[3], H), (0.7, Y1, H + 0.2), M['concrete'], 2.0)
-K.box('hall_ceiling_c', (HATCH[1], HATCH[2], H), (0.7, HATCH[3], H + 0.2), M['concrete'], 2.0)
+K.box('hall_ceiling_a', (-0.7, Y0, H), (0.7, HATCH[2], H + 0.2), M['ceiling'], 2.0)
+K.box('hall_ceiling_b', (-0.7, HATCH[3], H), (0.7, Y1, H + 0.2), M['ceiling'], 2.0)
+K.box('hall_ceiling_c', (HATCH[1], HATCH[2], H), (0.7, HATCH[3], H + 0.2), M['ceiling'], 2.0)
 wall('hall_west', (-0.7 - T, Y0, 0.0), (-0.7, Y1, H), M['plaster'], [(6.2, 7.1, 0.0, 2.05)], axis='y')
 wall('hall_east', (0.7, Y0, 0.0), (0.7 + T, Y1, H), M['plaster'], [(7.0, 8.2, 0.0, 2.1)], axis='y')
 wall('hall_north', (-0.7 - T, Y1, 0.0), (0.7 + T, Y1 + T, H), M['plaster'], [(-0.5, 0.5, 0.0, 2.1)])
@@ -163,7 +164,7 @@ K.box('door_cellar', (0.77, 7.0, 0.0), (0.83, 8.2, 2.1), M['shutter'], 1.0)
 # --- A corner of Wren's room, seen through her door: x -3.4..-0.9, y 5.4..8.4.
 # (The room itself, its window and the night from it, are the Prologue's.)
 K.box('wr_floor', (-3.4, 5.4, -0.25), (-0.9, 8.4, 0.0), M['planks'], 1.2)
-K.box('wr_ceiling', (-3.4, 5.4, H), (-0.9, 8.4, H + 0.2), M['concrete'], 2.0)
+K.box('wr_ceiling', (-3.4, 5.4, H), (-0.9, 8.4, H + 0.2), M['ceiling'], 2.0)
 K.box('wr_west', (-3.6, 5.4, 0.0), (-3.4, 8.4, H), M['plaster'], 1.6)
 K.box('wr_south', (-3.6, 5.2, 0.0), (-0.7, 5.4, H), M['plaster'], 1.6)
 K.box('wr_north', (-3.6, 8.4, 0.0), (-0.7, 8.6, H), M['plaster'], 1.6)
@@ -236,7 +237,7 @@ K.box('clock_cellar', (4.88, 9.0, CZ + 1.6), (4.9, 9.6, CZ + 1.9), M['clock'], 1
 # What the path tracer lights: the house itself (every box). The scanned
 # furniture and things are lit live in the game, as the people are.
 for x in (-1.4, 1.4):
-    K.lamp(f'panel{x}', 'AREA', (x, 2.2, H - 0.06), 150.0, (1.0, 0.8, 0.6), size=1.2, aim=(0, 0, -1), shape='RECTANGLE', size_y=0.6)
+    K.lamp(f'panel{x}', 'AREA', (x, 2.2, H - 0.06), 150.0, (1.0, 0.91, 0.8), size=1.2, aim=(0, 0, -1), shape='RECTANGLE', size_y=0.6)
 # The giant through the window: cool, as it is through Wren's.
 K.lamp('giant', 'AREA', (0.0, -6.0, 2.4), 700.0, (0.74, 0.84, 1.0), size=6.0, aim=(0, 1, -0.12), shape='RECTANGLE', size_y=2.6)
 for k, y in enumerate((5.8, 9.0)):

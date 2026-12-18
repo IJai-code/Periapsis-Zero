@@ -155,7 +155,7 @@ func _lights() -> void:
 	g.directional_shadow_max_distance = 10.0
 	g.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(g)
-	for spec in [[Vector3(-1.4, 2.4, -2.2), Color(1.0, 0.8, 0.6), 1.6, 4.5], [Vector3(1.4, 2.4, -2.2), Color(1.0, 0.8, 0.6), 1.6, 4.5],
+	for spec in [[Vector3(-1.4, 2.4, -2.2), Color(1.0, 0.91, 0.8), 1.6, 4.5], [Vector3(1.4, 2.4, -2.2), Color(1.0, 0.91, 0.8), 1.6, 4.5],
 			[Vector3(0.45, 1.95, -5.8), Color(1.0, 0.78, 0.55), 0.8, 3.0], [Vector3(0.45, 1.95, -9.0), Color(1.0, 0.78, 0.55), 0.8, 3.0],
 			[Vector3(3.0, -0.5, -8.6), Color(0.85, 0.92, 1.0), 0.9, 4.5],
 			[Vector3(-3.0, 1.25, -7.75), Color(1.0, 0.62, 0.34), 1.2, 3.5]]:

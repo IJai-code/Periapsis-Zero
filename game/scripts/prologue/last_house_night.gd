@@ -238,8 +238,30 @@ func _things() -> void:
 	_thing("tap", LastHouse.WATER, Vector3(0.3, 0.3, 0.3), "Look", _tap)
 	(_it["core"] as Interactable).set_meta("prompt", "")
 
+## The house's sound: its air plant's hum, and (once the district's dome is
+## failing) the rock's low groan through the walls.
+var _hum: AudioStreamPlayer
+var _groan: AudioStreamPlayer
+
+func _sound() -> void:
+	_hum = AudioStreamPlayer.new()
+	_hum.stream = Sfx.hum_stream()
+	_hum.volume_db = -22.0 + Flow.sfx_db()
+	add_child(_hum)
+	_hum.play()
+	_groan = AudioStreamPlayer.new()
+	_groan.stream = preload("res://scripts/prologue/prologue.gd")._rumble()
+	_groan.volume_db = -60.0
+	add_child(_groan)
+
+func _groan_up(db: float, secs: float) -> void:
+	if not _groan.playing:
+		_groan.play()
+	create_tween().tween_property(_groan, "volume_db", db + Flow.sfx_db(), secs)
+
 func _open() -> void:
 	Flow.music(false)
+	_sound()
 	text.title("The Last House", "Cradle, the Shelf. 22:12.")
 	await get_tree().create_timer(5.0).timeout
 	text.hint("Mouse to look.  W A S D to walk.  E to use.", 6.0)
@@ -251,6 +273,7 @@ func _radio() -> void:
 		_told["radio"] = true
 		text.radio("COUNCIL", "Shelf district four: the dome is losing pressure. Seal your doors and stay inside. Kestrel, you are cleared to lift at twenty-two forty. The core goes up with you.", 9.0)
 		await get_tree().create_timer(9.5).timeout
+		_groan_up(-30.0, 6.0)
 		text.note("The core has been in your cellar since this morning. Nobody else on the Shelf has a cellar that locks.", 6.0)
 		_set_door("door_cellar", true)
 		Sfx.play("door", -12.0, 0.9)
@@ -329,6 +352,8 @@ func _seal_watch() -> void:
 		var p := house.to_local(player.global_position)
 		if p.y > -0.2 and p.x < 0.75 and p.z < -5.3:
 			sealed = true
+	if _groan:
+		_groan_up(-22.0, 3.0)
 	text.radio("HOUSE", "Pressure falling. Sealing.", 3.0)
 	Sfx.play("alarm", -10.0)
 	_set_door("door_cellar", false, 1.4)
