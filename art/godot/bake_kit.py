@@ -238,6 +238,7 @@ def prop(mid, at, rot=0.0, tris=None, scale=1.0, on=None, name=None):
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    ob['scan'] = True
     return ob
 
 
@@ -322,22 +323,20 @@ def pack_objects(obs, margin=0.003):
     print('light map packed at', round(lo, 4))
 
 
-def light_map(baked, image_name, size, samples, out_png, lm_max=24.0, gamma=3.0):
-    """Unwrap (boxes) or copy (scans) each baked object's second UV set,
-    pack them, bake direct and indirect diffuse light in Cycles on the GPU
-    (tiled, so the machine stays usable), filter fireflies, encode, save."""
-    import numpy as np
+def lm_unwrap(baked):
+    """The second UV set ('lm') for each baked object: unwrapped (boxes) or
+    copied (scans), then packed into one square."""
     bpy.ops.object.select_all(action='DESELECT')
     for ob in baked:
         me = ob.data
         if 'lm' not in me.uv_layers:
             me.uv_layers.new(name='lm')
-        if len(me.polygons) > 200:
+        if ob.get('scan', len(me.polygons) > 200 and not ob.get('unwrap')):
             src, dst = me.uv_layers[0].data, me.uv_layers['lm'].data
             for i in range(len(dst)):
                 dst[i].uv = src[i].uv
     for ob in baked:
-        if len(ob.data.polygons) > 200:
+        if ob.get('scan', len(ob.data.polygons) > 200 and not ob.get('unwrap')):
             continue
         ob.data.uv_layers['lm'].active = True
         bpy.ops.object.select_all(action='DESELECT')
@@ -352,6 +351,14 @@ def light_map(baked, image_name, size, samples, out_png, lm_max=24.0, gamma=3.0)
         ob.data.uv_layers[0].active = True
         ob.data.uv_layers[0].active_render = True
 
+
+
+def light_map(baked, image_name, size, samples, out_png, lm_max=24.0, gamma=3.0):
+    """Unwrap (boxes) or copy (scans) each baked object's second UV set,
+    pack them, bake direct and indirect diffuse light in Cycles on the GPU
+    (tiled, so the machine stays usable), filter fireflies, encode, save."""
+    import numpy as np
+    lm_unwrap(baked)
     lm = bpy.data.images.new(image_name, size, size, float_buffer=True)
     for ob in baked:
         for slot in ob.material_slots:
@@ -449,3 +456,65 @@ def export(path, keep_images=()):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from glb_unembed import unembed
     unembed(path)
+
+
+def ao_map(baked, image_name, size, samples, out_png, distance=1.2):
+    """Ambient occlusion on the second UV set, for sets lit live (a sun that
+    moves): the contact darkening a light probe cannot give. White is open
+    sky, black is a closed corner. Tiled and on the GPU like light_map."""
+    import numpy as np
+    lm_unwrap(baked)
+    img = bpy.data.images.new(image_name, size, size, float_buffer=False)
+    for ob in baked:
+        for slot in ob.material_slots:
+            m = slot.material
+            if m is None:
+                continue
+            m.use_nodes = True
+            nt = m.node_tree
+            n = nt.nodes.get('LM') or nt.nodes.new('ShaderNodeTexImage')
+            n.name = 'LM'
+            n.image = img
+            uvn = nt.nodes.get('LMUV') or nt.nodes.new('ShaderNodeUVMap')
+            uvn.name = 'LMUV'
+            uvn.uv_map = 'lm'
+            nt.links.new(uvn.outputs['UV'], n.inputs['Vector'])
+            nt.nodes.active = n
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in baked:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = baked[0]
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.use_auto_tile = True
+    scene.cycles.tile_size = 512
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    try:
+        prefs.compute_device_type = 'METAL'
+        prefs.get_devices()
+        for dv in prefs.devices:
+            dv.use = True
+        scene.cycles.device = 'GPU'
+    except Exception as e:
+        print('cpu bake', e)
+    scene.cycles.samples = samples
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('w')
+    scene.world.light_settings.distance = distance
+    bpy.ops.object.bake(type='AO', margin=8, use_clear=True)
+    px = np.empty(len(img.pixels), dtype=np.float32)
+    img.pixels.foreach_get(px)
+    a = px.reshape(size, size, 4)
+    a[..., 3] = 1.0
+    out = bpy.data.images.new(image_name + '_png', size, size)
+    out.pixels.foreach_set(a.ravel())
+    out.filepath_raw = out_png
+    out.file_format = 'PNG'
+    out.save()
+    print('ao mean', float(a[..., 0].mean()))
+    for m in bpy.data.materials:
+        if m.node_tree:
+            for nm in ('LM', 'LMUV'):
+                n = m.node_tree.nodes.get(nm)
+                if n:
+                    m.node_tree.nodes.remove(n)

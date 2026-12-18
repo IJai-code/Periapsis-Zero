@@ -155,24 +155,25 @@ func _unhandled_input(e: InputEvent) -> void:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var s := 0.0022 * float(Flow.settings.mouse)
-		var dx: float = e.relative.x * s
-		var dy: float = e.relative.y * s * (-1.0 if Flow.settings.invert else 1.0)
-		global_basis = Basis(global_basis.y, -dx) * global_basis
-		if free_fall:
-			global_basis = Basis(global_basis.x, -dy) * global_basis
-		else:
-			_pitch = clampf(_pitch - dy, -1.5, 1.5)
-		global_basis = global_basis.orthonormalized()
-	elif e is InputEventKey and e.pressed and not e.echo:
-		match (e as InputEventKey).keycode:
-			KEY_E:
-				if focus:
-					Sfx.play("click", -8.0)
-					focus.use(self)
-					used_thing.emit(focus)
-			KEY_F:
-				flashlight.visible = not flashlight.visible
-				Sfx.play("click", -12.0, 1.4)
+		_turn(e.relative.x * s, e.relative.y * s)
+	elif e.is_action_pressed("interact") and not e.is_echo():
+		if focus:
+			Sfx.play("click", -8.0)
+			focus.use(self)
+			used_thing.emit(focus)
+	elif e.is_action_pressed("light") and not e.is_echo():
+		flashlight.visible = not flashlight.visible
+		Sfx.play("click", -12.0, 1.4)
+
+## Look: by the mouse or a stick (radians this frame).
+func _turn(dx: float, dy: float) -> void:
+	dy *= -1.0 if Flow.settings.invert else 1.0
+	global_basis = Basis(global_basis.y, -dx) * global_basis
+	if free_fall:
+		global_basis = Basis(global_basis.x, -dy) * global_basis
+	else:
+		_pitch = clampf(_pitch - dy, -1.5, 1.5)
+	global_basis = global_basis.orthonormalized()
 
 func _physics_process(dt: float) -> void:
 	if _dead or not system:
@@ -188,9 +189,13 @@ func _physics_process(dt: float) -> void:
 	var up := b.y
 	var fwd := -b.z
 	var mv := Input.get_vector("left", "right", "forward", "back") if enabled else Vector2.ZERO
+	if enabled:
+		var lk := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		if lk != Vector2.ZERO:
+			_turn(lk.x * 2.6 * dt * float(Flow.settings.mouse), lk.y * 1.9 * dt * float(Flow.settings.mouse))
 	var jet_on := false
-	var space := enabled and Input.is_key_pressed(KEY_SPACE)
-	var shift := enabled and Input.is_key_pressed(KEY_SHIFT)
+	var space := enabled and Input.is_action_pressed("jump")
+	var shift := enabled and Input.is_action_pressed("boost")
 	if _ladder and is_instance_valid(_ladder):
 		# On a ladder: forward and back climb it.
 		var lup: Vector3 = _ladder.global_basis.y
@@ -206,7 +211,7 @@ func _physics_process(dt: float) -> void:
 			velocity += t.normalized() * JET_FREE * dt
 			fuel = maxf(0.0, fuel - 3.0 * dt)
 			jet_on = true
-		var roll := float(Input.is_key_pressed(KEY_Q)) - float(Input.is_key_pressed(KEY_E))
+		var roll := Input.get_action_strength("roll_left") - Input.get_action_strength("roll_right")
 		if enabled and roll != 0.0:
 			global_basis = Basis(fwd, roll * 1.4 * dt) * global_basis
 		velocity += g * dt

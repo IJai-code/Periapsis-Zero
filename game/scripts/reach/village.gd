@@ -52,11 +52,18 @@ func _build() -> void:
 	put("ph/ph-metal_stool_02", Vector2(-3.1, -1.5), Vector2.ZERO, true, 1.05, 0.02)
 	# The modules people live in, their porches toward the fire; Mara's
 	# beside it. Each with what a station module has round it.
-	for house in [["valley-house_b", Vector2(-15.0, 3.0)], ["valley-house_a", Vector2(4.0, 18.0)], ["valley-house_a", Vector2(14.0, -14.0)]]:
+	# (Since 2026-12-17 Hearth's own homes, art/godot/hearth_home.py:
+	# crater stone, timber, a steel vault; Mara's with the porch. The
+	# third is the mining family's turned the other way about, so no two
+	# fronts read alike.)
+	for house in [["a", Vector2(-15.0, 3.0), false], ["b", Vector2(4.0, 18.0), false], ["b", Vector2(14.0, -14.0), true]]:
 		if chunk:
 			await get_tree().process_frame
-		_dress_hab(put(house[0], house[1]))
-	put("valley-woodpile", Vector2(-9.5, -2.5), Vector2(-15.0, 3.0))
+		var h := put("hearth/home_%s" % house[0], house[1], Vector2.ZERO, false, 1.0, 0.15)
+		if house[2]:
+			h.basis = h.basis * Basis.from_scale(Vector3(-1, 1, 1))
+		HearthHome.dress(h, house[0])
+	put("valley-woodpile", Vector2(-8.0, -7.0), Vector2.ZERO)
 	# (A frame between the pieces of work: a browser builds the village on
 	# its only thread, and a second without one is "page unresponsive" on a
 	# slower PC.)

@@ -121,6 +121,8 @@ func _input(e: InputEvent) -> void:
 	var go := false
 	if e is InputEventKey and e.pressed and not e.echo and (e.keycode in [KEY_E, KEY_SPACE, KEY_ENTER]):
 		go = true
+	elif (e is InputEventJoypadButton or e is InputEventKey) and not e.is_echo() and _choices.get_child_count() == 0 and (e.is_action_pressed("interact") or e.is_action_pressed("jump")):
+		go = true
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and _choices.get_child_count() == 0:
 		go = true
 	if go and _waiting:

@@ -788,7 +788,7 @@ func _ship(vp: Vector2, c: Vector2, s: ReachShip) -> void:
 			_draw.draw_string(Style.mono, m + Vector2(26, 4), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, ReachStyle.EMBER)
 		else:
 			_draw.draw_string(Style.mono, Vector2(c.x - 200, 70), label + "  (behind)", HORIZONTAL_ALIGNMENT_CENTER, 400, 12, ReachStyle.EMBER)
-		if Input.is_key_pressed(KEY_F):
+		if Input.is_action_pressed("match"):
 			_draw.draw_string(Style.mono_bold, Vector2(c.x - 100, c.y + 60), "MATCHING VELOCITY", HORIZONTAL_ALIGNMENT_CENTER, 200, 12, ReachStyle.PINE)
 
 ## Parked on the tower at home: no need to say how to land.

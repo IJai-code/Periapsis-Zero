@@ -304,30 +304,65 @@ func _keys_panel() -> Control:
 	var col_a := VBoxContainer.new()
 	var col_b := VBoxContainer.new()
 	for c in [col_a, col_b]:
-		c.add_theme_constant_override("separation", 7)
+		c.add_theme_constant_override("separation", 5)
 		cols.add_child(c)
-	for g in KEYS.size():
-		var group: Array = KEYS[g]
-		var col := col_b if group[0] == "Your ship" else col_a
-		var head := ReachStyle.label(String(group[0]).to_upper(), 17, ReachStyle.EMBER)
-		head.add_theme_font_override("font", ReachStyle.round_bold)
-		if col.get_child_count() > 0:
-			var sp := Control.new()
-			sp.custom_minimum_size = Vector2(0, 10)
-			col.add_child(sp)
-		col.add_child(head)
-		for row: Array in group[1]:
-			var h := HBoxContainer.new()
-			h.add_theme_constant_override("separation", 10)
-			var cap := PanelContainer.new()
-			cap.add_theme_stylebox_override("panel", ReachStyle.keycap())
-			var k := ReachStyle.label(row[0], 16, ReachStyle.CHARCOAL, true)
-			k.add_theme_font_override("font", Style.mono_bold)
-			cap.add_child(k)
-			h.add_child(cap)
-			h.add_child(ReachStyle.label(row[1], 19, ReachStyle.BONE))
-			col.add_child(h)
+	var head := ReachStyle.label("KEYS  (click one, then press the new key)", 17, ReachStyle.EMBER)
+	head.add_theme_font_override("font", ReachStyle.round_bold)
+	col_a.add_child(head)
+	for row: Array in Flow.REBIND:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var cap := Button.new()
+		cap.custom_minimum_size = Vector2(92, 0)
+		cap.text = Flow.key_name(row[0])
+		cap.add_theme_font_override("font", Style.mono_bold)
+		cap.add_theme_font_size_override("font_size", 15)
+		cap.pressed.connect(func() -> void:
+			_rebinding = [row[0], cap]
+			cap.text = "press a key")
+		h.add_child(cap)
+		h.add_child(ReachStyle.label(row[1], 17, ReachStyle.BONE))
+		col_a.add_child(h)
+	var reset := Button.new()
+	reset.text = "Put every key back"
+	reset.pressed.connect(func() -> void:
+		Flow.reset_keys()
+		var at := _keys.get_index()
+		_keys.queue_free()
+		_keys = _keys_panel()
+		add_child(_keys)
+		move_child(_keys, at)
+		_show(_keys))
+	col_a.add_child(reset)
+	var pad := ReachStyle.label("GAMEPAD", 17, ReachStyle.EMBER)
+	pad.add_theme_font_override("font", ReachStyle.round_bold)
+	col_b.add_child(pad)
+	for row in [["Left stick", "walk, fly"], ["Right stick", "look, steer"], ["A", "jump, climb, thrust up"], ["Left trigger", "ship: descend"], ["X", "talk, use, read"], ["Y", "flashlight"], ["B", "crouch, skip"], ["LB / RB", "roll"], ["Click left stick", "run"], ["Click right stick", "match speed"], ["D-pad", "log, autopilot, lock, view"], ["Back", "map"], ["Start", "pause"]]:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var cap := PanelContainer.new()
+		cap.add_theme_stylebox_override("panel", ReachStyle.keycap())
+		var k := ReachStyle.label(row[0], 15, ReachStyle.CHARCOAL, true)
+		k.add_theme_font_override("font", Style.mono_bold)
+		cap.add_child(k)
+		h.add_child(cap)
+		h.add_child(ReachStyle.label(row[1], 17, ReachStyle.BONE))
+		col_b.add_child(h)
+	col_b.add_child(ReachStyle.label("Mouse: look and steer. Click: fire.\nRight mouse in the ship: look about.", 16, ReachStyle.BONE))
 	return p
+
+## [action, its button] while waiting for the key to put on it.
+var _rebinding: Array = []
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if _rebinding.is_empty() or not (e is InputEventKey and e.pressed and not e.echo):
+		return
+	var key := (e as InputEventKey).physical_keycode
+	if key != KEY_ESCAPE:
+		Flow.rebind(_rebinding[0], key)
+	(_rebinding[1] as Button).text = Flow.key_name(_rebinding[0])
+	_rebinding = []
+	get_viewport().set_input_as_handled()
 
 ## Music, effects, mouse speed, invert.
 func _settings_panel() -> Control:

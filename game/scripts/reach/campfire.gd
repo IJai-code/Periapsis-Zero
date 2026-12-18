@@ -253,6 +253,7 @@ func _flame_emitter(amount: int, life: float, size: Vector2) -> CPUParticles3D:
 	add_child(p)
 	return p
 
+const FIRE_SHEET := "res://art/reach/fire_sheet.png"
 var _cards: Array[MeshInstance3D] = []
 var _card_mats: Array[ShaderMaterial] = []
 
@@ -261,10 +262,19 @@ func _flame_cards() -> void:
 	# [width, height, x, z, seed, speed, gain]
 	# (Five, set round the middle: from above the fire is a crown of
 	# tongues, not one card edge-on.)
-	for spec in [[1.25, 1.6, 0.0, 0.0, 0.0, 1.0, 1.0], [0.85, 1.1, 0.2, -0.1, 3.7, 1.25, 0.8], [0.8, 1.0, -0.2, 0.1, 8.3, 1.15, 0.75],
-			[0.7, 0.85, 0.06, 0.22, 5.1, 1.35, 0.7], [0.7, 0.9, -0.08, -0.22, 11.9, 1.2, 0.7]]:
+	var specs := [[1.25, 1.6, 0.0, 0.0, 0.0, 1.0, 1.0], [0.85, 1.1, 0.2, -0.1, 3.7, 1.25, 0.8], [0.8, 1.0, -0.2, 0.1, 8.3, 1.15, 0.75],
+			[0.7, 0.85, 0.06, 0.22, 5.1, 1.35, 0.7], [0.7, 0.9, -0.08, -0.22, 11.9, 1.2, 0.7]]
+	# Since 2026-12-17 a simulated fire (art/godot/fire_flipbook.py) where
+	# it has been made: three cards, its frames each at its own phase.
+	var sheet: Texture2D = load(FIRE_SHEET) if ResourceLoader.exists(FIRE_SHEET) else null
+	if sheet:
+		sh = load("res://shaders/reach/campfire_flipbook.gdshader")
+		specs = [[0.95, 1.9, 0.0, 0.0, 0.0, 1.0, 1.0], [0.7, 1.4, 0.16, -0.1, 2.3, 0.9, 0.55], [0.7, 1.35, -0.15, 0.12, 4.9, 1.1, 0.55]]
+	for spec in specs:
 		var m := ShaderMaterial.new()
 		m.shader = sh
+		if sheet:
+			m.set_shader_parameter("sheet", sheet)
 		m.set_shader_parameter("seed", spec[4])
 		m.set_shader_parameter("speed", spec[5])
 		m.set_shader_parameter("gain", spec[6])

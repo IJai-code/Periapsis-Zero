@@ -271,7 +271,17 @@ func _advance() -> void:
 		_close()
 
 func _input(e: InputEvent) -> void:
-	if _layout.is_empty() or not (e is InputEventKey and e.pressed and not e.echo):
+	if _layout.is_empty():
+		return
+	if e is InputEventJoypadButton and e.pressed:
+		if e.is_action_pressed("interact") or e.is_action_pressed("jump"):
+			_advance()
+		elif e.button_index in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]:
+			_select((_sel + 1) % _verses.size())
+		elif e.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP]:
+			_select((_sel + _verses.size() - 1) % _verses.size())
+		return
+	if not (e is InputEventKey and e.pressed and not e.echo):
 		return
 	var k := (e as InputEventKey).keycode
 	if k in [KEY_E, KEY_SPACE, KEY_ENTER]:

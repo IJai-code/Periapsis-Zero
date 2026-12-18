@@ -1083,6 +1083,16 @@ func _start_player() -> void:
 			Lore.learn("hearth_codes")
 			loop.loops = maxi(loop.loops, 1)
 			loop.wake("")
+		elif beat.begins_with("spot:"):
+			# spot:<east>:<north>:<look east>:<look north>[:pitch], in the
+			# village's own metres: matched before/after views.
+			var a := beat.trim_prefix("spot:").split(":")
+			var v: Village = (planets["hearthstone"] as Planet).sites[0]
+			var xf := v.ground(Vector2(float(a[0]), float(a[1])))
+			var to := v.ground(Vector2(float(a[2]), float(a[3]))).origin
+			var at := xf.origin + xf.basis.y * 0.1
+			player.place(Transform3D(Site.upright(xf.basis.y, to - at), at), to - at)
+			player.set_pitch(float(a[4]) if a.size() > 4 else 0.0)
 		elif beat.begins_with("deck"):
 			# On the tower's deck by the Kestrel (deck:<loop s> for the hour),
 			# looking at her from her left side, ahead of the wing.
@@ -1376,30 +1386,29 @@ func goal_target() -> Dictionary:
 	return {"at": at, "label": l[5]}
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not (e is InputEventKey and e.pressed and not e.echo) or talking or _log or not player or finished:
+	if not e.is_pressed() or e.is_echo() or talking or _log or not player or finished:
 		return
-	match (e as InputEventKey).keycode:
-		KEY_L:
-			_log = ShipLog.open(self)
-			_log.closed.connect(func(): _log = null)
-		KEY_M:
-			if _map:
-				_map.close()
-			else:
-				_map = ReachMap.open(self)
-				_map.closed.connect(func(): _map = null)
-		KEY_P:
-			_photo()
-		KEY_H:
-			# The next step on the visor again, and the help page.
-			if hud:
-				hud.show_goal(20.0)
-			Hud.pause(true)
-		KEY_K:
-			if echoes:
-				echoes.wave()
-		_:
-			return
+	if e.is_action_pressed("log"):
+		_log = ShipLog.open(self)
+		_log.closed.connect(func(): _log = null)
+	elif e.is_action_pressed("map"):
+		if _map:
+			_map.close()
+		else:
+			_map = ReachMap.open(self)
+			_map.closed.connect(func(): _map = null)
+	elif e is InputEventKey and (e as InputEventKey).keycode == KEY_P:
+		_photo()
+	elif e is InputEventKey and (e as InputEventKey).keycode == KEY_H:
+		# The next step on the visor again, and the help page.
+		if hud:
+			hud.show_goal(20.0)
+		Hud.pause(true)
+	elif e is InputEventKey and (e as InputEventKey).keycode == KEY_K:
+		if echoes:
+			echoes.wave()
+	else:
+		return
 	get_viewport().set_input_as_handled()
 
 ## The village's instruments (the campfire's banjo, the signal sources
@@ -2675,7 +2684,7 @@ func _wall_test() -> void:
 	# house, and the probe must notice (else the test proves nothing).
 	var control := false
 	for t in targets:
-		if String(t[0]).begins_with("valley-house"):
+		if String(t[0]).begins_with("valley-house") or String(t[0]).contains("home_"):
 			var at: Vector3 = t[1]
 			var up := at.normalized()
 			var out: Vector3 = t[2]

@@ -83,3 +83,26 @@ sum of the pilot's choices.
 - 60 fps on the web build, measured, with numbers, every update.
 - Original: the themes of the films the user loves (time, distance, a
   child left behind), none of their plots, characters or images.
+
+## The Last House (opening, decided 2026-12-17)
+
+From the user's idea (a home that traps you, strange events, forced out to
+space), made our own:
+
+- The last sealed house in its district on Cradle's Shelf, the night the
+  district's dome fails (the giant is stripping Cradle's air).
+- The Founders' core is in the cellar for one night before it goes to the
+  Aster at dawn. It bends time near it, so the house goes wrong honestly:
+  - the clocks drift apart room by room, and the cellar's loses minutes;
+  - poured water falls slowly by the cellar stairs;
+  - frost grows on the inside of the glass;
+  - the pressure doors seal one by one.
+- The house becomes a trap. The only way out is up, to the Kestrel's pad
+  on the roof. The pilot carries the core out; Wren stays with her
+  grandfather.
+- Played as the pilot. Wren's view from her window (the existing
+  Prologue's launch) becomes the closing shot.
+- Nothing from Interstellar's devices (no bookshelf, no dust messages):
+  only the physics, time running slow near mass.
+- It teaches the time cost before Hearth explains it: you watched your
+  own kitchen clock lose time.

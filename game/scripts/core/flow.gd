@@ -33,7 +33,9 @@ const SCENES := {
 var settings := {"music": 0.6, "sfx": 0.8, "mouse": 1.0, "invert": false, "cinematic": false, "tier_web": -1, "tier_desktop": -1, "tier_lite": -1, "echoes": true,
 	# Comfort and reading: camera shake 0 to 1, interface and text size, and
 	# the film's grain and vignette.
-	"shake": 1.0, "text": 1.0, "film": false}
+	"shake": 1.0, "text": 1.0, "film": false,
+	# Rebound keys: action -> physical keycode (Controls, in Settings).
+	"keys": {}}
 var _music: AudioStreamPlayer
 var _busy := false
 ## A chapter's starting beat, from a test link or `-- --beat`.
@@ -50,11 +52,69 @@ const KEYS := {
 	"look_up": [KEY_UP], "look_down": [KEY_DOWN], "look_left": [KEY_LEFT], "look_right": [KEY_RIGHT],
 	"roll_left": [KEY_Q], "roll_right": [KEY_E],
 	"up": [KEY_SPACE], "down": [KEY_C],
-	"interact": [KEY_E, KEY_F], "boost": [KEY_SHIFT],
+	"interact": [KEY_E], "boost": [KEY_SHIFT], "light": [KEY_F], "descend": [KEY_SHIFT],
+	"match": [KEY_F], "view": [KEY_V], "assist": [KEY_R], "log": [KEY_L], "map": [KEY_M],
 	"fire": [KEY_K], "pause": [KEY_ESCAPE, KEY_P], "skip": [KEY_ENTER],
 	"crouch": [KEY_C, KEY_CTRL], "jump": [KEY_SPACE],
 	"lock": [KEY_T], "missile": [KEY_R], "warp": [KEY_G],
 }
+
+## The same actions on a gamepad (Godot's standard layout: A, B, X, Y as on
+## an Xbox pad). Sticks are [axis, sign]; buttons are ints.
+const PAD := {
+	"forward": [[JOY_AXIS_LEFT_Y, -1]], "back": [[JOY_AXIS_LEFT_Y, 1]],
+	"left": [[JOY_AXIS_LEFT_X, -1]], "right": [[JOY_AXIS_LEFT_X, 1]],
+	"look_up": [[JOY_AXIS_RIGHT_Y, -1]], "look_down": [[JOY_AXIS_RIGHT_Y, 1]],
+	"look_left": [[JOY_AXIS_RIGHT_X, -1]], "look_right": [[JOY_AXIS_RIGHT_X, 1]],
+	"up": [JOY_BUTTON_A], "jump": [JOY_BUTTON_A], "descend": [[JOY_AXIS_TRIGGER_LEFT, 1]],
+	"boost": [JOY_BUTTON_LEFT_STICK], "crouch": [JOY_BUTTON_B], "down": [JOY_BUTTON_B],
+	"interact": [JOY_BUTTON_X], "light": [JOY_BUTTON_Y], "skip": [JOY_BUTTON_B],
+	"roll_left": [JOY_BUTTON_LEFT_SHOULDER], "roll_right": [JOY_BUTTON_RIGHT_SHOULDER],
+	"pause": [JOY_BUTTON_START], "map": [JOY_BUTTON_BACK], "log": [JOY_BUTTON_DPAD_UP],
+	"warp": [JOY_BUTTON_DPAD_RIGHT], "lock": [JOY_BUTTON_DPAD_LEFT], "view": [JOY_BUTTON_DPAD_DOWN],
+	"match": [JOY_BUTTON_RIGHT_STICK], "assist": [JOY_BUTTON_Y],
+	"fire": [[JOY_AXIS_TRIGGER_RIGHT, 1]],
+}
+## What the Controls screen lets a player rebind, in its order, with names.
+const REBIND := [["forward", "Forward"], ["back", "Back"], ["left", "Left"], ["right", "Right"],
+	["jump", "Jump / climb"], ["boost", "Run"], ["interact", "Talk, use, read"], ["light", "Flashlight"],
+	["descend", "Ship: descend"], ["roll_left", "Roll left"], ["roll_right", "Roll right"],
+	["map", "Map"], ["log", "Ship's log"], ["warp", "Autopilot"], ["lock", "Lock target"],
+	["match", "Match speed"], ["view", "Ship: view"], ["assist", "Ship: flight assist"]]
+
+## The key on an action now (its first keyboard key), as a name.
+func key_name(action: String) -> String:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			return OS.get_keycode_string((e as InputEventKey).physical_keycode)
+	return "-"
+
+## Put `key` on `action` in place of its keyboard keys; saved.
+func rebind(action: String, key: Key) -> void:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			InputMap.action_erase_event(action, e)
+	var k := InputEventKey.new()
+	k.physical_keycode = key
+	InputMap.action_add_event(action, k)
+	var keys: Dictionary = settings.keys.duplicate()
+	keys[action] = int(key)
+	settings.keys = keys
+	apply_settings()
+
+## Every key back as it shipped.
+func reset_keys() -> void:
+	settings.keys = {}
+	for action in REBIND:
+		var a: String = action[0]
+		for e in InputMap.action_get_events(a):
+			if e is InputEventKey:
+				InputMap.action_erase_event(a, e)
+		for k in KEYS[a]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(a, ev)
+	apply_settings()
 
 ## The mouse belongs to the game whenever something that steers by it is
 ## active (the walking pilot, the ship: group "mouse_look", `wants_mouse()`)
@@ -107,6 +167,18 @@ func _ready() -> void:
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
 	InputMap.action_add_event("missile", right)
+	for action in PAD:
+		for p in PAD[action]:
+			if p is Array:
+				var ax := InputEventJoypadMotion.new()
+				ax.axis = p[0]
+				ax.axis_value = float(p[1])
+				InputMap.action_add_event(action, ax)
+			else:
+				var b := InputEventJoypadButton.new()
+				b.button_index = p
+				InputMap.action_add_event(action, b)
+		InputMap.action_set_deadzone(action, 0.2)
 	var c := ConfigFile.new()
 	if c.load(SETTINGS) == OK:
 		for k in settings:
@@ -756,6 +828,14 @@ func music_db() -> float:
 	return _db(settings.music)
 
 func apply_settings() -> void:
+	for a in settings.get("keys", {}):
+		if InputMap.has_action(a):
+			for e in InputMap.action_get_events(a):
+				if e is InputEventKey:
+					InputMap.action_erase_event(a, e)
+			var k := InputEventKey.new()
+			k.physical_keycode = int(settings.keys[a])
+			InputMap.action_add_event(a, k)
 	if _music.playing:
 		_music.volume_db = _db(settings.music)
 	get_tree().root.content_scale_factor = clampf(float(settings.get("text", 1.0)), 0.8, 1.5)

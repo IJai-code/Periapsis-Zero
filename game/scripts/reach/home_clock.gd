@@ -42,15 +42,26 @@ const MESSAGES := [
 	[0.15, "Wren, 9", "Grandad says you can't hear me yet, but the relay keeps everything. So: hi. I did the airlock drill and I was fastest. I'm keeping a list of things to tell you. This is number one."],
 	[1.5, "Wren, 10", "I'm ten. Grandad made a cake out of ration bars. It was bad and we ate all of it. The council says the Kestrel came through the Fold all right. Mum would have said you're showing off. Are you?"],
 	[3.5, "Colony Council", "Scrubber stack two has failed. North ring sealed; families moved inward. Reserve now thirty-six years. The core is our only way out. Godspeed."],
-	[6.0, "Wren, 15", "Two more birthdays. I drive the rover on the outer ring now and I've only hit one wall. I listen to your reports at night like they're stories. You sounded tired in the last one. Eat something."],
+	[6.0, "Wren, 15", "Two more birthdays. I drive the rover on the outer ring now and I've only hit one wall, and the wall started it. Ines and I built a radio out of a dead scrubber controller. It gets the relay, and one station that only reads weather for a city that isn't there any more. We like that one best."],
 	[9.0, "Wren, 18", "I'm on the air crew now. I fix the things that keep us breathing, which is funny, because so are you. Grandad died in the spring. He wasn't scared. He said he was proud of you, and to tell you to look at things properly. So: look properly."],
 	[13.0, "Colony Council", "Reserve twenty-seven years. On the strength of your reports, the council has voted to start building barges for a crossing."],
-	[17.0, "Wren, 26", "Something I should say plainly. When I was small I was angry you went. I'm not now; I'd have gone too. I've read every report you sent. You were close at the comet. Go back and look again."],
+	[17.0, "Wren, 26", "Something I should say plainly. When I was small I was angry you went. I'm not now; I'd have gone too. I've read every report you sent, and I have notes on your landings. Ines says I'm not allowed to send them. I'm sending one: slower."],
 	[22.0, "Wren, 31", "I run the air crew now. Reserve eighteen. We're rationing light, so the ring is all lanterns and long shadows, and the night shift has started singing. They play your messages too. They're popular. Don't let it go to your head."],
 	[27.0, "Wren, 36", "The barges are finished. Nine of them, for six thousand people. I painted a kestrel on the side of mine. Nobody asked permission. We're ready when you are."],
 	[33.0, "Wren, 42", "I have a daughter. She's nine. Her name is Sadie. She wants to know if the Reach has weather. I said I'd ask. Does it?"],
-	[38.0, "Wren, 47", "The reserve's low and we're all in the core ring now, warm and crowded and mostly fine. If you get this: what you're doing out there matters to us, and so do you. Take the time to do it right. Then come home."],
+	[38.0, "Wren, 47", "We're all in the core ring now, warm and crowded and mostly fine. Sadie runs a betting pool on when your next report comes in. She's winning, and she's insufferable about it. I told her you'd want to know. Fly well."],
 ]
+
+## On Hearthstone, within a few hundred metres of its ground: where the
+## relay mast is, and where Wren's own answers wait for you.
+func _at_hearth() -> bool:
+	var sys: ReachSystem = reach.system
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not sys.bodies.has("hearthstone"):
+		return false
+	var b: ReachBody = sys.bodies["hearthstone"]
+	var p := cam.global_position
+	return p.distance_to(sys.world("hearthstone")) < b.radius + 400.0
 
 ## Checks start Home's clock fresh and never save it (a test save that ran
 ## the air out would end every later check's run).
@@ -62,6 +73,13 @@ const STORY := [
 	["ash_hale", "Colony Council", "Your report on Captain Hale reached us. He was carrying the only core we ever found. Everything we are is in that crate. Whatever it costs."],
 	["ph_shrine", "Colony Archive", "We ran the Founders' recording you sent through the archive. The calendar in it is ours: the colony's, not Hearth's. The voices match no one living. It is a hundred years old, and it was made by people from Home. We cannot explain it."],
 	["ash_core", "Wren", "They said you have it. The core. Everyone in the ring cheered. I cried, the good kind. Then I went back to work, because the scrubbers don't care."],
+	# Wren's own answers to what you find: held at Hearth's relay mast, so
+	# they are what is waiting when you come home (see `_home_only`).
+	["ash_vex", "Wren", "A salvager called Vex, camped by a wreck with drums? Ines says that's the most romantic thing she's ever heard. I said it sounds cold and she should check her seals. We're not speaking. Tell Vex the air crew says hello. And to check her seals."],
+	["ash_hale", "Wren", "Grandad listened to the Aster's captain on your report three times. Then he went and sat in the hydroponics bay, which is where he goes to be quiet. He says to tell you Hale was a good man and a terrible card player. He knew him. I didn't know that."],
+	["verd_cargo", "Wren", "The archive put your Verdance pictures on the big screen in the commons. Waterfalls. Real ones. Mrs Adeyemi cried and then said the colour was wrong, because she's like that. The colour was right. I checked it against nothing, because there's nothing here to check it against."],
+	["ph_moves", "Wren", "A moon that moves when nobody's looking. Grandad says that's just like you. He is very pleased with that one. He has said it four times today."],
+	["hearth_lantern", "Wren", "You met an astronomer! Ask him whether the Lantern has spots. I have a bet with Ines. If it has spots I win her dessert ration for a month, so: it has spots. Please."],
 	["wan_door", "Wren", "The archive says the Founders talk about the Nadir like a door, not a grave. 'Past the edge, time folds.' If that's what you're thinking of doing, don't you dare do it without telling me."],
 ]
 var _told: Array = []
@@ -94,13 +112,19 @@ func _process(dt: float) -> void:
 	for st in STORY:
 		if not st[0] in _told and Lore.known(st[0]):
 			_told.append(st[0])
-			_held.append([years, st[1], st[2]])
+			_held.append([years, st[1], st[2], st[1] == "Wren"])
 			if not _volatile:
 				Flow.set_progress("home_told", _told)
 	# Messages wait at the relay while you are deep in the well.
 	_deliver_in -= dt
-	if _held.size() > 0 and sys.dilation < 1.4 and _deliver_in <= 0.0 and not reach.loop.ending:
-		var m: Array = _held.pop_front()
+	var at_home := _at_hearth()
+	var pick := -1
+	for i in _held.size():
+		if not (_held[i].size() > 3 and _held[i][3]) or at_home:
+			pick = i
+			break
+	if pick >= 0 and sys.dilation < 1.4 and _deliver_in <= 0.0 and not reach.loop.ending:
+		var m: Array = _held.pop_at(pick)
 		_s_msgs += 1
 		transmission.emit(m[1], m[2])
 		var hud: ReachHud = reach.hud

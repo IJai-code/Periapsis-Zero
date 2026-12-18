@@ -162,15 +162,19 @@ func _fill_menu() -> void:
 	else:
 		var loops := int(Flow.progress("reach_loops", 0))
 		var begun: bool = Flow.progress(PROLOGUE_SEEN, false)
-		if not begun:
-			# The story starts on the last night, as Wren: for everyone,
-			# with a ship's log from the Reach or without.
+		if not begun and loops == 0:
+			# The story starts on the last night, as Wren, and goes on to
+			# Hearth's campfire, three days through the Fold.
 			_button("Begin", func(): Flow.go("wren"))
+		elif not begun:
+			_button("Begin: the last night", func(): Flow.go("wren"))
 		else:
-			_button("Continue: the Ladder", func(): Flow.go("slope"))
+			_button("Continue", func(): Flow.go("reach"))
 			_button("The Last Night again", func(): Flow.go("wren"))
-		if loops > 0:
+		if loops > 0 and not begun:
 			_button("Continue in the Reach", func(): Flow.go("reach"))
+		# Not finished: the Founders' Ladder, near the Nadir.
+		_button("The Ladder (unfinished)", func(): Flow.go("slope"))
 		var done: bool = Flow.progress("prologue_done", false)
 		var seen: bool = Flow.progress("intro_seen", false)
 		var chapter: String = Flow.progress("chapter", "hearth" if done else ("corridor" if seen else "intro"))

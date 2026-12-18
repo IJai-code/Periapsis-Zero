@@ -479,31 +479,31 @@ func _unhandled_input(e: InputEvent) -> void:
 			_look = Vector2(clampf(_look.x - rel.x * s, -2.6, 2.6), clampf(_look.y - rel.y * s, -1.2, 1.1))
 		else:
 			_mouse += rel
-	elif e is InputEventKey and e.pressed and not e.echo:
-		match (e as InputEventKey).keycode:
-			KEY_E:
-				if landed:
-					leave()
-				else:
-					var r := get_tree().get_first_node_in_group("reach_root")
-					if r:
-						r.hud.caption("Land first to leave the seat.", 2.0)
-			KEY_V:
-				_view_chase = not _view_chase
-				_cameras()
-			KEY_T:
-				_lock()
-			KEY_G:
-				if autopilot:
-					_autopilot_off("Autopilot off. She is yours.")
-				else:
-					start_autopilot()
-			KEY_R:
-				assist = not assist
-				Sfx.play("click", -8.0, 1.2 if assist else 0.8)
-				var r := get_tree().get_first_node_in_group("reach_root")
-				if r:
-					r.hud.caption("Flight assist on: no drift, no falling, a hover near the ground." if assist else "Flight assist off: just you and Newton.", 2.5)
+	elif e.is_echo() or not e.is_pressed():
+		return
+	elif e.is_action_pressed("interact"):
+		if landed:
+			leave()
+		else:
+			var r := get_tree().get_first_node_in_group("reach_root")
+			if r:
+				r.hud.caption("Land first to leave the seat.", 2.0)
+	elif e.is_action_pressed("view"):
+		_view_chase = not _view_chase
+		_cameras()
+	elif e.is_action_pressed("lock"):
+		_lock()
+	elif e.is_action_pressed("warp"):
+		if autopilot:
+			_autopilot_off("Autopilot off. She is yours.")
+		else:
+			start_autopilot()
+	elif e.is_action_pressed("assist"):
+		assist = not assist
+		Sfx.play("click", -8.0, 1.2 if assist else 0.8)
+		var r := get_tree().get_first_node_in_group("reach_root")
+		if r:
+			r.hud.caption("Flight assist on: no drift, no falling, a hover near the ground." if assist else "Flight assist off: just you and Newton.", 2.5)
 
 func _physics_process(dt: float) -> void:
 	if _dead or not system:
@@ -518,9 +518,9 @@ func _physics_process(dt: float) -> void:
 	assist_doing = ""
 	if piloted and not _moving and not hold:
 		var t := Vector3(
-			float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A)),
-			float(Input.is_key_pressed(KEY_SPACE)) - float(Input.is_key_pressed(KEY_SHIFT)),
-			float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W)))
+			Input.get_action_strength("right") - Input.get_action_strength("left"),
+			Input.get_action_strength("up") - Input.get_action_strength("descend"),
+			Input.get_action_strength("back") - Input.get_action_strength("forward"))
 		var hands := t.length() > 0.01
 		if _auto_lift > 0.0:
 			_auto_lift -= dt
@@ -531,7 +531,7 @@ func _physics_process(dt: float) -> void:
 		if t.y > 0.0 and _can_lift() and not _lit:
 			autopilot = false
 			_ignite()
-		var roll := float(Input.is_key_pressed(KEY_Q)) - float(Input.is_key_pressed(KEY_E))
+		var roll := Input.get_action_strength("roll_left") - Input.get_action_strength("roll_right")
 		# Any hand on the controls takes her back from the autopilot.
 		if autopilot and (hands or _stick.length() > 0.25 or roll != 0.0):
 			_autopilot_off("Autopilot off. She is yours.")
@@ -540,7 +540,7 @@ func _physics_process(dt: float) -> void:
 			acc = _autopilot_step(dt, g)
 			_mouse = Vector2.ZERO
 		else:
-			if Input.is_key_pressed(KEY_F) and target != "":
+			if Input.is_action_pressed("match") and target != "":
 				t = _match(dt)
 			acc = Vector3(t.x * SIDE, t.y * SIDE, (MAIN if t.z < 0.0 else SIDE) * t.z) * tune()
 			if assist:
@@ -1149,6 +1149,9 @@ func _process(dt: float) -> void:
 	# The mouse's movement this frame as a rate, eased over ~60 ms.
 	if piloted and not _moving and not hold and not launching and dt > 0.0:
 		var sens := 0.0016 * float(Flow.settings.mouse)
+		# A stick (or the arrow keys) steers as a held rate.
+		var lk := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		_mouse += Vector2(lk.x, -lk.y if Flow.settings.invert else lk.y) * (TURN_MAX / sens) * dt
 		var inst := (_mouse * sens / maxf(dt, 1.0 / 240.0)).limit_length(TURN_MAX)
 		_stick = _stick.lerp(inst, 1.0 - exp(-dt / 0.06))
 	else:
