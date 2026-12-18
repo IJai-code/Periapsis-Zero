@@ -465,6 +465,8 @@ func _material_zoo(cam: Camera3D) -> void:
 	lamps[0].visible = false
 	for f in 2:
 		await get_tree().process_frame
+	if Flow.on_web():
+		JavaScriptBridge.eval("window.pzZoo = '%d of %d in %d ms'" % [made, total, Time.get_ticks_msec() - t0], true)
 	if "--count" in OS.get_cmdline_user_args():
 		print("ZOO %d plain, %d multimesh materials" % [plain.size(), multi.size()])
 		var kinds := {}

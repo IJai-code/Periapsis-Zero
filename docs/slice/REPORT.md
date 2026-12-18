@@ -72,7 +72,14 @@ Measured in the browser on this Mac, before and after the change.
 
 **Shaders.** The 96 materials make about 55 unique shaders: about 18 standard-material combinations and about 35 custom shaders. Each compiles in up to three lighting variants.
 
-**Loading.** From a clean browser profile it takes about 70 s to reach a picture you can play. Frames during shader warm-up reach 5.5 s, with stutters up to 133 ms before it settles. The breakdown:
+**Loading, measured again on 2026-12-18.** The warm-up now publishes `window.pzZoo`, saying how many materials it warmed and how long it took.
+- **This Mac, warm shader cache:** 97 of 97 warmed in 5.1 s, playable by about 20 s. macOS keeps Chrome's compiled Metal shaders between runs, even with a fresh Chrome profile.
+- **This Mac, cold:** the first measurement this session, about 70 s.
+- **Chrome's software renderer, as a weak-PC stand-in:** 10 fps; only 69 of 97 warmed within the warm-up's 25 s budget, and the rest compile during play (stutters up to 130 ms).
+
+I tried compiling in smaller batches. Old and new settings measured the same in both cases, so I reverted it.
+
+**Loading, first measurement.** From a clean browser profile it takes about 70 s to reach a picture you can play. Frames during shader warm-up reach 5.5 s, with stutters up to 133 ms before it settles. The breakdown:
 - About 4.5 s is building the worlds, measured natively. The worst step is "before planet phantom" at 750 ms; the grass is 521 ms.
 - Most of the rest is the browser compiling 94 materials in three lighting variants each.
 
