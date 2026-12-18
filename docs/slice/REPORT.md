@@ -106,7 +106,7 @@ Materials are scans (ambientCG, CC0) with ambient occlusion baked. It's 25k tria
 - The new `hold` beat stands you behind it. Shot: `after/hold-45s.png`.
 - The wreck's fires use the simulated flame frames now, instead of square particles.
 
-The Godot check suite passes 79 of 79 (2026-12-18). The help screen's check expected the old heading "EVERY MORNING FROM NOW ON" and is updated to the new one.
+The Godot check suite passes 81 of 81 (2026-12-18, with the Last House's two). The help screen's check expected the old heading "EVERY MORNING FROM NOW ON" and is updated to the new one.
 - Shots from the same spot: `before/wreck-45s.png` and `after/wreck-45s.png`, plus a close view of the plating in `after/wreck-side-45s.png`. 302 draws, 60 fps.
 
 **Wren.**
@@ -120,7 +120,19 @@ The Godot check suite passes 79 of 79 (2026-12-18). The help screen's check expe
 
 **Opening.** The Prologue now ends at Hearth's fire. The title shows Begin, then Continue. The Ladder is marked unfinished.
 
-**Story.** The Last House opening (from your idea) is written into `docs/periapsis-zero.md`; it isn't built yet.
+**The Last House (built 2026-12-18).** Your idea, made our own, is now the opening: Begin starts it, and a returning player has a "The Last House" button under Continue.
+- You play the pilot on the night Cradle's Shelf loses its dome, 22:12. The set is `art/godot/last_house.py`: a common room and kitchen, a hall with pressure doors and the roof-hatch ladder, and a steep stair into a cellar cut in rock, where the Founders' core sits on its cradle.
+- Time runs slow near the core, and you can see it. The three wall clocks drift apart; the cellar's loses most. The cellar tap's drops fall slowly. Your watch disagrees with the kitchen clock once you've been downstairs.
+- Taking the core seals the house behind you and frost grows on the window. Wren talks to you through her door (awake, making a list of the noises; her grandfather asleep in the chair). Knock with the core and she opens it, and the night goes on as hers, in the existing Prologue.
+- Not built yet: the roof and the pad (the ladder answers in words), sound for the seal and the drip, Wren in person at her door.
+- A headless tour checks it and is in the suite: the stair walked on foot (4.8 s up), both floors held, the doors sealed, the cellar clock losing time.
+- 73.5k triangles, 41 draws, 60 fps, worst frame 16 ms in the browser on this Mac.
+
+**A bug in the light baking, found and fixed.** Two faults in `bake_kit.light_map`; both are fixed:
+- It baked through the meshes' texture UVs instead of their light-map UVs, because Blender writes a bake through the active UV map. So the Slope's lift car and ladder deck had light maps that were one face stretched over everything; their exposures (2.2, 2.6) had been raised to hide how dim that was.
+- A diffuse bake of a metal records nothing. The scanned plates' bare-metal patches came out as black holes in the light. Metals are now baked as if painted and then put back.
+
+The lift car, ladder deck and Last House are re-baked, and the Slope's exposures are back near 1.0 (car 0.8, deck 0.6).
 
 ## Measurements
 
@@ -157,7 +169,7 @@ This is unchanged so far, and it's what nearly froze your Mac. A returning visit
 ## What was played
 
 I haven't played the slice by hand from start to finish. These ran from a clean save:
-- **The Godot check suite:** 79 of 79 headless checks pass. They include the story by teleport (mine, recorder, vault, core, song, Engine, ending), waking in the seat, walking to Mara, the walls and the help screen.
+- **The Godot check suite:** 81 of 81 headless checks pass. They include the story by teleport (mine, recorder, vault, core, song, Engine, ending), waking in the seat, walking to Mara, the walls and the help screen.
 - **Browser runs** (fresh Chrome profile each, this Mac):
   - the Hearth wake, Mara's home, the fire and the well;
   - the launch and an autopilot flight to Ashfall;
@@ -182,8 +194,8 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 - **Ground and grass.** These are the old ones. The crystal rock in the square is gone (it was an ore lode, now rebuilt and kept away from homes); the crates by the fire were already scans.
 - **People and animation** are unchanged. On the web they're the lighter bodies; the HD ones are desktop only.
 - **Loading.** Still slow when the browser hasn't compiled the shaders before: about 70 s cold on this Mac, about 20 s warm. A weak PC compiles about two thirds of the shaders in the warm-up's budget and the rest during play. The fix is architectural: build and warm each world when you fly to it, not all at load.
-- **The Last House opening** is designed but not built.
-- **Download.** A new player gets about 42 MB before they can play. The Reach's 106 MB streams during the prologue; a fast player may wait for it.
+- **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.
+- **Download.** A new player now gets 49.0 MB gzipped before they can play (first pack 38.9 MB, engine 10.1 MB), with the Last House in it. That's under the 50 MB line, but only just: the house's props were cut to 60% of their triangles to get there. The Reach's 106 MB streams during the prologue; a fast player may wait for it.
 - **Fidelity.** Nothing is near the GTA VI benchmark yet, and I'm not claiming that.
 
 ## Images
@@ -194,6 +206,8 @@ The before shots are in `docs/slice/before/` and the after shots in `docs/slice/
 - `mara-close-80s`: Mara's porch, close.
 
 The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
+- `liftcar-25s`: the Slope's lift car before and after the bake fix.
+- The Last House, after only: `lasthouse-opening-22s`, `lasthouse-room-25s`, `lasthouse-hall-25s` and `lasthouse-cellar-25s`.
 
 ## Next production step
 

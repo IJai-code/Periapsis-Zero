@@ -72,9 +72,12 @@ const WREN := [
 func _ready() -> void:
 	_environment()
 	car = LiftCar.new()
-	car.exposure = 2.2
+	# The light maps hold the path tracer's light (since bake_kit bakes
+	# through the light-map UVs): shown near 1.0.
+	car.exposure = 0.8
 	add_child(car)
 	deck = LadderDeck.new()
+	deck.exposure = 0.6
 	add_child(deck)
 	deck.show_stop(0)
 	deck.visible = false
@@ -98,6 +101,11 @@ func _ready() -> void:
 		cam.position = Vector3(float(p[5]) if p.size() > 5 else 0.0, 1.66, float(p[6]) if p.size() > 6 else 0.9)
 		cam.near = 0.04
 		cam.make_current()
+		if p.size() > 7 and p[7] == "deck":
+			# The door open on a stop's deck, for a look at it.
+			deck.visible = true
+			deck.show_stop(int(p[1]))
+			car.open_door(true)
 		film = Film.new()
 		cam.add_child(film)
 		Flow.scene_ready()
@@ -285,7 +293,7 @@ func _place_below() -> void:
 	var their := BakedSet.new()
 	their.glb = "res://art/slope/lift_car.glb"
 	their.lightmap = "res://art/slope/lift_car_lightmap.png"
-	their.exposure = 2.6
+	their.exposure = 1.2
 	below.add_child(their)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0, 1.8, 0)

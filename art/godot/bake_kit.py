@@ -408,7 +408,25 @@ def light_map(baked, image_name, size, samples, out_png, lm_max=24.0, gamma=3.0)
     scene.render.bake.margin = 6
     for ob in baked:
         ob.data.uv_layers['lm'].active = True
+    # A diffuse bake of a metal records nothing (metal has no diffuse), so a
+    # scanned plate's bare-metal patches would come out as holes in the
+    # light. The light map is the light arriving, whatever the surface:
+    # metals are baked as if painted, then put back.
+    metals = []
+    for m in {slot.material for ob in baked for slot in ob.material_slots if slot.material and slot.material.node_tree}:
+        for n in m.node_tree.nodes:
+            if n.type == 'BSDF_PRINCIPLED':
+                inp = n.inputs['Metallic']
+                links = [(l.from_socket, l) for l in inp.links]
+                metals.append((m, inp, inp.default_value, [fs for fs, _ in links]))
+                for _, l in links:
+                    m.node_tree.links.remove(l)
+                inp.default_value = 0.0
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, use_clear=True)
+    for m, inp, v, froms in metals:
+        inp.default_value = v
+        for fs in froms:
+            m.node_tree.links.new(fs, inp)
     for ob in baked:
         ob.data.uv_layers[0].active = True
 
