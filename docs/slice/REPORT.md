@@ -168,6 +168,21 @@ This is unchanged so far, and it's what nearly froze your Mac. A returning visit
 - the village wall test failed because the woodpile sat where the new porch is; I moved it (133 tries, 0 inside);
 - the help check expected the old heading, renamed on purpose.
 
+**Graphics memory in the Reach halved (2026-12-18).** I counted, in the browser, where the Reach's memory goes (`?texmem`, which publishes `window.pzTex`).
+- 612 MB of it was textures, because every web texture was lossy WebP: a browser keeps one as plain RGBA, 5.3 MB for each 1024² colour map, and decodes it on the main thread as it loads.
+- Textures the Reach draws that aren't in the first download are now GPU block-compressed (S3TC). The split step lists both sets: `build/first-pack-sources.json`, and `build/reach-drawn-sources.json` from `--texlist`.
+- The first minutes stay WebP, small to download. So do the sky panoramas (a GPU once misread one and showed a green sky), the light maps and the cockpit's printed panels.
+
+| At the Reach's start, Chrome, M4 Air | Before | After |
+|---|---|---|
+| Graphics memory | 609 MB | 305 MB |
+| Textures in it | 612 MB (estimate) | 194 MB |
+| JS heap | 412 MB | 390 MB |
+| First download, gzipped with the engine | 49.4 MB | 47.6 MB |
+| Later pack, streamed (raw / gzipped) | 91 MB | 152 / 122 MB |
+
+The cost is the later pack: 61 MB more to stream. Block-compressing every texture that isn't in the first download was tried first. It added 130 MB to the stream and raised the heap to 531 MB, because most of those textures are never drawn in the Reach. Matched shots (Vex's camp, the hold) look the same; frame times are unchanged (60 fps, worst 16 ms).
+
 ## What was played
 
 I haven't played the slice by hand from start to finish. These ran from a clean save:
@@ -195,9 +210,9 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 - **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
 - **Ground and grass.** These are the old ones. The crystal rock in the square is gone (it was an ore lode, now rebuilt and kept away from homes); the crates by the fire were already scans.
 - **People and animation** are unchanged. On the web they're the lighter bodies; the HD ones are desktop only.
-- **Loading.** Still slow when the browser hasn't compiled the shaders before: about 70 s cold on this Mac, about 20 s warm. A weak PC compiles about two thirds of the shaders in the warm-up's budget and the rest during play. The fix is architectural: build and warm each world when you fly to it, not all at load.
+- **Loading.** Textures no longer decode on the main thread in the Reach, and graphics memory is about half. Still slow when the browser hasn't compiled the shaders before: about 70 s cold on this Mac, about 20 s warm. A weak PC compiles about two thirds of the shaders in the warm-up's budget and the rest during play. The fix is architectural: build and warm each world when you fly to it, not all at load.
 - **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.
-- **Download.** A new player now gets 49.4 MB gzipped before they can play (first pack 39.3 MB, engine 10.1 MB), with the Last House in it. That's under the 50 MB line, but only just: the house's props were cut to 60% of their triangles to get there. The Reach's 106 MB streams during the prologue; a fast player may wait for it.
+- **Download.** A new player now gets 47.6 MB gzipped before they can play (first pack 37.5 MB, engine 10.1 MB), with the Last House in it. That's under the 50 MB line; the house's props were cut to 60% of their triangles to help. The Reach's 152 MB (122 MB gzipped) streams during the Last House and the Prologue. A returning player who presses Continue waits for all of it.
 - **Fidelity.** Nothing is near the GTA VI benchmark yet, and I'm not claiming that.
 
 ## Images

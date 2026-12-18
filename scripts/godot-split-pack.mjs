@@ -48,6 +48,16 @@ for (const [scene, args, until] of [['title', [], 90], ['lasthouse', ['--lasthou
   if (scene === 'lasthouse' && !/LASTHOUSE done/.test(log)) throw new Error('the Last House tour did not finish: the first pack would be incomplete')
 }
 if (loaded.size < 100) throw new Error(`only ${loaded.size} files loaded: the trace failed`)
+// The build reads this to keep the first minutes' textures small to download
+// (lossy WebP) and block-compress the rest (scripts/godot-build.mjs).
+writeFileSync(join(root, 'build/first-pack-sources.json'), JSON.stringify([...loaded].filter((p) => /\.(png|jpg|jpeg|webp|exr|hdr)$/i.test(p)).sort(), null, 1))
+// And the textures the Reach draws: the ones worth block-compressing.
+{
+  const r = spawnSync(GODOT, ['--headless', '--path', game, 'res://scenes/reach.tscn', '--', '--texlist'], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 26 })
+  const drawn = [...((r.stdout ?? '').matchAll(/^TEXUSE res:\/\/(\S+)$/gm))].map((m) => m[1])
+  if (!/TEXUSE done/.test(r.stdout ?? '') || drawn.length < 100) throw new Error(`the Reach's texture list failed (${drawn.length})`)
+  writeFileSync(join(root, 'build/reach-drawn-sources.json'), JSON.stringify([...new Set(drawn)].sort(), null, 1))
+}
 
 // 2. The exported pack's directory.
 const pckPath = join(out, 'index.pck')

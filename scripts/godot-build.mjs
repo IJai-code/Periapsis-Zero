@@ -70,7 +70,24 @@ function webLimit(file, name, big) {
   return shade ? 512 : 1024
 }
 
+// What the first download loads (the title, the Last House, the Prologue),
+// as the last split traced it (scripts/godot-split-pack.mjs). Everything
+// else streams later, and there GPU block compression (S3TC) is worth its
+// larger download: a lossy WebP is kept as plain RGBA in video memory and
+// decoded on the main thread as it loads, a block-compressed one is used as
+// it is, at a quarter to an eighth of the memory. In the Reach that was
+// about 610 MB of textures. Without the list (a fresh checkout) every web
+// texture stays WebP, as before.
+// Only what the Reach draws (build/reach-drawn-sources.json, from the same
+// split): a texture no scene draws there would cost the download and save
+// nothing.
+const firstList = join(root, 'build/first-pack-sources.json')
+const drawnList = join(root, 'build/reach-drawn-sources.json')
+const first = target === 'web' && existsSync(firstList) && existsSync(drawnList) ? new Set(JSON.parse(readFileSync(firstList, 'utf8'))) : null
+const drawn = first ? new Set(JSON.parse(readFileSync(drawnList, 'utf8'))) : null
+
 let changed = 0
+let blocked = 0
 for (const file of textures) {
   const name = file.split('/').pop()
   const big = /earth_(day|night|clouds_hd)|grass-cards/.test(name)
@@ -81,6 +98,8 @@ for (const file of textures) {
   const sky = file.includes('/art/sky/')
   const want = sky
     ? { 'compress/mode': target === 'web' ? 1 : 0, 'compress/lossy_quality': 0.85, 'mipmaps/generate': 'true', 'process/size_limit': /space-reach/.test(name) ? 4096 : 2048, 'compress/normal_map': 2, 'detect_3d/compress_to': 0 }
+    : target === 'web' && first && drawn.has(file.slice(game.length + 1).replace(/\.import$/, '')) && !first.has(file.slice(game.length + 1).replace(/\.import$/, ''))
+    ? { 'compress/mode': 2, 'mipmaps/generate': 'true', 'process/size_limit': webLimit(file, name, big), 'compress/normal_map': normal ? 1 : 0 }
     : target === 'web'
     ? { 'compress/mode': 1, 'compress/lossy_quality': 0.78, 'mipmaps/generate': 'true', 'process/size_limit': webLimit(file, name, big), 'compress/normal_map': 0 }
     : { 'compress/mode': 2, 'mipmaps/generate': 'true', 'process/size_limit': big || /skin|male_diffuse|female_diffuse/i.test(name) ? 4096 : 1024, 'compress/normal_map': normal ? 1 : 0 }
@@ -92,7 +111,7 @@ for (const file of textures) {
   // The cockpit's printed panels are small text: kept sharp (2048, never
   // block-compressed, lossy only lightly on the web).
   if (/cockpit-panels/.test(name)) Object.assign(want, target === 'web'
-    ? { 'compress/lossy_quality': 0.92, 'process/size_limit': 2048 }
+    ? { 'compress/mode': 1, 'compress/lossy_quality': 0.92, 'process/size_limit': 2048 }
     : { 'compress/mode': 0, 'process/size_limit': 2048, 'detect_3d/compress_to': 0 })
   // A baked light map (the Prologue's room: path-traced light, encoded) is
   // data: never block-compressed or taken for a normal map; lossy only lightly.
@@ -106,8 +125,9 @@ for (const file of textures) {
     text = re.test(text) ? text.replace(re, `${k}=${v}`) : text.replace('[params]\n', `[params]\n\n${k}=${v}`)
   }
   if (text !== before) { writeFileSync(file, text); changed++ }
+  if (target === 'web' && want['compress/mode'] === 2) blocked++
 }
-console.log(`${target}: ${changed} of ${textures.length} textures set for this target`)
+console.log(`${target}: ${changed} of ${textures.length} textures set for this target${first ? `; ${blocked} block-compressed (drawn in the Reach, not in the first download)` : ''}`)
 if (changed) godot('--import')
 
 // Stamp the build with its commit's time; the web build publishes the same

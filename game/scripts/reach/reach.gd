@@ -506,8 +506,19 @@ func _material_zoo(cam: Camera3D) -> void:
 	lamps[0].visible = false
 	for f in 2:
 		await get_tree().process_frame
+	if "--texlist" in OS.get_cmdline_user_args():
+		# The textures the Reach draws, for the web build's choice of which
+		# to block-compress (scripts/godot-split-pack.mjs).
+		for t: Texture2D in _textures_in_use().values():
+			if t.resource_path != "":
+				print("TEXUSE " + t.resource_path)
+		print("TEXUSE done")
+		get_tree().quit()
+		return
 	if Flow.on_web():
 		JavaScriptBridge.eval("window.pzZoo = '%d of %d in %d ms'" % [made, total, Time.get_ticks_msec() - t0], true)
+		if str(JavaScriptBridge.eval("location.search", true)).contains("texmem"):
+			_texmem.call_deferred()
 	if "--count" in OS.get_cmdline_user_args():
 		print("ZOO %d plain, %d multimesh materials" % [plain.size(), multi.size()])
 		var kinds := {}
@@ -663,6 +674,66 @@ func _build_sites(backdrop := false) -> void:
 
 ## Static caches hold resources; let them go with the scene, or the
 ## engine reports them as leaked at exit.
+## ?texmem on the web: the textures the scene's materials use, by their
+## graphics memory (estimated from size and format, mips counted), biggest
+## first, as window.pzTex. A debugging aid: where the memory goes.
+func _textures_in_use() -> Dictionary:
+	var seen := {}
+	var add := func(t) -> void:
+		if t is Texture2D and t.get_rid().is_valid():
+			seen[t.get_rid()] = t
+	var from_mat := func(m) -> void:
+		if m is BaseMaterial3D:
+			for prop in ["albedo_texture", "normal_texture", "roughness_texture", "metallic_texture", "emission_texture", "ao_texture", "orm_texture", "detail_albedo", "detail_normal", "heightmap_texture"]:
+				add.call(m.get(prop))
+		elif m is ShaderMaterial and m.shader:
+			for u in m.shader.get_shader_uniform_list():
+				add.call(m.get_shader_parameter(u.name))
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var g := n as GeometryInstance3D
+		from_mat.call(g.material_override)
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+			for i in (g as MeshInstance3D).get_surface_override_material_count():
+				from_mat.call((g as MeshInstance3D).get_surface_override_material(i))
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh:
+			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		if mesh:
+			for i in mesh.get_surface_count():
+				from_mat.call(mesh.surface_get_material(i))
+	if env and env.sky:
+		from_mat.call(env.sky.sky_material)
+	return seen
+
+func _texmem() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var seen := _textures_in_use()
+	var bpp := {Image.FORMAT_DXT1: 0.5, Image.FORMAT_DXT3: 1.0, Image.FORMAT_DXT5: 1.0, Image.FORMAT_RGTC_R: 0.5, Image.FORMAT_RGTC_RG: 1.0,
+		Image.FORMAT_BPTC_RGBA: 1.0, Image.FORMAT_ETC2_RGB8: 0.5, Image.FORMAT_ETC2_RGBA8: 1.0, Image.FORMAT_L8: 1.0, Image.FORMAT_LA8: 2.0,
+		Image.FORMAT_R8: 1.0, Image.FORMAT_RG8: 2.0, Image.FORMAT_RGB8: 4.0, Image.FORMAT_RGBA8: 4.0, Image.FORMAT_RGBAH: 8.0, Image.FORMAT_RGBAF: 16.0, Image.FORMAT_RGBH: 8.0}
+	var rows := []
+	var total := 0.0
+	var by_dir := {}
+	for rid in seen:
+		var t: Texture2D = seen[rid]
+		var f := RenderingServer.texture_get_format(rid)
+		var mb := t.get_width() * t.get_height() * float(bpp.get(f, 4.0)) * 1.33 / 1048576.0
+		var path := t.resource_path.trim_prefix("res://")
+		rows.append([mb, "%s %dx%d f%d" % [path if path != "" else "(generated)", t.get_width(), t.get_height(), f]])
+		total += mb
+		var d := path.get_base_dir() if path != "" else "(generated)"
+		by_dir[d] = float(by_dir.get(d, 0.0)) + mb
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	var dirs := by_dir.keys()
+	dirs.sort_custom(func(a, b): return by_dir[a] > by_dir[b])
+	var out := ["total %.0f MB in %d textures" % [total, rows.size()]]
+	for d in dirs.slice(0, 16):
+		out.append("dir %s %.1f MB" % [d, by_dir[d]])
+	for r in rows.slice(0, 24):
+		out.append("tex %.1f MB %s" % [r[0], r[1]])
+	JavaScriptBridge.eval("window.pzTex = %s" % JSON.stringify("\n".join(out)), true)
+
 func _exit_tree() -> void:
 	Grass.clear_cache()
 	Valley.clear_cache()
