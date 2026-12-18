@@ -7,9 +7,12 @@ extends CharacterBody3D
 
 signal used(target: Node)
 
-const WALK := 1.25
-const RUN := 2.6
-const EYE := 1.2
+## Whose body: "wren" (nine: a child's eye height and pace) or "pilot"
+## (grown). Set before the player enters the tree.
+var who := "wren"
+var WALK := 1.25
+var RUN := 2.6
+var EYE := 1.2
 
 var enabled := true
 var camera: Camera3D
@@ -27,15 +30,22 @@ func wants_mouse() -> bool:
 func _ready() -> void:
 	add_to_group("mouse_look")
 	add_to_group("player")
+	if who == "pilot":
+		WALK = 1.35
+		RUN = 3.2
+		EYE = 1.66
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.2
-	cap.height = 1.3
+	cap.radius = 0.22 if who == "pilot" else 0.2
+	cap.height = 1.75 if who == "pilot" else 1.3
 	cs.shape = cap
-	cs.position.y = 0.65
+	cs.position.y = cap.height / 2.0
 	add_child(cs)
-	body = Person.make("wren")
+	body = Person.make(who)
 	body.scan = true
+	if who == "pilot":
+		# The flight suit Wren saw them in (Prologue._place_pilot).
+		body.suit_tint = Color(0.36, 0.38, 0.32)
 	body.solid = false
 	add_child(body)
 	_headless.call_deferred()

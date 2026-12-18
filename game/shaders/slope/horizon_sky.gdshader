@@ -52,10 +52,8 @@ void sky() {
 	float phi = atan(dot(d, t2), dot(d, t1));
 
 	// u: the ray's impact parameter as a fraction of the critical one.
-	float u = clamp(sin(min(beta, cone * 0.9999)) / sin(cone), 0.0, 1.0);
-	if (beta >= cone) {
-		u = 1.0;
-	}
+	// (By angle, not its sine: high up the cone is wider than a hemisphere.)
+	float u = clamp(beta / cone, 0.0, 1.0);
 	// How far round the hole the light came: straight down the middle,
 	// the far sky behind the zenith; near the rim, bent without limit
 	// (logarithmically, as light just outside the photon sphere is).
