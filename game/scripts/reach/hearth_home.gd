@@ -10,7 +10,21 @@ const SIZE := {"a": Vector2(7.0, 5.0), "b": Vector2(8.4, 5.0)}
 static var _done := {}
 
 static func dress(n: Node3D, variant: String) -> void:
-	var ao: Texture2D = load("res://art/hearth/home_%s_ao.png" % variant)
+	occlusion(n, "res://art/hearth/home_%s_ao.png" % variant, variant)
+	_solid(n, variant)
+	_smoke(n, variant)
+	var lamp := OmniLight3D.new()
+	lamp.position = Vector3(0, 2.35, SIZE[variant].y / 2 + 0.45)
+	lamp.light_color = Color(1.0, 0.8, 0.55)
+	lamp.light_energy = 0.9
+	lamp.omni_range = 6.0
+	lamp.shadow_enabled = false
+	n.add_child(lamp)
+
+## Any Hearth piece's baked occlusion (its second UV set) laid on its own
+## materials, once per piece and material.
+static func occlusion(n: Node3D, path: String, key_prefix: String) -> void:
+	var ao: Texture2D = load(path)
 	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var mesh := mi.mesh as ArrayMesh
@@ -22,7 +36,7 @@ static func dress(n: Node3D, variant: String) -> void:
 			var src := mi.get_active_material(i) as StandardMaterial3D
 			if src == null:
 				continue
-			var key := "%s/%d" % [variant, src.get_instance_id()]
+			var key := "%s/%d" % [key_prefix, src.get_instance_id()]
 			if not _done.has(key):
 				var m := src.duplicate() as StandardMaterial3D
 				m.ao_enabled = true
@@ -36,15 +50,6 @@ static func dress(n: Node3D, variant: String) -> void:
 		# The rooms behind the windows: a lamp's warmth, not a light box.
 		if mi.name.contains("hh_glow"):
 			mi.material_override = _room()
-	_solid(n, variant)
-	_smoke(n, variant)
-	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0, 2.35, SIZE[variant].y / 2 + 0.45)
-	lamp.light_color = Color(1.0, 0.8, 0.55)
-	lamp.light_energy = 0.9
-	lamp.omni_range = 6.0
-	lamp.shadow_enabled = false
-	n.add_child(lamp)
 
 static var _room_mat: StandardMaterial3D
 static func _room() -> StandardMaterial3D:

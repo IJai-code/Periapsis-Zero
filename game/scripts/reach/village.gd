@@ -96,7 +96,7 @@ func _build() -> void:
 			await get_tree().process_frame
 	# The well on the square; Mara's garden behind her house, fenced; an ore
 	# cart on its rails on the way to the mine.
-	put("valley-well", Vector2(9.5, 5.5), Vector2.ZERO)
+	HearthHome.occlusion(put("hearth/well", Vector2(9.5, 5.5), Vector2.ZERO, true, 1.0, 0.12), "res://art/hearth/well_ao.png", "well")
 	put("valley-garden", Vector2(-22.0, -4.0), Vector2(-15.0, 3.0))
 	for spec in [[Vector2(-22.0, -8.6), Vector2(-22.0, -20.0)], [Vector2(-22.0, 0.6), Vector2(-22.0, 20.0)],
 			[Vector2(-26.6, -2.0), Vector2(-40.0, -2.0)], [Vector2(-26.6, -6.0), Vector2(-40.0, -6.0)]]:

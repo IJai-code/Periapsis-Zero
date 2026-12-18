@@ -49,7 +49,7 @@ for g in glbs:
                     structural.add(js['textures'][m[k]['index']]['source'])
     for i, img in enumerate(js.get('images', [])):
         uri = img.get('uri')
-        if not uri:
+        if not uri or uri.startswith(share + '/'):
             continue
         src = os.path.join(root, uri)
         h = hashlib.sha1(open(src, 'rb').read()).hexdigest()[:10]
