@@ -1054,6 +1054,11 @@ func _start_player() -> void:
 		elif beat == "keeper" or beat == "keeperwreck":
 			# The Keeper mended and at your shoulder, or lying where it fell.
 			_beat_keeper.call_deferred(beat == "keeper")
+		elif beat.begins_with("ashat:"):
+			# On Ashfall, standing off one of its places, looking at a point:
+			# ashat:<place>:<east>:<north>:<look east>:<look north>.
+			var q := beat.split(":")
+			_beat_ashat.call_deferred(q[1], Vector2(float(q[2]), float(q[3])), Vector2(float(q[4]), float(q[5])))
 		elif beat == "vexcamp":
 			# On Ashfall at Vex's camp, a few metres out, looking at it.
 			_beat_vexcamp.call_deferred()
@@ -2545,6 +2550,16 @@ func _beat_lode(kind: String) -> void:
 	var g_up := (foot - (planets["hearthstone"] as Node3D).global_position).normalized()
 	player.place(Transform3D(Site.upright(g_up, lode - foot), foot), lode - foot)
 	player._pitch = -0.3
+
+func _beat_ashat(place: String, at2: Vector2, look2: Vector2) -> void:
+	await _go("ashfall")
+	var ash: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+	var mark := Worlds.place(system.bodies["ashfall"], place)
+	var at := ash.ground(at2, mark)
+	var to := ash.ground(look2, mark).origin + at.basis.y * 2.0
+	player.place(Transform3D(Site.upright(at.basis.y, to - at.origin), at.origin + at.basis.y * 0.2), to - at.origin)
+	player._pitch = 0.0
+	player.flashlight.visible = true
 
 func _beat_vexcamp() -> void:
 	await _go("ashfall")

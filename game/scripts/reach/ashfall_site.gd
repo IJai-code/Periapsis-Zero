@@ -107,23 +107,19 @@ func _off(a: Vector3, da: float, b: Vector3, db: float) -> Transform3D:
 
 func _hull(away: Vector3, along: Vector3) -> void:
 	var g := _off(away, 9.0, along, 0.0)
-	# Her keel 1.5 m into the ground (her origin is 3.6 m above it at this
-	# scale), rolled onto her side a little.
-	var hull := piece("ship-freighter3", Transform3D(Site.upright(g.basis.y, along), g.origin), true, 0.42, -2.1)
+	# Her aft section (art/godot/aster_hull.py, since 2026-12-18): plated
+	# skin on frames, torn open toward the bridge, which lies 34 m on. Her
+	# keel 1.4 m into the ash, rolled onto her side a little.
+	var hull := piece("ashfall/aster_hull", Transform3D(Site.upright(g.basis.y, along), g.origin), true, 1.0, 1.4)
 	hull.rotate_object_local(Vector3.FORWARD, 0.24)
 	hull.rotate_object_local(Vector3.RIGHT, -0.05)
-	# Her lights are out.
-	for mi: MeshInstance3D in hull.find_children("*", "MeshInstance3D", true, false):
-		for i in mi.mesh.get_surface_count():
-			var src := mi.mesh.surface_get_material(i)
-			if src and src.resource_name in ["window_glow", "glow_engine", "nav_white"]:
-				mi.set_surface_override_material(i, Surfaces.get_material("seam"))
-	# Smoke, and still burning here and there (placed in her space, which
-	# is scaled, so put on the site).
+	HearthHome.occlusion(hull, "res://art/ashfall/aster_ao.png", "aster")
+	# Smoke from the tear and the stern, and still burning here and there
+	# (in her own metres: x across, y up, z toward the bridge).
 	var up := g.basis.y
-	_smoke(self, hull.transform * Vector3(0, 4.0, 12.0))
-	_smoke(self, hull.transform * Vector3(-3.0, 3.0, -20.0))
-	for at in [Vector3(2.0, 6.5, 10.0), Vector3(-4.0, 3.5, -18.0), Vector3(6.0, 1.0, 26.0)]:
+	_smoke(self, hull.transform * Vector3(0.0, 4.0, 19.0))
+	_smoke(self, hull.transform * Vector3(-1.0, 4.0, -20.0))
+	for at in [Vector3(0.8, 1.4, 18.5), Vector3(-1.5, 6.3, -4.0), Vector3(1.9, 2.4, -23.0)]:
 		_fire(hull.transform * at, up)
 
 func _fire(at: Vector3, up: Vector3) -> void:

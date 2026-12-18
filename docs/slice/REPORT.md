@@ -93,6 +93,16 @@ What changed (`art/godot/tex_diet.py`):
 **A pipeline bug found on the way.** Scanned props never actually decimated. glTF import splits vertices at every UV seam, and on a photoscan that's nearly every edge, so the decimator stalled: a 66k-triangle boulder came down only to 26k. `bake_kit.prop()` now welds before decimating; the same boulder reaches its 2.6k target.
 - The homes' props were built before this fix, so they're heavier than intended. Rebuilding them is a free saving still to take.
 
+**The Aster's wreck on Ashfall (2026-12-18).** The first sortie's landmark was a stock freighter model, scaled down and half-buried. It's rebuilt in Blender (`art/godot/aster_hull.py`) as her aft section, broken off at the bridge:
+- a skin of separate plates, seamed and a little proud or sunk, on frames every 1.5 m and eight stringers;
+- plates missing, more toward the tear, where the last ones peel outward and the frames end bent and snapped;
+- a deck inside that shows through the tear, three engine bells at the stern, a red company band.
+
+Materials are scans (ambientCG, CC0) with ambient occlusion baked. It's 25k triangles and about 1.3 MB of textures after the diet.
+- The bridge, its flares and the walk to it are unchanged.
+- The tear is open, so you can walk into the hull now; nothing is inside to find yet.
+- Shots from the same spot: `before/wreck-45s.png` and `after/wreck-45s.png`, plus a close view of the plating in `after/wreck-side-45s.png`. 302 draws, 60 fps.
+
 **Wren.**
 - Three messages were rewritten to be about her own life (the radio with Ines, her notes on your landings, Sadie's betting pool) rather than guilt.
 - She now answers what you find: Vex, Captain Hale, the Verdance pictures, the moving moon, the astronomer. Those answers wait at Hearth's relay mast, so you hear from her when you come home.
