@@ -127,6 +127,7 @@ The Godot check suite passes 81 of 81 (2026-12-18, with the Last House's two). T
 - The sealing doors have a sound, and the cellar's drops land as slowly as they fall.
 - Not built yet: the roof and the pad; the ladder answers in words for now.
 - A headless tour checks it and is in the suite: the stair walked on foot (4.8 s up), both floors held, the doors sealed, the cellar clock losing time, Wren at her door.
+- Its surfaces and props are all CC0. Poly Haven: the worn plaster, linoleum, concrete, rock wall and shutter scans, and the props (table, chairs, day bed and pillows, bookshelf, books, radio, thermos, plant, seed tray, photo frame, suitcase, wristwatch, wall lamps, boots, gas mask, crates, toolbox, power box, propane tank, tube light, Wren's desk, lamp and rubber duck). ambientCG: Planks037A, Wood067, Metal027, DiamondPlate008C.
 - 82.7k triangles; 41 to 49 draws; 60 fps, with a worst frame of 16 to 18 ms in the browser on this Mac.
 
 **A bug in the light baking, found and fixed.** Two faults in `bake_kit.light_map`; both are fixed:
