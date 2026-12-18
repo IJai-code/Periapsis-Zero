@@ -30,7 +30,7 @@ sc.frame_start = 1
 sc.frame_end = START + N + B
 
 # The fuel: a low disc where the logs cross, a little uneven.
-bpy.ops.mesh.primitive_cylinder_add(radius=0.22, depth=0.08, location=(0, 0, 0.06), vertices=24)
+bpy.ops.mesh.primitive_cylinder_add(radius=0.24, depth=0.08, location=(0, 0, 0.06), vertices=24)
 emit = bpy.context.object
 emit.name = 'fuel'
 bpy.ops.object.select_all(action='DESELECT')
@@ -38,8 +38,8 @@ emit.select_set(True)
 bpy.context.view_layer.objects.active = emit
 bpy.ops.object.quick_smoke(style='FIRE')
 dom = next(o for o in sc.objects if o.name.startswith('Smoke Domain'))
-dom.scale = (0.45, 0.45, 0.75)
-dom.location = (0, 0, 0.7)
+dom.scale = (0.75, 0.75, 0.85)
+dom.location = (0, 0, 0.8)
 ds = dom.modifiers['Fluid'].domain_settings
 ds.resolution_max = 48 if QUICK else 64
 ds.cache_directory = CACHE
@@ -47,9 +47,9 @@ ds.cache_type = 'ALL'
 ds.cache_frame_start = 1
 ds.cache_frame_end = sc.frame_end
 ds.use_adaptive_domain = False
-ds.vorticity = 0.12
-ds.flame_vorticity = 0.9
-ds.burning_rate = 0.85
+ds.vorticity = 0.55
+ds.flame_vorticity = 2.4
+ds.burning_rate = 0.72
 ds.flame_smoke = 0.0          # flame only: the game draws its own smoke
 ds.flame_max_temp = 2.6
 ds.alpha = 0.6
@@ -62,10 +62,20 @@ fs.use_initial_velocity = True
 fs.velocity_normal = 0.4
 # Turbulence in the fuel: a noise texture on the flow, so the tongues part.
 tex = bpy.data.textures.new('fuel_noise', 'CLOUDS')
-tex.noise_scale = 0.12
+tex.noise_scale = 0.09
+tex.noise_depth = 2
 fs.use_texture = True
 fs.noise_texture = tex
 fs.texture_size = 1.0
+# The noise drifts, so the fuel catches in patches that come and go.
+fs.texture_offset = 0.0
+fs.keyframe_insert('texture_offset', frame=1)
+fs.texture_offset = 6.0
+fs.keyframe_insert('texture_offset', frame=sc.frame_end)
+fs.velocity_normal = 0.9
+ds.use_noise = True
+ds.noise_scale = 2
+ds.noise_strength = 1.4
 emit.hide_render = True
 
 with bpy.context.temp_override(active_object=dom, object=dom, selected_objects=[dom]):
@@ -80,17 +90,25 @@ for n in list(nt.nodes):
         nt.nodes.remove(n)
 vol = nt.nodes.new('ShaderNodeVolumePrincipled')
 vol.inputs['Density'].default_value = 0.0
-vol.inputs['Blackbody Intensity'].default_value = 3.0
+vol.inputs['Blackbody Intensity'].default_value = 1.0
 attr = nt.nodes.new('ShaderNodeAttribute')
 attr.attribute_name = 'flame'
 temp = nt.nodes.new('ShaderNodeMapRange')
 temp.inputs['From Min'].default_value = 0.0
 temp.inputs['From Max'].default_value = 1.0
-temp.inputs['To Min'].default_value = 600.0
-temp.inputs['To Max'].default_value = 1700.0
+temp.inputs['To Min'].default_value = 850.0
+temp.inputs['To Max'].default_value = 1450.0
 nt.links.new(attr.outputs['Fac'], temp.inputs['Value'])
 nt.links.new(temp.outputs['Result'], vol.inputs['Temperature'])
-nt.links.new(attr.outputs['Fac'], vol.inputs['Blackbody Intensity'])
+gainn = nt.nodes.new('ShaderNodeMath')
+gainn.operation = 'MULTIPLY'
+gainn.inputs[1].default_value = 2.2
+sq = nt.nodes.new('ShaderNodeMath')
+sq.operation = 'POWER'
+sq.inputs[1].default_value = 2.2
+nt.links.new(attr.outputs['Fac'], sq.inputs[0])
+nt.links.new(sq.outputs['Value'], gainn.inputs[0])
+nt.links.new(gainn.outputs['Value'], vol.inputs['Blackbody Intensity'])
 nt.links.new(vol.outputs['Volume'], nt.nodes['Material Output'].inputs['Volume'])
 
 w = bpy.data.worlds.new('black')
@@ -99,7 +117,7 @@ w.node_tree.nodes['Background'].inputs[0].default_value = (0, 0, 0, 1)
 sc.world = w
 cd = bpy.data.cameras.new('c')
 cd.type = 'ORTHO'
-cd.ortho_scale = 1.6
+cd.ortho_scale = 1.7
 co = bpy.data.objects.new('c', cd)
 sc.collection.objects.link(co)
 co.location = (0, -5, 0.78)
@@ -117,6 +135,8 @@ except Exception as e:
     print('cpu render', e)
 sc.cycles.samples = 12 if QUICK else 24
 sc.cycles.volume_step_rate = 1.0
+sc.cycles.use_denoising = True
+sc.cycles.denoiser = 'OPENIMAGEDENOISE'
 sc.render.resolution_x, sc.render.resolution_y = FW, FH
 sc.view_settings.view_transform = 'Standard'
 sc.view_settings.exposure = 0.0

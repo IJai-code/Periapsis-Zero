@@ -43,5 +43,8 @@ void fragment() {
 	}
 	// Soft at the card's sides, whatever the sim did near the domain's wall.
 	c *= smoothstep(0.0, 0.12, UV.x) * smoothstep(1.0, 0.88, UV.x);
-	ALBEDO = c * tint * gain * mix(0.55, 1.0, h) * 1.6;
+	// The sim's faint outer glow and grain go; the tongues stay. (A power
+	// curve on black-body light also deepens it toward orange.)
+	c = pow(c, vec3(1.45)) * 3.4;
+	ALBEDO = c * tint * gain * mix(0.55, 1.0, h);
 }

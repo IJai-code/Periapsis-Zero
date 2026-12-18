@@ -269,7 +269,7 @@ func _flame_cards() -> void:
 	var sheet: Texture2D = load(FIRE_SHEET) if ResourceLoader.exists(FIRE_SHEET) else null
 	if sheet:
 		sh = load("res://shaders/reach/campfire_flipbook.gdshader")
-		specs = [[0.95, 1.9, 0.0, 0.0, 0.0, 1.0, 1.0], [0.7, 1.4, 0.16, -0.1, 2.3, 0.9, 0.55], [0.7, 1.35, -0.15, 0.12, 4.9, 1.1, 0.55]]
+		specs = [[0.7, 1.6, 0.0, 0.0, 0.0, 1.0, 1.0], [0.55, 1.25, 0.14, -0.1, 2.3, 0.9, 0.7], [0.55, 1.2, -0.13, 0.12, 4.9, 1.1, 0.7]]
 	for spec in specs:
 		var m := ShaderMaterial.new()
 		m.shader = sh
