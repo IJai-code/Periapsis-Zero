@@ -112,7 +112,7 @@ const SONGLINES := {
 	"engine": {"title": "Recording: the Engine", "verses": [
 		["Tamsin", "We never found a core of our own. We made one, long ago, and lost it on a journey far beyond the Fold.", -1, ""],
 		["Sadie", "Perhaps someone will bring it back.", 0, ""],
-		["Tamsin", "Then this is for them. Set the core in the Engine's heart. It will stop repeating the morning and sing the whole song once, all the way through.", 1, ""],
+		["Tamsin", "Then this is for them. Set the core in the Engine's heart. It will sing the whole song once, all the way through.", 1, ""],
 		["Tamsin", "But sing it first. Part by part, from the world nearest the Lantern out to the dark. Sung out of order, it will not listen.", 2, "wan_order"],
 	]},
 }

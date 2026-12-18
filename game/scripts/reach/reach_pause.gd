@@ -196,7 +196,7 @@ const WORDS := [
 
 const STEPS := [
 	"Talk to Mara by the fire: look at her and press E.",
-	"Mara gives you the Kestrel's launch codes. Every morning after the first, you wake already in her seat.",
+	"Mara gives you the Kestrel's launch codes. After the first sortie, each new one starts in her seat on the launch tower.",
 	"Ride the lift up the launch tower, and climb into your ship through the hatch underneath (E).",
 	"Hold Space to lift off. Look at a world, press T to lock onto it, then G to fly there.",
 	"Near a world, let go and the ship holds still. Hold Shift to set her down. E steps out.",
@@ -219,7 +219,7 @@ func _fill_steps(r: Node) -> void:
 		c.queue_free()
 	var first: bool = not (Lore.known("hearth_codes") and Lore.known("hearth_loop"))
 	var steps: Array = STEPS if first else STEPS_LATER
-	_help_steps_head.text = "YOUR FIRST MORNING" if first else "EVERY MORNING FROM NOW ON"
+	_help_steps_head.text = "YOUR FIRST SORTIE" if first else "EVERY SORTIE FROM NOW ON"
 	for i in steps.size():
 		var step := ReachStyle.label("%d.  %s" % [i + 1, steps[i]], 19, ReachStyle.BONE)
 		step.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -280,7 +280,7 @@ func _help_panel() -> Control:
 	var head := ReachStyle.label("THE GOAL", 17, ReachStyle.EMBER)
 	head.add_theme_font_override("font", ReachStyle.round_bold)
 	v.add_child(head)
-	var goal := ReachStyle.label("Find out what happened to the Aster, the freighter you were escorting, and why the same day keeps repeating. Then put an end to it. What you learn is the only thing you keep from one day to the next.", 20, ReachStyle.BONE)
+	var goal := ReachStyle.label("Cradle has forty years of air, and Wren is growing up without you. Find the Founders' Engine and what it needs before the air runs out. Every minute you fly costs Home two months; near the Nadir, years. Each sortie is twenty-two minutes of the Kestrel's air, and everything you learn stays in your ship's log.", 20, ReachStyle.BONE)
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	goal.custom_minimum_size = Vector2(640, 0)
 	v.add_child(goal)
