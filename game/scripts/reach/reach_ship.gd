@@ -384,6 +384,7 @@ func _cockpit() -> void:
 	# The cockpit (art/godot/kestrel_cockpit.py), in the ship's own space.
 	cockpit = load("res://art/kestrel-cockpit.glb").instantiate()
 	Surfaces.apply(cockpit)
+	KestrelSkin.apply(cockpit)
 	add_child(cockpit)
 	for mi: MeshInstance3D in cockpit.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

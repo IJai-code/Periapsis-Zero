@@ -467,6 +467,17 @@ func _material_zoo(cam: Camera3D) -> void:
 		await get_tree().process_frame
 	if "--count" in OS.get_cmdline_user_args():
 		print("ZOO %d plain, %d multimesh materials" % [plain.size(), multi.size()])
+		var kinds := {}
+		for m in plain + multi:
+			var k := "?"
+			if m is ShaderMaterial:
+				k = (m as ShaderMaterial).shader.resource_path.get_file() if (m as ShaderMaterial).shader else "none"
+			elif m is StandardMaterial3D:
+				var sm := m as StandardMaterial3D
+				k = "std t%d n%d e%d a%d ao%d u%d" % [int(sm.transparency), int(sm.normal_enabled), int(sm.emission_enabled), int(sm.albedo_texture != null), int(sm.ao_enabled), int(sm.shading_mode)]
+			kinds[k] = kinds.get(k, 0) + 1
+		for k in kinds:
+			print("ZOOKIND %3d  %s" % [kinds[k], k])
 	zoo.queue_free()
 
 ## Count once the camera exists and the places near it are awake: two
