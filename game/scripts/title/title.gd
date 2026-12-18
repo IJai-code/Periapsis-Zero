@@ -153,7 +153,7 @@ func _fill_menu() -> void:
 		_button("Yes, start over", func():
 			for key in ["reach_facts", "reach_read", "reach_loops", "reach_finished", "reach_signals", Home.DONE]:
 				Flow.set_progress(key, null)
-			Flow.go("wren"))
+			Flow.go("lasthouse"))
 		_button("Keep my ship's log", func():
 			_confirm = false
 			_fill_menu())
@@ -163,13 +163,15 @@ func _fill_menu() -> void:
 		var loops := int(Flow.progress("reach_loops", 0))
 		var begun: bool = Flow.progress(PROLOGUE_SEEN, false)
 		if not begun and loops == 0:
-			# The story starts on the last night, as Wren, and goes on to
-			# Hearth's campfire, three days through the Fold.
-			_button("Begin", func(): Flow.go("wren"))
+			# The story starts in the Last House, as the pilot, the night the
+			# dome fails; at Wren's door it goes on as hers, to the launch
+			# and Hearth's campfire, three days through the Fold.
+			_button("Begin", func(): Flow.go("lasthouse"))
 		elif not begun:
-			_button("Begin: the last night", func(): Flow.go("wren"))
+			_button("Begin: the last night", func(): Flow.go("lasthouse"))
 		else:
 			_button("Continue", func(): Flow.go("reach"))
+			_button("The Last House", func(): Flow.go("lasthouse"))
 			_button("The Last Night again", func(): Flow.go("wren"))
 		if loops > 0 and not begun:
 			_button("Continue in the Reach", func(): Flow.go("reach"))

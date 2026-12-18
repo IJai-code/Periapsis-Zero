@@ -37,7 +37,7 @@ const work = join(tmpdir(), `pz-split-${process.pid}`)
 rmSync(work, { recursive: true, force: true })
 mkdirSync(join(work, 'files'), { recursive: true })
 const loaded = new Set()
-for (const [scene, args, until] of [['title', [], 90], ['wren', ['--prologuetour'], 200]]) {
+for (const [scene, args, until] of [['title', [], 90], ['lasthouse', ['--lasthousetour'], 150], ['wren', ['--prologuetour'], 200]]) {
   const r = spawnSync(GODOT, ['--headless', '--verbose', '--path', game, `res://scenes/${scene}.tscn`, '--', ...args, '--result', join(work, `${scene}.txt`)], { encoding: 'utf8', timeout: until * 1000, maxBuffer: 1 << 28 })
   const log = (r.stdout ?? '') + (r.stderr ?? '')
   for (const m of log.matchAll(/Loading resource: res:\/\/(\S+)(?: remapped: res:\/\/(\S+))?/g)) {
@@ -45,6 +45,7 @@ for (const [scene, args, until] of [['title', [], 90], ['wren', ['--prologuetour
     if (m[2]) loaded.add(m[2])
   }
   if (scene === 'wren' && !/PROLOGUE done/.test(log)) throw new Error('the Prologue tour did not finish: the first pack would be incomplete')
+  if (scene === 'lasthouse' && !/LASTHOUSE done/.test(log)) throw new Error('the Last House tour did not finish: the first pack would be incomplete')
 }
 if (loaded.size < 100) throw new Error(`only ${loaded.size} files loaded: the trace failed`)
 

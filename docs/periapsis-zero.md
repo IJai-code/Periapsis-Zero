@@ -106,3 +106,22 @@ space), made our own:
   only the physics, time running slow near mass.
 - It teaches the time cost before Hearth explains it: you watched your
   own kitchen clock lose time.
+
+Built 2026-12-18 (branch slice/hearth-proof, local):
+- The set: `art/godot/last_house.py` (common room and kitchen, the hall with
+  its pressure doors and the hatch ladder, the stair down to the cellar
+  cut in rock, the core on its cradle). Scanned CC0 surfaces and props; the
+  house's light path traced in Cycles into one map. Godot side:
+  `game/scripts/prologue/last_house.gd` (the set) and
+  `last_house_night.gd` (the night), scene `lasthouse`.
+- The night, 22:12: the council's radio call; the cellar door opens; the
+  pilot's watch on the table; three wall clocks, each running at the rate
+  time runs where it hangs (slower nearer the core); the cellar tap's drops
+  fall slowly near the core; take the core and the house seals behind you,
+  frost growing on the glass; Wren talks through her door (she's awake,
+  listing the noises; her grandfather asleep in the chair); with the core,
+  knock, and she opens it: the night goes on as hers (`wren`) at 22:31.
+- Title: Begin starts here; a returning player has "The Last House".
+- Not yet: the roof, the hatch climb and the pad (the ladder answers in
+  words for now); sound for the seal and the drip; Wren in person at the
+  door; a hand-played run.

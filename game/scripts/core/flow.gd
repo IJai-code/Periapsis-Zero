@@ -11,6 +11,7 @@ const ACT_ONE := "https://periapsiszero.dev/#game"
 const SCENES := {
 	"title": "res://scenes/title.tscn",
 	"wren": "res://scenes/wren.tscn",
+	"lasthouse": "res://scenes/lasthouse.tscn",
 	"slope": "res://scenes/slope.tscn",
 	"intro": "res://scenes/prologue_intro.tscn",
 	"corridor": "res://scenes/prologue_corridor.tscn",
@@ -713,7 +714,7 @@ func go(scene: String) -> void:
 	await Hud.fade_out(0.8)
 	Hud.reset()
 	Hud.loading(true)
-	if not later_ready and not scene in ["title", "wren"]:
+	if not later_ready and not scene in ["title", "lasthouse", "wren"]:
 		await _await_later()
 	await get_tree().process_frame
 	get_tree().paused = false

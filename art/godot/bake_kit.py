@@ -406,7 +406,11 @@ def light_map(baked, image_name, size, samples, out_png, lm_max=24.0, gamma=3.0)
     scene.cycles.max_bounces = 6
     scene.cycles.diffuse_bounces = 4
     scene.render.bake.margin = 6
+    for ob in baked:
+        ob.data.uv_layers['lm'].active = True
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=6, use_clear=True)
+    for ob in baked:
+        ob.data.uv_layers[0].active = True
 
     px = np.empty(len(lm.pixels), dtype=np.float32)
     lm.pixels.foreach_get(px)

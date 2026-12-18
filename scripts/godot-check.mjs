@@ -68,7 +68,7 @@ function run(scene, args, until, ms = 120000) {
 
 const SCENES = ['title', 'prologue_intro', 'prologue_corridor', 'prologue_bridge', 'prologue_hangar', 'prologue_flight',
   'prologue_arrival', 'act1_hearth', 'act1_bay', 'act1_test_flight', 'act1_blackbox', 'act1_descent', 'act1_end',
-  'act2_lowdeck', 'act2_rim', 'reach', 'home']
+  'act2_lowdeck', 'act2_rim', 'reach', 'home', 'lasthouse']
 
 const checks = [
   // Every scene loads and runs ten seconds without a script error.
@@ -81,6 +81,13 @@ const checks = [
     const out = await run('home', ['--hometour', '--talkauto'], /HOMETOUR (fold reached|door stuck)/, 200000)
     const ok = /HOMETOUR talked true/.test(out) && /HOMETOUR fold reached, done true/.test(out) && !/door stuck/.test(out)
     return [ok, (out.match(/HOMETOUR [^\n]*/g) ?? ['no result']).join(', ')]
+  }],
+  ['the Last House: the core slows time, the stair walks, the doors seal', async () => {
+    const out = await run('lasthouse', ['--lasthousetour'], /LASTHOUSE done/, 150000)
+    const line = (out.match(/LASTHOUSE [^\n]*\|[^\n]*/) ?? ['no result'])[0]
+    const lost = parseFloat((line.match(/cellar clock lost ([\d.]+)/) ?? [0, 0])[1])
+    const ok = /core true/.test(line) && /sealed true/.test(line) && /stair walked [\d.]+s to x 0\.[0-3]\d y 0\.0/.test(line) && /cellar floor y -2\.[67]/.test(line) && lost > 0.3
+    return [ok, line]
   }],
   ['rendezvous: docks with the Calla by her orbit', async () => {
     const out = await run('act2_rim', ['--act2stage', '2', '--job', 'dock', '--near', '--autofight'], /RENDEZVOUS (docked|struck)/, 180000)

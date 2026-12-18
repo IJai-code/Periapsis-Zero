@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/prologue/last_house_night.gd" id="1"]
+
+[node name="LastHouse" type="Node3D"]
+script = ExtResource("1")
