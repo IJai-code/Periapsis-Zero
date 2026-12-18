@@ -150,31 +150,36 @@ I tried compiling in smaller batches. Old and new settings measured the same in 
 
 This is unchanged so far, and it's what nearly froze your Mac. A returning visitor should load faster because Chrome caches compiled shaders, but I haven't measured that.
 
-**Checks.** The Godot suite passed 78 of 79. The one failure was the village wall test: the woodpile sat where the new porch now is. I moved it, and the test now passes (133 tries, 0 inside).
+**Checks.** The Godot suite passes 79 of 79 (2026-12-18). Two fixes got it there:
+- the village wall test failed because the woodpile sat where the new porch is; I moved it (133 tries, 0 inside);
+- the help check expected the old heading, renamed on purpose.
 
 ## What was played
 
-I haven't played the slice by hand. These ran from a clean save:
-- **The Godot check suite:** 79 checks run headless, including the Reach.
-- **Browser runs:**
-  - the Hearth wake;
-  - two matched views of Mara's home;
-  - a close view of the fire;
-  - the launch;
-  - an autopilot flight to Ashfall;
-  - the pause menu.
+I haven't played the slice by hand from start to finish. These ran from a clean save:
+- **The Godot check suite:** 79 of 79 headless checks pass. They include the story by teleport (mine, recorder, vault, core, song, Engine, ending), waking in the seat, walking to Mara, the walls and the help screen.
+- **Browser runs** (fresh Chrome profile each, this Mac):
+  - the Hearth wake, Mara's home, the fire and the well;
+  - the launch and an autopilot flight to Ashfall;
+  - Vex's camp;
+  - the wreck from outside and inside the hold, where the clue's prompt appears;
+  - two ore lodes;
+  - the pause menu and key remapper.
+
+None of these is a continuous 8 to 12 minute human play of the seven steps. That play, by a person, is the next thing to do before any claim about the slice's feel.
 
 ## Still unfinished, looking at it honestly
 
-- The Kestrel's cockpit has real materials, but its shape and lighting are the old ones. Its exterior hasn't been touched.
-- Seeing the crater from above for the first time stutters once (133 ms): a shader compiled on first sight, the same warm-up problem.
-- The destination (Ashfall) has not been rebuilt.
-- The campfire's logs are still smooth cylinders. The flame is better but slightly grainy.
-- The ground is the old grass and terrain. Some old pieces remain: a flat-shaded rock with orange crystals, and red crates.
-- People and animation are unchanged.
-- Loading is still about 70 s from a clean profile.
-- The Last House opening is designed but not built.
-- Nothing is near the GTA VI benchmark yet, and I'm not claiming that.
+- **The Kestrel.** The cockpit has scanned materials but its old shape and lighting. The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
+- **First-sight stutter.** Seeing the crater from above for the first time stutters once (133 ms): a shader compiled on first sight.
+- **Ashfall.** The wreck, Vex's camp, the night lighting and the clue are new. The ground, the drones and the bridge interior are the old ones.
+- **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
+- **Ground and grass.** These are the old ones. The crystal rock in the square is gone (it was an ore lode, now rebuilt and kept away from homes); the crates by the fire were already scans.
+- **People and animation** are unchanged. On the web they're the lighter bodies; the HD ones are desktop only.
+- **Loading.** Still slow when the browser hasn't compiled the shaders before: about 70 s cold on this Mac, about 20 s warm. A weak PC compiles about two thirds of the shaders in the warm-up's budget and the rest during play. The fix is architectural: build and warm each world when you fly to it, not all at load.
+- **The Last House opening** is designed but not built.
+- **Download.** A new player gets about 42 MB before they can play. The Reach's 106 MB streams during the prologue; a fast player may wait for it.
+- **Fidelity.** Nothing is near the GTA VI benchmark yet, and I'm not claiming that.
 
 ## Images
 
