@@ -64,6 +64,35 @@ Shot from the same spot (the new `vexcamp` beat): `before/vexcamp-45s.png`, `aft
 
 The ground and horizon now read in the after shot. 304 to 312 draws, 60 fps.
 
+**Download size (measured 2026-12-18, this branch's build split the way the site's is).**
+
+| | before this pass | after |
+|---|---|---|
+| Whole web pack | 153.3 MB | 132.3 MB |
+| First pack (title and prologue) | | 32.8 MB |
+| Later pack, streamed during the prologue | | 106.2 MB |
+| Engine (wasm), gzipped | 9.6 MB | 9.6 MB |
+
+- A new player downloads about 42 MB before they can play: the first pack plus the engine. That's under the brief's 50 MB.
+- The Reach needs the later pack. It streams while the prologue plays; a player who finishes the prologue before it lands waits.
+- Gzip barely helps the pack (153 to 137 MB), because the textures are already compressed.
+
+What changed (`art/godot/tex_diet.py`):
+- This branch's own additions had come to about 44 MB, 30 MB of it the homes' textures.
+- Hearth's texture folder held the same images under two names; they're now deduplicated.
+- Detail maps are sized for their job: props' normal and ARM maps at 256, the buildings' normal, roughness and metal maps at 512. Colour maps are untouched.
+- The cockpit's detail maps are at 512.
+- Graphics memory at Hearth fell from about 512 to 484 MB.
+
+**Ore lodes (2026-12-18).**
+- The flat-shaded grey rocks with orange crystals were the outpost kit's ore lodes. One sat 5 m from Hearth's fire, in the square.
+- Rebuilt in Blender (`art/godot/ore_lodes.py`) on a scanned boulder (Poly Haven, CC0): ferrite as rust-dark metallic nodules and a seam, lumen as glassy prisms in clusters, resin as amber beads with runs. About 3.4–4.9k triangles each.
+- Lodes now keep 24 m from any landmark.
+- Shots: `after/lode-ferrite-45s.png`, `after/lode-lumen-45s.png` (the new `lode:<kind>` beat).
+
+**A pipeline bug found on the way.** Scanned props never actually decimated. glTF import splits vertices at every UV seam, and on a photoscan that's nearly every edge, so the decimator stalled: a 66k-triangle boulder came down only to 26k. `bake_kit.prop()` now welds before decimating; the same boulder reaches its 2.6k target.
+- The homes' props were built before this fix, so they're heavier than intended. Rebuilding them is a free saving still to take.
+
 **Wren.**
 - Three messages were rewritten to be about her own life (the radio with Ines, her notes on your landings, Sadie's betting pool) rather than guilt.
 - She now answers what you find: Vex, Captain Hale, the Verdance pictures, the moving moon, the astronomer. Those answers wait at Hearth's relay mast, so you hear from her when you come home.
