@@ -35,6 +35,15 @@ All materials are CC0 scans (Poly Haven and ambientCG). The homes are lit live, 
 - Keys can be remapped in the pause menu's Controls. The changes are saved with the settings and can be reset.
 - The walker, the ship, dialogue and the Reach's hotkeys used to check raw keys. They now go through actions, so remapping and gamepads reach everything.
 
+**The Kestrel's cockpit.** It is now in scanned materials (ambientCG, CC0), mapped in the cockpit's own space (`KestrelSkin`):
+- worn painted plates on the panels;
+- steel on the frames and pipes;
+- diamond plate on the floor;
+- fabric on the seat and harness;
+- chipped red paint on the accents.
+
+Its geometry is unchanged, and the panel artwork keeps its own shader. The arrow keys and the right stick now steer the ship as well as the mouse.
+
 **Wren.**
 - Three messages were rewritten to be about her own life (the radio with Ines, her notes on your landings, Sadie's betting pool) rather than guilt.
 - She now answers what you find: Vex, Captain Hale, the Verdance pictures, the moving moon, the astronomer. Those answers wait at Hearth's relay mast, so you hear from her when you come home.
@@ -58,7 +67,10 @@ Measured in the browser on this Mac, before and after the change.
 | Hearth wake, after | 60 | 304–308 | 890k | 16 ms | 0 | 488–493 MB |
 | Mara's porch, close, after | 60 | 225 | 951k | 16 ms | 0 | 489 MB |
 | Launch, after | 60 | 104 | 596k | 16 ms | 0 | 494 MB |
+| Cockpit, pitched down over the crater, after | 46 | 338 | 1.16M | 133 ms | 1 | 497 MB |
 | Flight to Ashfall, after | 60 | 99–242 | 23k–528k | 16 ms | 0 | 491 MB |
+
+**Shaders.** The 96 materials make about 55 unique shaders: about 18 standard-material combinations and about 35 custom shaders. Each compiles in up to three lighting variants.
 
 **Loading.** From a clean browser profile it takes about 70 s to reach a picture you can play. Frames during shader warm-up reach 5.5 s, with stutters up to 133 ms before it settles. The breakdown:
 - About 4.5 s is building the worlds, measured natively. The worst step is "before planet phantom" at 750 ms; the grass is 521 ms.
@@ -82,7 +94,8 @@ I haven't played the slice by hand. These ran from a clean save:
 
 ## Still unfinished, looking at it honestly
 
-- The Kestrel's cockpit and exterior are the old ones: dark and generic.
+- The Kestrel's cockpit has real materials, but its shape and lighting are the old ones. Its exterior hasn't been touched.
+- Seeing the crater from above for the first time stutters once (133 ms): a shader compiled on first sight, the same warm-up problem.
 - The destination (Ashfall) has not been rebuilt.
 - The campfire's logs are still smooth cylinders. The flame is better but slightly grainy.
 - The ground is the old grass and terrain. Some old pieces remain: a flat-shaded rock with orange crystals, and red crates.
