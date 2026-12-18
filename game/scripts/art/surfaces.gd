@@ -216,7 +216,7 @@ static func _make(name: String) -> Material:
 		# The Kestrel's cockpit (art/godot/kestrel_cockpit.py): dark painted
 		# metal worn at the edges, black anodised bezels, quilted padding.
 		"cockpit_panel": return _cockpit_panel()
-		"cockpit_paint": return _pbr("PaintedMetal004", 2.2, Color(0.15, 0.155, 0.165), true)
+		"cockpit_paint": return _pbr("PaintedMetal004", 2.2, Color(0.4, 0.41, 0.42), true)
 		"anodized": return _pbr("Metal027", 3.0, Color(0.055, 0.056, 0.06))
 		"padding": return _pbr("Rubber004", 2.4, Color(0.12, 0.12, 0.125), true)
 		"guard": return _pbr("PaintedMetal004", 3.0, Color(0.62, 0.07, 0.04), true)

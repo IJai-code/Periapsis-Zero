@@ -201,7 +201,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 
 ## Still unfinished, looking at it honestly
 
-- **The Kestrel.** The cockpit has scanned materials but its old shape and lighting. The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
+- **The Kestrel.** The cockpit has scanned materials but its old shape and lighting. The canopy's inside was painted almost black (0.15), so from the seat it was a featureless curve. It's now a mid-grey painted metal, which reads as a surface (`after/cockpit-headliner-40s.png`, against `after/cockpit-90s.png`). The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
 - **First-sight stutter.** Seeing the crater from above for the first time stuttered once (133 ms). I looked for its cause:
   - `--unwarmed` lists any material in the live scene the warm-up never compiled: none through a two-minute launch;
   - `--longframes` (also `?longframes` on the web) logs frames over 50 ms: none after load, headless;
@@ -232,5 +232,5 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 
 1. Play the slice by hand, from Begin (the Last House) through the Prologue to Hearth and the first sortie. Nothing above replaces that.
 2. Cut the shader count at Hearth, so a cold load takes seconds rather than a minute. Texture memory is halved now; shader compiles are the remaining load cost.
-3. Rebuild the Kestrel's canopy frame and headliner. The frame belongs to the hull model (`ships.py`), and from the seat it's a dark, featureless curve. The consoles are fine.
+3. Give the Kestrel's canopy a real headliner: padding, an overhead console, grab handles. The frame belongs to the hull model (`ships.py`); for now it's only a lighter paint.
 4. The Last House's roof and pad, if the ending wants the climb rather than the cut to Wren's night.
