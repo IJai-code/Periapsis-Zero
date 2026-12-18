@@ -151,7 +151,26 @@ Measured in the browser on this Mac, before and after the change.
 
 **Shaders.** The 96 materials make about 55 unique shaders: about 18 standard-material combinations and about 35 custom shaders. Each compiles in up to three lighting variants.
 
-**Loading, measured again on 2026-12-18.** The warm-up now publishes `window.pzZoo`, saying how many materials it warmed and how long it took.
+**Loading, measured cold and warm (2026-12-18, late).** Every figure is from a fresh Chrome profile on this M4 Air, served locally, straight to the Reach (a returning player's Continue).
+- **How "cold" is measured.** macOS keeps Chrome's compiled Metal shaders between runs, even across profiles, so an ordinary run is warm. For a cold one, the build raises a renderer limit by one (the light array's size, later also the sky's roughness layers). That changes every compiled shader's code but not the picture, so each one misses the cache. These salted builds were for measurement only; the project file is back as it was.
+- **Found:** "Readying the Reach" took 15 s even from this machine. Godot's web download takes one network chunk a frame (about 4 MB/s), and it built the whole 152 MB pack inside the game's WebAssembly memory, which a browser never gives back. The page now fetches the pack itself, at the network's speed, and writes it straight into the game's files.
+
+| Straight to the Reach | Before | After |
+|---|---|---|
+| Cold (no cached shaders) | 51.4 s | 35.5 s |
+| Warm | 31.1 s | 15.1 s |
+| Return visit (pack kept in the browser) | | 12.8 s, nothing downloaded |
+| Game (WebAssembly) memory after loading | 492 MB | 324 MB |
+
+- **Where the cold 35 s goes:** 3.5 s starting the engine, 4 s building the worlds, then about 26 s of shaders (`?zoolog` logs each frame).
+  - 37 lit standard materials, about 257 ms each (9.5 s);
+  - 33 custom shaders, about 157 ms each (5.2 s);
+  - 20 unlit effects, about 57 ms each (1.1 s);
+  - about 10 s the first time the real meshes are drawn (the "Last touches" views), including two single frames of about 4 s.
+- **Tried and reverted:** a lamp everywhere, too faint to see, so each lit material needs only its lit version. It saved 0.6 s.
+- **The Last House** keeps 60 fps, worst frame 16 ms, while the pack arrives behind it; the pack is complete by about 5 s.
+
+**Loading, measured earlier on 2026-12-18.** The warm-up now publishes `window.pzZoo`, saying how many materials it warmed and how long it took.
 - **This Mac, warm shader cache:** 97 of 97 warmed in 5.1 s, playable by about 20 s. macOS keeps Chrome's compiled Metal shaders between runs, even with a fresh Chrome profile.
 - **This Mac, cold:** the first measurement this session, about 70 s.
 - **Chrome's software renderer, as a weak-PC stand-in:** 10 fps; only 69 of 97 warmed within the warm-up's 25 s budget, and the rest compile during play (stutters up to 130 ms).
@@ -212,7 +231,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 - **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
 - **Ground and grass.** These are the old ones. The crystal rock in the square is gone (it was an ore lode, now rebuilt and kept away from homes); the crates by the fire were already scans.
 - **People and animation** are unchanged. On the web they're the lighter bodies; the HD ones are desktop only.
-- **Loading.** Textures no longer decode on the main thread in the Reach, and graphics memory is about half. Still slow when the browser hasn't compiled the shaders before: about 70 s cold on this Mac, about 20 s warm. A weak PC compiles about two thirds of the shaders in the warm-up's budget and the rest during play. The fix is architectural: build and warm each world when you fly to it, not all at load.
+- **Loading.** Straight to the Reach: 35.5 s cold on this Mac, 15.1 s warm, 12.8 s on a return visit. About 26 s of the cold load is the browser compiling about 90 shaders. A weak PC compiles about two thirds of them in the warm-up's budget and the rest during play. Two single frames of about 4 s in the final views can make a slow browser call the page unresponsive.
 - **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.
 - **Download.** A new player now gets 47.6 MB gzipped before they can play (first pack 37.5 MB, engine 10.1 MB), with the Last House in it. That's under the 50 MB line; the house's props were cut to 60% of their triangles to help. The Reach's 152 MB (122 MB gzipped) streams during the Last House and the Prologue. A returning player who presses Continue waits for all of it.
 - **Fidelity.** Nothing is near the GTA VI benchmark yet, and I'm not claiming that.
@@ -231,6 +250,6 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 ## Next production step
 
 1. Play the slice by hand, from Begin (the Last House) through the Prologue to Hearth and the first sortie. Nothing above replaces that.
-2. Cut the shader count at Hearth, so a cold load takes seconds rather than a minute. Texture memory is halved now; shader compiles are the remaining load cost.
+2. Spread the final views' first draws over many frames (each mesh drawn alone, as the warm-up does with materials), then cut the material versions: about 60 standard-material versions, many differing only in cull mode or billboard mode. Texture memory and the download are fixed; shader compiles are the remaining load cost.
 3. Give the Kestrel's canopy a real headliner: padding, an overhead console, grab handles. The frame belongs to the hull model (`ships.py`); for now it's only a lighter paint.
 4. The Last House's roof and pad, if the ending wants the climb rather than the cut to Wren's night.

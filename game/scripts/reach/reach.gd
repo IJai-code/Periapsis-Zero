@@ -312,7 +312,10 @@ func _prewarm() -> void:
 			break
 		cam.global_transform = Transform3D(Basis.looking_at((view[1] as Vector3) - (view[0] as Vector3), view[2] as Vector3), view[0] as Vector3)
 		for i in 2:
+			var t := Time.get_ticks_msec()
 			await get_tree().process_frame
+			if _zlog:
+				_zlines.append("%d [view %d, frame %d]" % [Time.get_ticks_msec() - t, views.find(view), i])
 		Flow.step("prewarm: view")
 	for key in planets:
 		(planets[key] as Planet).prepare()
@@ -322,12 +325,27 @@ func _prewarm() -> void:
 	# engine outright (the page sits frozen on a full bar).
 	if is_instance_valid(fx):
 		fx.queue_free()
+	if _zlog:
+		JavaScriptBridge.eval("window.pzZooLog = %s" % JSON.stringify("\n".join(_zlines)), true)
 	cam.queue_free()
 	if _load_cam:
 		_load_cam.queue_free()
 		_load_cam = null
 
 const ZOO_BUDGET_MS := 25000
+var _zlog := false
+var _zlines := PackedStringArray()
+
+## A material's kind, for ?zoolog and --count.
+static func _zoo_label(m: Material) -> String:
+	if m == null:
+		return "-"
+	if m is ShaderMaterial:
+		return (m as ShaderMaterial).shader.resource_path.get_file() if (m as ShaderMaterial).shader else "none"
+	if m is StandardMaterial3D:
+		var sm := m as StandardMaterial3D
+		return "std t%d n%d e%d a%d ao%d u%d c%d %s" % [int(sm.transparency), int(sm.normal_enabled), int(sm.emission_enabled), int(sm.albedo_texture != null), int(sm.ao_enabled), int(sm.shading_mode), int(sm.cull_mode), sm.resource_name]
+	return m.get_class()
 const WARM_BUDGET_MS := 45000
 ## Past this long since the page started, the machine is too slow for the
 ## film: straight to the morning.
@@ -456,6 +474,10 @@ func _material_zoo(cam: Camera3D) -> void:
 	var made := 0
 	var total := plain.size() + multi.size()
 	var t0 := Time.get_ticks_msec()
+	# ?zoolog: one material a frame, each frame's time and what it drew
+	# (window.pzZooLog), for finding which shaders cost the most cold.
+	_zlog = Flow.on_web() and str(JavaScriptBridge.eval("location.search", true)).contains("zoolog")
+	var last := {"m": null}
 	# Slow frames mean one at a time, so the page keeps painting; past the
 	# budget the rest compile on first sight.
 	var breathe := func() -> void:
@@ -466,6 +488,9 @@ func _material_zoo(cam: Camera3D) -> void:
 		# not wait a frame per material).
 		var took := Time.get_ticks_msec() - t
 		n.batch = maxi(1, n.batch / 2) if took > 250 else (mini(24, n.batch * 2) if took < 80 else n.batch)
+		if _zlog:
+			n.batch = 1
+			_zlines.append("%d %s" % [took, Reach._zoo_label(last.m)])
 		n.since = 0
 		Flow.load_note("Warming the shaders… %d of %d" % [n.i, total])
 	for m in plain:
@@ -474,6 +499,7 @@ func _material_zoo(cam: Camera3D) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = fleck
 		mi.material_override = m
+		last.m = m
 		zoo.add_child(mi)
 		mi.global_transform = place.call()
 		made += 1
@@ -491,6 +517,7 @@ func _material_zoo(cam: Camera3D) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = m
+		last.m = m
 		zoo.add_child(mmi)
 		mmi.global_transform = place.call()
 		made += 1
@@ -498,14 +525,16 @@ func _material_zoo(cam: Camera3D) -> void:
 		if chunk and n.since >= n.batch:
 			await breathe.call()
 	# Then with one lamp, and none.
-	for f in 2:
-		await get_tree().process_frame
-	lamps[1].visible = false
-	for f in 2:
-		await get_tree().process_frame
-	lamps[0].visible = false
-	for f in 2:
-		await get_tree().process_frame
+	for stage in ["two lamps", "one lamp", "no lamps"]:
+		if stage == "one lamp":
+			lamps[1].visible = false
+		elif stage == "no lamps":
+			lamps[0].visible = false
+		for f in 2:
+			var t := Time.get_ticks_msec()
+			await get_tree().process_frame
+			if _zlog:
+				_zlines.append("%d [%s, frame %d]" % [Time.get_ticks_msec() - t, stage, f])
 	if "--texlist" in OS.get_cmdline_user_args():
 		# The textures the Reach draws, for the web build's choice of which
 		# to block-compress (scripts/godot-split-pack.mjs).
@@ -517,6 +546,8 @@ func _material_zoo(cam: Camera3D) -> void:
 		return
 	if Flow.on_web():
 		JavaScriptBridge.eval("window.pzZoo = '%d of %d in %d ms'" % [made, total, Time.get_ticks_msec() - t0], true)
+		if _zlog:
+			JavaScriptBridge.eval("window.pzZooLog = %s" % JSON.stringify("\n".join(_zlines)), true)
 		if str(JavaScriptBridge.eval("location.search", true)).contains("texmem"):
 			_texmem.call_deferred()
 	if "--count" in OS.get_cmdline_user_args():
@@ -532,6 +563,21 @@ func _material_zoo(cam: Camera3D) -> void:
 			kinds[k] = kinds.get(k, 0) + 1
 		for k in kinds:
 			print("ZOOKIND %3d  %s" % [kinds[k], k])
+		# Each standard material's settings that differ from a new one's.
+		var blank := StandardMaterial3D.new()
+		for m in plain + multi:
+			if not m is StandardMaterial3D:
+				continue
+			var diff := PackedStringArray()
+			for pn: String in Reach._key_props["StandardMaterial3D"]:
+				var v = m.get(pn)
+				var d = blank.get(pn)
+				if v is Object or d is Object or v == null or d == null:
+					if (v != null) != (d != null):
+						diff.append("%s" % pn)
+				elif v != d:
+					diff.append("%s=%s" % [pn, v])
+			print("ZOOSTD %s %s| %s" % ["M" if m in multi else "-", m.resource_name, " ".join(diff)])
 	zoo.queue_free()
 
 ## Count once the camera exists and the places near it are awake: two
