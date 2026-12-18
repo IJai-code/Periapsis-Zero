@@ -1,0 +1,107 @@
+# Hearth slice: report (in progress)
+
+Branch `slice/hearth-proof`, local only. Nothing has been deployed or uploaded. The saves are backed up in `~/Documents/SpxSim-save-backup-2026-12-17`.
+
+## Hardware and tools
+
+- MacBook Air (Mac16,12), Apple M4 (4 performance and 6 efficiency cores, 10-core GPU), 16 GB, fanless.
+- About 60% memory free during the work; 218 GB free disk.
+- Blender 5.2.2 LTS; Godot 4.7.2 (web build: Compatibility renderer, WebGL2).
+
+All browser numbers come from `scripts/godot-webshot.mjs`, which uses Chrome with a fresh profile (so a clean save) at 1280×720 on this Mac. They are not from a Chromebook or any other weak machine.
+
+## What changed in the game
+
+**Hearth's homes.** The container modules on stilts are gone, replaced by homes built in Blender (`art/godot/hearth_home.py`):
+- crater-stone lower walls with real displaced geometry, dressed square at the corners;
+- timber boarding above, with a stone cap between;
+- a barrel-vault roof of real corrugated steel, so its edge is right against the sky;
+- a deep porch facing the fire;
+- a rain tank, a stove flue with smoke, a heat exchanger, a junction box and a door lamp;
+- scanned things people use: boots, a rocking chair, seed trays, a basket, gas bottles.
+
+There are two designs:
+- Mara's (a);
+- a mining family's (b), longer, with an open workshop: bench, tools, generator, tyre.
+
+The third home is b, mirrored.
+
+All materials are CC0 scans (Poly Haven and ambientCG). The homes are lit live, because the sun moves over Hearth. Ambient occlusion is baked in Cycles onto a second UV set and applied in the game (`HearthHome.dress`). Each home is joined into 10 parts. The two homes share one texture folder, compressed for the GPU: 16 MB on disk, down from 62 MB.
+
+**The campfire's flame.** It now comes from a simulated fire (`art/godot/fire_flipbook.py`): a Mantaflow fire in Blender, rendered in Cycles at wood-fire temperatures (850 to 1450 K), 64 frames in one 8×8 sheet with the loop crossfaded. It plays on three cards that face the camera, and still burns down over the sortie as before.
+
+**Controls.**
+- Every action works on a gamepad (Xbox layout).
+- Keys can be remapped in the pause menu's Controls. The changes are saved with the settings and can be reset.
+- The walker, the ship, dialogue and the Reach's hotkeys used to check raw keys. They now go through actions, so remapping and gamepads reach everything.
+
+**Wren.**
+- Three messages were rewritten to be about her own life (the radio with Ines, her notes on your landings, Sadie's betting pool) rather than guilt.
+- She now answers what you find: Vex, Captain Hale, the Verdance pictures, the moving moon, the astronomer. Those answers wait at Hearth's relay mast, so you hear from her when you come home.
+
+**Copy.**
+- The website's "Every morning is the same morning" and "one loop" are gone.
+- The pause menu's help said "why the same day keeps repeating"; it now describes sorties and Home's clock.
+- Tamsin's "stop repeating the morning" is gone.
+
+**Opening.** The Prologue now ends at Hearth's fire. The title shows Begin, then Continue. The Ladder is marked unfinished.
+
+**Story.** The Last House opening (from your idea) is written into `docs/periapsis-zero.md`; it isn't built yet.
+
+## Measurements
+
+Measured in the browser on this Mac, before and after the change.
+
+| scene | fps | draws | triangles | worst frame | stutters | video memory |
+|---|---|---|---|---|---|---|
+| Hearth wake, before | 60 | 304 | 754k | 16 ms | 0 | 466 MB |
+| Hearth wake, after | 60 | 304–308 | 890k | 16 ms | 0 | 488–493 MB |
+| Mara's porch, close, after | 60 | 225 | 951k | 16 ms | 0 | 489 MB |
+| Launch, after | 60 | 104 | 596k | 16 ms | 0 | 494 MB |
+| Flight to Ashfall, after | 60 | 99–242 | 23k–528k | 16 ms | 0 | 491 MB |
+
+**Loading.** From a clean browser profile it takes about 70 s to reach a picture you can play. Frames during shader warm-up reach 5.5 s, with stutters up to 133 ms before it settles. The breakdown:
+- About 4.5 s is building the worlds, measured natively. The worst step is "before planet phantom" at 750 ms; the grass is 521 ms.
+- Most of the rest is the browser compiling 94 materials in three lighting variants each.
+
+This is unchanged so far, and it's what nearly froze your Mac. A returning visitor should load faster because Chrome caches compiled shaders, but I haven't measured that.
+
+**Checks.** The Godot suite passed 78 of 79. The one failure was the village wall test: the woodpile sat where the new porch now is. I moved it, and the test now passes (133 tries, 0 inside).
+
+## What was played
+
+I haven't played the slice by hand. These ran from a clean save:
+- **The Godot check suite:** 79 checks run headless, including the Reach.
+- **Browser runs:**
+  - the Hearth wake;
+  - two matched views of Mara's home;
+  - a close view of the fire;
+  - the launch;
+  - an autopilot flight to Ashfall;
+  - the pause menu.
+
+## Still unfinished, looking at it honestly
+
+- The Kestrel's cockpit and exterior are the old ones: dark and generic.
+- The destination (Ashfall) has not been rebuilt.
+- The campfire's logs are still smooth cylinders. The flame is better but slightly grainy.
+- The ground is the old grass and terrain. Some old pieces remain: a flat-shaded rock with orange crystals, and red crates.
+- People and animation are unchanged.
+- Loading is still about 70 s from a clean profile.
+- The Last House opening is designed but not built.
+- Nothing is near the GTA VI benchmark yet, and I'm not claiming that.
+
+## Images
+
+The before shots are in `docs/slice/before/` and the after shots in `docs/slice/after/`. These pairs are matched:
+- `hearth-100s`: the wake view;
+- `mara-porch-80s`: Mara's porch, three-quarter view;
+- `mara-close-80s`: Mara's porch, close.
+
+The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
+
+## Next production step
+
+1. Rebuild the Kestrel's cockpit as a baked set (the Slope's lift car shows the method works: one shader, light baked in Cycles).
+2. Cut the shader count at Hearth, so loading takes seconds rather than a minute.
+3. Build the Last House opening.
