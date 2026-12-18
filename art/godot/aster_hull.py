@@ -216,6 +216,53 @@ link('frames', frames, M['frame'])
 K.box('deck', (-3.9, Y_BREAK + 0.4, 1.05), (3.9, Y_AFT - 1.5, 1.2), M['deck'], 2.0)
 for x in (-2.6, 0.0, 2.6):
     K.box(f'joist{x}', (x - 0.1, Y_BREAK + 0.6, 0.45), (x + 0.1, Y_AFT - 1.5, 1.05), M['frame'], 1.0)
+# In the hold, near the tear: a cradle built for something heavy, its
+# straps torn, empty (what rode it was thrown clear over Hearthstone).
+M['strap'] = K.acg_material('aw_strap', 'Fabric030', tint=(0.85, 0.45, 0.12))
+CX, CY = -1.6, -13.0
+K.box('cradle_base', (CX - 0.8, CY - 1.1, 1.2), (CX + 0.8, CY + 1.1, 1.32), M['frame'], 1.0)
+for sx in (-1, 1):
+    for sy in (-1, 1):
+        K.box(f'cradle_post{sx}{sy}', (CX + sx * 0.8 - 0.06, CY + sy * 1.1 - 0.06, 1.32), (CX + sx * 0.8 + 0.06, CY + sy * 1.1 + 0.06, 2.4), M['frame'], 1.0)
+for sx in (-1, 1):
+    K.box(f'cradle_rail{sx}', (CX + sx * 0.8 - 0.05, CY - 1.1, 2.3), (CX + sx * 0.8 + 0.05, CY + 1.1, 2.4), M['frame'], 1.0)
+for k, (yy, droop, torn) in enumerate(((-0.6, 0.9, 0.0), (0.0, 1.0, 0.45), (0.6, 0.85, 0.2))):
+    # Each strap hangs from a rail; the torn ones end short, frayed.
+    for sx in (-1, 1):
+        length = droop * (1.0 - (torn if sx > 0 else torn * 0.4))
+        x0 = CX + sx * 0.78
+        bm = bmesh.new()
+        uvl = bm.loops.layers.uv.new('UVMap')
+        pts = []
+        for t in range(7):
+            f = t / 6.0
+            pts.append(Vector((x0 - sx * 0.35 * f, CY + yy + 0.03 * math.sin(f * 5 + k), 2.32 - length * f + 0.12 * f * f)))
+        for t in range(6):
+            a0, a1 = pts[t], pts[t + 1]
+            w = Vector((0, 0.075, 0))
+            f = bm.faces.new([bm.verts.new(a0 - w), bm.verts.new(a0 + w), bm.verts.new(a1 + w), bm.verts.new(a1 - w)])
+            for loop in f.loops:
+                loop[uvl].uv = (loop.vert.co.y * 4, loop.vert.co.z * 4)
+        link(f'strap{k}{sx}', bm, M['strap'])
+# Its furrow: deck plates buckled in a line out through the tear.
+bm = bmesh.new()
+uvl = bm.loops.layers.uv.new('UVMap')
+for k in range(6):
+    # Each a crease across the furrow: the plate pushed up into a ridge,
+    # torn at its ends.
+    y0 = CY - 1.3 - k * 1.0
+    xc = CX + k * 0.1
+    hgt = 0.14 + 0.1 * rng.random()
+    w = 0.55 + 0.1 * rng.random()
+    a0, a1 = Vector((xc - w, y0 - 0.45, 1.21)), Vector((xc + w, y0 - 0.45, 1.21))
+    r0, r1 = Vector((xc - w * 0.8, y0, 1.21 + hgt)), Vector((xc + w * 0.8, y0, 1.21 + hgt * 0.8))
+    b0, b1 = Vector((xc - w, y0 + 0.45, 1.21)), Vector((xc + w, y0 + 0.45, 1.21))
+    for quad_pts in ((a0, a1, r1, r0), (r0, r1, b1, b0)):
+        f = bm.faces.new([bm.verts.new(p) for p in quad_pts])
+        for loop in f.loops:
+            loop[uvl].uv = (loop.vert.co.x / 2.0, loop.vert.co.y / 2.0)
+link('furrow', bm, M['deck'], smooth=False)
+
 # Bulkhead at the stern end of the hold.
 K.box('bulkhead', (-4.0, Y_AFT - 1.6, 0.3), (4.0, Y_AFT - 1.4, 6.0), M['inner'], 2.0)
 

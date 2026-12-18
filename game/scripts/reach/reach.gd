@@ -1054,6 +1054,9 @@ func _start_player() -> void:
 		elif beat == "keeper" or beat == "keeperwreck":
 			# The Keeper mended and at your shoulder, or lying where it fell.
 			_beat_keeper.call_deferred(beat == "keeper")
+		elif beat == "hold":
+			# In the Aster's hold, behind the empty cradle.
+			_beat_hold.call_deferred()
 		elif beat.begins_with("ashat:"):
 			# On Ashfall, standing off one of its places, looking at a point:
 			# ashat:<place>:<east>:<north>:<look east>:<look north>.
@@ -2550,6 +2553,16 @@ func _beat_lode(kind: String) -> void:
 	var g_up := (foot - (planets["hearthstone"] as Node3D).global_position).normalized()
 	player.place(Transform3D(Site.upright(g_up, lode - foot), foot), lode - foot)
 	player._pitch = -0.3
+
+func _beat_hold() -> void:
+	await _go("ashfall")
+	var ash: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+	var at := ash.global_transform * ash.hold_at.origin
+	var look := ash.global_transform * ash.hold_look
+	var up := (at - (planets["ashfall"] as Node3D).global_position).normalized()
+	player.place(Transform3D(Site.upright(up, look - at), at), look - at)
+	player._pitch = -0.25
+	player.flashlight.visible = true
 
 func _beat_ashat(place: String, at2: Vector2, look2: Vector2) -> void:
 	await _go("ashfall")

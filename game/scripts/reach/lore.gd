@@ -61,6 +61,7 @@ const FACTS := {
 	"keep_found": ["hearth", "Beside the old mine lies a machine of no make you know, thrown down the night you fell. Its light still turns. It could be mended with ferrite and lumen.", ""],
 	"keep_mended": ["hearth", "You mended the fallen machine. The Keeper goes where you go now, and it remembers every morning, as you do.", ""],
 	"keep_makers": ["wanderer", "The Keeper, at the Engine: its makers built the Engine to hold a dying star's last morning until help could come, and set it to keep it. The Founders did not build the Engine. They found it.", ""],
+	"ash_hold": ["ashfall", "In the Aster's torn hold, a steel cradle built for something heavier than a person, its straps torn and nothing in it; a furrow of buckled deck runs from it out through the tear, toward Hearthstone. Whatever rode there was thrown clear.", "hearth"],
 	"keep_core": ["ashfall", "The Keeper followed the core for a hundred years, through the Fold and back, and rode the Aster's vault beside it. It was thrown clear over Hearthstone the night she fell.", ""],
 	"nad_together": ["nadir", "Tock left the buoy and let the Nadir take him down to the Tern. For him it was a long fall. For the Ferreiras, he was home in a minute.", ""],
 }

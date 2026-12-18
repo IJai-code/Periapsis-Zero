@@ -105,6 +105,10 @@ func _off(a: Vector3, da: float, b: Vector3, db: float) -> Transform3D:
 	var d := p.normalized()
 	return Transform3D(Site.upright(d, b), d * (body.radius + Worlds.height(body.key, d, body.radius)))
 
+## Where to stand in the hold, and what to look at (the "hold" beat).
+var hold_at: Transform3D
+var hold_look: Vector3
+
 func _hull(away: Vector3, along: Vector3) -> void:
 	var g := _off(away, 9.0, along, 0.0)
 	# Her aft section (art/godot/aster_hull.py, since 2026-12-18): plated
@@ -114,6 +118,16 @@ func _hull(away: Vector3, along: Vector3) -> void:
 	hull.rotate_object_local(Vector3.FORWARD, 0.24)
 	hull.rotate_object_local(Vector3.RIGHT, -0.05)
 	HearthHome.occlusion(hull, "res://art/ashfall/aster_ao.png", "aster")
+	# The empty cradle in her hold (a clue toward the machine by Hearth's mine).
+	var cradle := Usable.box("Look at the empty cradle", Vector3(1.8, 1.4, 2.4))
+	cradle.position = Vector3(-1.6, 1.9, 13.0)
+	hull.add_child(cradle)
+	hold_at = hull.transform * Transform3D(Basis.IDENTITY, Vector3(-1.2, 1.4, 9.0))
+	hold_look = hull.transform * Vector3(-1.6, 1.6, 13.0)
+	cradle.used.connect(func(_by: Node):
+		if Lore.learn("ash_hold"):
+			reach.hud.toast("SHIP LOG UPDATED")
+		reach.hud.caption("A cradle for something heavy, straps torn, empty. The deck is buckled in a line from it out through the tear, toward Hearthstone.", 6.0))
 	# Smoke from the tear and the stern, and still burning here and there
 	# (in her own metres: x across, y up, z toward the bridge).
 	var up := g.basis.y
@@ -130,6 +144,28 @@ func _fire(at: Vector3, up: Vector3) -> void:
 	l.position = at + up * 1.0
 	add_child(l)
 	_fires.append(l)
+	# Since 2026-12-18 the simulated fire's frames (art/godot/fire_flipbook.py),
+	# as Hearth's campfire, larger: a fuel fire in torn metal.
+	var sheet: Texture2D = load(Campfire.FIRE_SHEET) if ResourceLoader.exists(Campfire.FIRE_SHEET) else null
+	if sheet:
+		var base := Transform3D(Site.upright(up, up.cross(Vector3.RIGHT) if absf(up.x) < 0.9 else up.cross(Vector3.UP)), at)
+		for spec in [[1.3, 2.6, 0.0, 0.0, 1.7, 1.0, 1.0], [1.0, 2.0, 0.35, -0.2, 6.1, 0.85, 0.75], [1.0, 1.9, -0.3, 0.25, 9.4, 1.15, 0.75]]:
+			var m := ShaderMaterial.new()
+			m.shader = load("res://shaders/reach/campfire_flipbook.gdshader")
+			m.set_shader_parameter("sheet", sheet)
+			m.set_shader_parameter("seed", spec[4])
+			m.set_shader_parameter("speed", spec[5])
+			m.set_shader_parameter("gain", spec[6])
+			var q := QuadMesh.new()
+			q.size = Vector2(spec[0], spec[1])
+			q.center_offset = Vector3(0, spec[1] * 0.5, 0)
+			q.material = m
+			var card := MeshInstance3D.new()
+			card.mesh = q
+			card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			card.transform = base * Transform3D(Basis.IDENTITY, Vector3(spec[2], -0.1, spec[3]))
+			add_child(card)
+		return
 	var p := CPUParticles3D.new()
 	p.amount = 22
 	p.lifetime = 0.9

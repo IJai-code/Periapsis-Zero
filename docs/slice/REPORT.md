@@ -100,7 +100,13 @@ What changed (`art/godot/tex_diet.py`):
 
 Materials are scans (ambientCG, CC0) with ambient occlusion baked. It's 25k triangles and about 1.3 MB of textures after the diet.
 - The bridge, its flares and the walk to it are unchanged.
-- The tear is open, so you can walk into the hull now; nothing is inside to find yet.
+- The tear is open, so you can walk into the hull now.
+- In the hold, near the tear, is a clue (step 6 of the slice): a steel cradle built for something heavier than a person, straps torn, empty, with the deck buckled in a line from it out through the tear toward Hearthstone.
+- Looking at it adds `ash_hold` to the ship log, pointing back to Hearthstone, where the thrown-clear machine (the Keeper) lies by the old mine. It ties two worlds together the way the Reach's other clues do.
+- The new `hold` beat stands you behind it. Shot: `after/hold-45s.png`.
+- The wreck's fires use the simulated flame frames now, instead of square particles.
+
+The Godot check suite passes 79 of 79 (2026-12-18). The help screen's check expected the old heading "EVERY MORNING FROM NOW ON" and is updated to the new one.
 - Shots from the same spot: `before/wreck-45s.png` and `after/wreck-45s.png`, plus a close view of the plating in `after/wreck-side-45s.png`. 302 draws, 60 fps.
 
 **Wren.**
