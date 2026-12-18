@@ -193,7 +193,9 @@ I haven't played the slice by hand from start to finish. These ran from a clean 
   - Vex's camp;
   - the wreck from outside and inside the hold, where the clue's prompt appears;
   - two ore lodes;
-  - the pause menu and key remapper.
+  - the pause menu and key remapper;
+  - the Last House: its opening as a new player gets it from the split pack, the goodbye at Wren's door, and fixed views of the room, hall and cellar;
+  - the Slope's lift car and deck after the re-bake.
 
 None of these is a continuous 8 to 12 minute human play of the seven steps. That play, by a person, is the next thing to do before any claim about the slice's feel.
 
@@ -228,6 +230,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 
 ## Next production step
 
-1. Rebuild the Kestrel's cockpit as a baked set (the Slope's lift car shows the method works: one shader, light baked in Cycles).
-2. Cut the shader count at Hearth, so loading takes seconds rather than a minute.
-3. Build the Last House opening.
+1. Play the slice by hand, from Begin (the Last House) through the Prologue to Hearth and the first sortie. Nothing above replaces that.
+2. Cut the shader count at Hearth, so a cold load takes seconds rather than a minute. Texture memory is halved now; shader compiles are the remaining load cost.
+3. Rebuild the Kestrel's canopy frame and headliner. The frame belongs to the hull model (`ships.py`), and from the seat it's a dark, featureless curve. The consoles are fine.
+4. The Last House's roof and pad, if the ending wants the climb rather than the cut to Wren's night.
