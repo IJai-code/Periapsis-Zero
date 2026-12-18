@@ -11,6 +11,7 @@ const ACT_ONE := "https://periapsiszero.dev/#game"
 const SCENES := {
 	"title": "res://scenes/title.tscn",
 	"wren": "res://scenes/wren.tscn",
+	"slope": "res://scenes/slope.tscn",
 	"intro": "res://scenes/prologue_intro.tscn",
 	"corridor": "res://scenes/prologue_corridor.tscn",
 	"bridge": "res://scenes/prologue_bridge.tscn",
