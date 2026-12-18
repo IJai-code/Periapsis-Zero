@@ -520,8 +520,12 @@ func _pace(fps: float, span: float) -> void:
 		Engine.max_fps = 60
 		JavaScriptBridge.eval("window.pzPaced=true", true)
 
+var _longframes := -1
+
 func _adapt(dt: float) -> void:
-	if dt > 0.05 and "--longframes" in OS.get_cmdline_user_args():
+	if _longframes < 0:
+		_longframes = 1 if "--longframes" in OS.get_cmdline_user_args() or (on_web() and str(JavaScriptBridge.eval("location.search", true)).contains("longframes")) else 0
+	if dt > 0.05 and _longframes == 1:
 		var r := get_tree().get_first_node_in_group("reach_root")
 		print("LONGFRAME %d ms at %d ms, loop t %.1f" % [int(dt * 1000.0), Time.get_ticks_msec(), r.system.t if r and r.get("system") else -1.0])
 	if _busy or get_tree().paused or _pinned:

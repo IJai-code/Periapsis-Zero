@@ -103,6 +103,8 @@ func _ready() -> void:
 		_count_soon()
 	system.frame_changed.connect(_on_frame)
 	var args := OS.get_cmdline_user_args()
+	if "--unwarmed" in args:
+		_watch_unwarmed.call_deferred()
 	if backdrop:
 		# The title's view of the village: its materials compiled a few a
 		# frame first, out of sight (drawn all at once, a second's freeze).
@@ -361,8 +363,47 @@ static func _shader_key(m: Material) -> String:
 		parts.append(str(v != null) if v is Object or v == null else str(v))
 	return ",".join(parts)
 
+## What the warm-up compiled, by shader key (for --unwarmed).
+static var warmed := {}
+
+## Debug (--unwarmed): every few seconds, any material in the scene whose
+## shader the warm-up never drew, with where it is: the first-sight
+## stutters, found by name.
+func _watch_unwarmed() -> void:
+	var told := {}
+	for round in 24:
+		await get_tree().create_timer(5.0).timeout
+		for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+			var gi := n as GeometryInstance3D
+			if not gi.is_visible_in_tree():
+				continue
+			var many := gi is MultiMeshInstance3D
+			var mats: Array[Material] = [gi.material_override]
+			var mesh: Mesh = null
+			if gi is MeshInstance3D:
+				mesh = (gi as MeshInstance3D).mesh
+				for i in (gi as MeshInstance3D).get_surface_override_material_count():
+					mats.append((gi as MeshInstance3D).get_surface_override_material(i))
+			elif many and (gi as MultiMeshInstance3D).multimesh:
+				mesh = (gi as MultiMeshInstance3D).multimesh.mesh
+			elif gi is CPUParticles3D:
+				mesh = (gi as CPUParticles3D).mesh
+			if mesh:
+				for i in mesh.get_surface_count():
+					mats.append(mesh.surface_get_material(i))
+			for m in mats:
+				if m == null:
+					continue
+				var k := "%s/%s" % [Reach._shader_key(m), many]
+				if not warmed.has(k) and not told.has(k):
+					told[k] = true
+					var what := (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader else m.get_class() + " " + m.resource_name
+					print("UNWARMED t%d %s %s at %s" % [round * 5 + 5, what, "multi" if many else "plain", str(gi.get_path()).right(80)])
+	print("UNWARMED done")
+	get_tree().quit()
+
 func _material_zoo(cam: Camera3D) -> void:
-	var seen := {}
+	var seen := warmed
 	var plain: Array[Material] = []
 	var multi: Array[Material] = []
 	var add := func(m: Material, many: bool) -> void:

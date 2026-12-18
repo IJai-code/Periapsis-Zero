@@ -171,7 +171,12 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 ## Still unfinished, looking at it honestly
 
 - **The Kestrel.** The cockpit has scanned materials but its old shape and lighting. The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
-- **First-sight stutter.** Seeing the crater from above for the first time stutters once (133 ms): a shader compiled on first sight.
+- **First-sight stutter.** Seeing the crater from above for the first time stuttered once (133 ms). I looked for its cause:
+  - `--unwarmed` lists any material in the live scene the warm-up never compiled: none through a two-minute launch;
+  - `--longframes` (also `?longframes` on the web) logs frames over 50 ms: none after load, headless;
+  - the same cockpit run in the browser again: worst frame 16 ms, 0 hitches.
+
+  So it was most likely a one-time compile that macOS has since cached. A player whose machine hasn't compiled it yet may still see it once.
 - **Ashfall.** The wreck, Vex's camp, the night lighting and the clue are new. The ground, the drones and the bridge interior are the old ones.
 - **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
 - **Ground and grass.** These are the old ones. The crystal rock in the square is gone (it was an ore lode, now rebuilt and kept away from homes); the crates by the fire were already scans.
