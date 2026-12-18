@@ -65,7 +65,7 @@ const WREN := [
 func _ready() -> void:
 	_environment()
 	car = LiftCar.new()
-	car.exposure = 1.0
+	car.exposure = 2.2
 	add_child(car)
 	skylight = SpotLight3D.new()
 	skylight.position = Vector3(0, 6.0, 0)
@@ -74,6 +74,7 @@ func _ready() -> void:
 	skylight.shadow_enabled = true
 	skylight.light_color = Color(0.7, 0.82, 1.0)
 	add_child(skylight)
+	_shaft()
 	var beat := String(Flow.beat)
 	_test = "--slopetour" in OS.get_cmdline_user_args() or beat == "tour"
 	if beat.begins_with("view:"):
@@ -288,6 +289,53 @@ func _loop_stop(id: String, secs: float) -> void:
 	t.tween_property(p, "volume_db", -60.0, secs)
 	t.tween_callback(p.queue_free)
 
+var _shaft_mat: ShaderMaterial
+
+## The skylight's light in the car's air: a soft shaft to the floor, and
+## the dust turning in it.
+func _shaft() -> void:
+	var c := CylinderMesh.new()
+	c.top_radius = 0.5
+	c.bottom_radius = 0.62
+	c.height = 2.8
+	c.radial_segments = 24
+	c.rings = 1
+	c.cap_top = false
+	c.cap_bottom = false
+	_shaft_mat = ShaderMaterial.new()
+	_shaft_mat.shader = load("res://shaders/slope/shaft.gdshader")
+	c.material = _shaft_mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 1.4, 0)
+	add_child(mi)
+	var dust := CPUParticles3D.new()
+	dust.amount = 160
+	dust.lifetime = 14.0
+	dust.preprocess = 14.0
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(0.5, 1.25, 0.5)
+	dust.direction = Vector3(0, -1, 0)
+	dust.spread = 180.0
+	dust.initial_velocity_min = 0.005
+	dust.initial_velocity_max = 0.03
+	dust.gravity = Vector3(0, -0.004, 0)
+	dust.scale_amount_min = 0.5
+	dust.scale_amount_max = 1.0
+	var q := QuadMesh.new()
+	q.size = Vector2(0.006, 0.006)
+	var dm := StandardMaterial3D.new()
+	dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	dm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	dm.albedo_color = Color(0.8, 0.88, 1.0, 0.5)
+	q.material = dm
+	dust.mesh = q
+	dust.position = Vector3(0, 1.3, 0)
+	add_child(dust)
+
 func set_stop(i: int) -> void:
 	_set_depth(float(clampi(i, 0, STOPS.size() - 1)))
 
@@ -307,6 +355,8 @@ func _set_depth(d: float) -> void:
 	skylight.spot_angle = minf(rad_to_deg(cone) * 0.5, 80.0)
 	skylight.light_energy = 1.5 * boost * boost
 	env.ambient_light_energy = 0.04 + 0.05 * cone
+	if _shaft_mat:
+		_shaft_mat.set_shader_parameter("strength", 0.025 * boost * boost)
 
 func _environment() -> void:
 	env = Environment.new()

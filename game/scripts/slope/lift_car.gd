@@ -60,6 +60,20 @@ func _ready() -> void:
 		l.spot_angle = 18.0
 		l.spot_attenuation = 1.4
 		add_child(l)
+	# The glass: a faint sheen and the grime of a century on it.
+	for g in glass:
+		var gm := g.material_override as StandardMaterial3D
+		gm.albedo_color = Color(0.5, 0.54, 0.58, 0.06)
+	# The strip lights again, live, for the small things the bake leaves
+	# out (the radio, the bag, the people): no shadows, the same cool white.
+	for z in [-0.95, 0.95]:
+		var o := OmniLight3D.new()
+		o.position = Vector3(0, H - 0.25, z)
+		o.light_color = Color(0.86, 0.92, 1.0)
+		o.light_energy = 0.9
+		o.omni_range = 3.6
+		o.light_specular = 0.4
+		add_child(o)
 	# Floor, roof, the three window walls (to the head of the windows: the
 	# glass holds), the door wall either side of the doorway, the bench,
 	# the console.
