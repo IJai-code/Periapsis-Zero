@@ -79,6 +79,7 @@ const STORY := [
 	["ash_hale", "Wren", "Grandad listened to the Aster's captain on your report three times. Then he went and sat in the hydroponics bay, which is where he goes to be quiet. He says to tell you Hale was a good man and a terrible card player. He knew him. I didn't know that."],
 	["verd_cargo", "Wren", "The archive put your Verdance pictures on the big screen in the commons. Waterfalls. Real ones. Mrs Adeyemi cried and then said the colour was wrong, because she's like that. The colour was right. I checked it against nothing, because there's nothing here to check it against."],
 	["ph_moves", "Wren", "A moon that moves when nobody's looking. Grandad says that's just like you. He is very pleased with that one. He has said it four times today."],
+	["ash_hold", "Wren", "An empty cradle with the straps torn, and a groove in the deck pointing at where you live? Absolutely not. I read that out at dinner and Sadie put her fork down. Ines says it's a cargo robot. I say cargo robots don't need straps. Go and look, but take a torch, and tell me first."],
 	["hearth_lantern", "Wren", "You met an astronomer! Ask him whether the Lantern has spots. I have a bet with Ines. If it has spots I win her dessert ration for a month, so: it has spots. Please."],
 	["wan_door", "Wren", "The archive says the Founders talk about the Nadir like a door, not a grave. 'Past the edge, time folds.' If that's what you're thinking of doing, don't you dare do it without telling me."],
 ]
