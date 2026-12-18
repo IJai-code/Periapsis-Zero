@@ -105,6 +105,36 @@ window.pzSoftware = (function () {
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 const engine = new Engine(GODOT_CONFIG);
 
+// The rest of the game (the later pack, scripts/godot-split-pack.mjs),
+// fetched by the browser at the network's speed and written straight into
+// the game's files. Godot's own request took one network chunk a frame
+// (about 4 MB/s, even from this machine), and built the whole pack in the
+// game's own memory, which a browser never gives back.
+window.pzLater = { got: 0, done: false, error: '' };
+window.pzFetchLater = function (url, path, size) {
+	const st = window.pzLater = { got: 0, done: false, error: '' };
+	(async function () {
+		try {
+			const r = await fetch(url);
+			if (!r.ok || !r.body) throw new Error('status ' + r.status);
+			const bytes = new Uint8Array(size);
+			const reader = r.body.getReader();
+			for (;;) {
+				const part = await reader.read();
+				if (part.done) break;
+				if (st.got + part.value.length > size) throw new Error('longer than ' + size);
+				bytes.set(part.value, st.got);
+				st.got += part.value.length;
+			}
+			if (st.got !== size) throw new Error('got ' + st.got + ' of ' + size);
+			engine.copyToFS(path, bytes.buffer);
+			st.done = true;
+		} catch (e) {
+			st.error = String((e && e.message) || e);
+		}
+	}());
+};
+
 (function () {
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
@@ -120,7 +150,10 @@ const engine = new Engine(GODOT_CONFIG);
 	// loading screen stays up, even after the engine has started: building
 	// the first scene (the title's lake, or the village) is the long part
 	// on a small machine, and a black canvas looks like a hang.
+	// When each loading step began, and when the picture came (for scripts/godot-webshot.mjs).
+	window.pzSteps = [];
 	window.pzStep = function (text) {
+		if (!ready && window.pzSteps.length < 400) window.pzSteps.push([Math.round(performance.now()), text]);
 		const label = document.getElementById('status-mb');
 		if (label && !ready) label.textContent = text;
 	};
@@ -133,6 +166,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	});
 	window.pzReady = function () {
+		if (!ready) window.pzReadyAt = Math.round(performance.now());
 		ready = true;
 		if (!started) return;
 		clearTimeout(fallback);

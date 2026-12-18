@@ -660,6 +660,10 @@ func _later_start() -> void:
 			return
 	var href := str(JavaScriptBridge.eval("location.href.split('#')[0].split('?')[0]", true))
 	_later_url = href.substr(0, href.rfind("/") + 1) + name
+	# The page fetches it (game/web/shell.html), at the network's speed.
+	if str(JavaScriptBridge.eval("typeof window.pzFetchLater", true)) == "function":
+		_later_by_page()
+		return
 	_later_req = HTTPRequest.new()
 	# The browser has already undone the site's gzip; Godot undoing it again
 	# failed every time (result 8), and the Reach waited for ever.
@@ -692,10 +696,43 @@ func _later_done(result: int, code: int, _headers: PackedStringArray, body: Pack
 	await get_tree().create_timer(minf(2.0 * _later_tries, 20.0), true).timeout
 	_later_req.request(_later_url)
 
+var _later_page := false
+
+## The later pack, fetched by the page and written into user://; then kept
+## in the browser's storage (a file closed after writing is what makes Godot
+## save its files) and mounted.
+func _later_by_page() -> void:
+	_later_page = true
+	var path := ProjectSettings.globalize_path(_later_file)
+	var call := "window.pzFetchLater(%s, %s, %d)" % [JSON.stringify(_later_url), JSON.stringify(path), _later_size]
+	JavaScriptBridge.eval(call, true)
+	while true:
+		await get_tree().create_timer(0.25, true).timeout
+		# (A number: the bridge hands a JS false back as 0, and 0 == true
+		# stops a script.)
+		if int(JavaScriptBridge.eval("window.pzLater.done ? 1 : 0", true)) == 1:
+			var f := FileAccess.open(_later_file, FileAccess.READ_WRITE)
+			if f:
+				f.close()
+			if ProjectSettings.load_resource_pack(_later_file, false):
+				later_ready = true
+				return
+			JavaScriptBridge.eval("window.pzLater.error = 'mount failed'", true)
+		var err := str(JavaScriptBridge.eval("window.pzLater.error", true))
+		if err != "":
+			_later_tries += 1
+			var why := "later pack: %s, retry %d" % [err, _later_tries]
+			push_warning(why)
+			JavaScriptBridge.eval("window.pzLaterErr = %s" % JSON.stringify(why), true)
+			await get_tree().create_timer(minf(2.0 * _later_tries, 20.0), true).timeout
+			JavaScriptBridge.eval(call, true)
+
 ## How much of the rest of the game has come, 0 to 1.
 func later_progress() -> float:
 	if later_ready:
 		return 1.0
+	if _later_page:
+		return clampf(float(JavaScriptBridge.eval("window.pzLater.got", true)) / _later_size, 0.0, 0.99)
 	return clampf(float(_later_req.get_downloaded_bytes()) / _later_size, 0.0, 0.99) if _later_req else 0.0
 
 func _await_later() -> void:
