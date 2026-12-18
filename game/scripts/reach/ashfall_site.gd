@@ -314,6 +314,20 @@ func _vex() -> void:
 	warm.light_energy = 1.6
 	warm.omni_range = 5.0
 	stove.add_child(warm)
+	# Her work light: a flood on a pole over the drums, lighting the
+	# ground she works on (the camp is otherwise a black plain).
+	var flood := SpotLight3D.new()
+	flood.light_color = Color(0.95, 0.9, 0.8)
+	flood.light_energy = 3.0
+	flood.spot_range = 16.0
+	flood.spot_angle = 62.0
+	flood.spot_attenuation = 0.8
+	flood.shadow_enabled = false
+	var foot := ground(Vector2(1.6, 2.2), center)
+	var from := foot.origin + foot.basis.y * 3.4
+	var aim := ground(Vector2(0.5, -1.5), center).origin
+	flood.transform = Transform3D(Basis.looking_at(aim - from, foot.basis.y), from)
+	add_child(flood)
 	put("ph/ph-portable_generator", Vector2(-3.6, -0.6), Vector2(0, 0), true, 1.0, 0.02)
 	put("ph/ph-metal_jerrycan", Vector2(-4.2, 0.2), Vector2(0, 0), true, 1.0, 0.02)
 	put("ph/ph-propane_tank", Vector2(-4.4, -1.4), Vector2.ZERO, true, 1.0, 0.02)

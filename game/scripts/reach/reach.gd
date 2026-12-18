@@ -856,6 +856,10 @@ func _air(cam: Camera3D) -> void:
 	# cabin shows its timber, not a black cut-out. Day air scatters far
 	# more of it than night.
 	env.ambient_light_energy = lerpf(0.26, 0.6, day) * lerpf(0.4, 1.0, thick)
+	# Standing on an airless world at night, the ground still shows: the
+	# stars and the giant's light off it, as a dark-adapted eye sees the
+	# Moon's night side. (Near the ground only: space keeps its black.)
+	env.ambient_light_energy = maxf(env.ambient_light_energy, 0.22 * (1.0 - smoothstep(300.0, 2500.0, alt)) * (1.0 - day))
 
 var giantshine: DirectionalLight3D
 var giant_dir := Vector3.UP

@@ -58,7 +58,11 @@ Ambient occlusion is baked. It's 3,298 triangles. Shot at `after/well-40s.png`. 
 - a generator, a jerrycan and propane;
 - crates, cement and a tyre.
 
-Shot from the same spot (the new `vexcamp` beat): `before/vexcamp-45s.png`, `after/vexcamp-45s.png`. The change is modest: the camp is still a small lit island on a black plain, and the stove's light hardly reaches the ground. Ashfall's ground and sky are the next job there. 304 to 307 draws, 60 fps.
+Shot from the same spot (the new `vexcamp` beat): `before/vexcamp-45s.png`, `after/vexcamp-45s.png`. The black-plain problem was the light, not the ground. The ground's colour is a reasonable 0.2–0.46, but night on an airless world gave about 0.1 ambient. Two fixes:
+- airless ground at night now gets a floor of 0.22, near the surface only, so space keeps its black;
+- Vex has a work light over her drums.
+
+The ground and horizon now read in the after shot. 304 to 312 draws, 60 fps.
 
 **Wren.**
 - Three messages were rewritten to be about her own life (the radio with Ines, her notes on your landings, Sadie's betting pool) rather than guilt.
