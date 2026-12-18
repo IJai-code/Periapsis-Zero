@@ -10,6 +10,7 @@ var PROGRESS := "user://progress-test.cfg" if "--result" in OS.get_cmdline_user_
 const ACT_ONE := "https://periapsiszero.dev/#game"
 const SCENES := {
 	"title": "res://scenes/title.tscn",
+	"wren": "res://scenes/wren.tscn",
 	"intro": "res://scenes/prologue_intro.tscn",
 	"corridor": "res://scenes/prologue_corridor.tscn",
 	"bridge": "res://scenes/prologue_bridge.tscn",
@@ -635,7 +636,7 @@ func go(scene: String) -> void:
 	await Hud.fade_out(0.8)
 	Hud.reset()
 	Hud.loading(true)
-	if not later_ready and scene != "home" and scene != "title":
+	if not later_ready and not scene in ["title", "wren"]:
 		await _await_later()
 	await get_tree().process_frame
 	get_tree().paused = false

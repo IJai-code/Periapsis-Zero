@@ -5,7 +5,7 @@
  *
  *   node scripts/godot-split-pack.mjs [build/play] [stamp]
  *
- * 1. Plays the title and the whole last night at Home headless with
+ * 1. Plays the title and the whole Prologue (Wren's last night) headless with
  *    --verbose and records every file the engine loads (the first minutes
  *    of the game, exactly).
  * 2. First pack (index.pck): those files, all code, scenes, import maps
@@ -13,7 +13,7 @@
  *    later_pack.cfg naming the second.
  * 3. Second pack (later-<stamp>.pck): everything else. Flow streams it in
  *    the background from the title on, and Flow.go() waits for it before
- *    any scene but the title and Home (the Reach, the old chapters).
+ *    any scene but the title and the Prologue (the Reach, the old chapters).
  *
  * Patches index.html's file size for the loader's progress bar.
  */
@@ -37,14 +37,14 @@ const work = join(tmpdir(), `pz-split-${process.pid}`)
 rmSync(work, { recursive: true, force: true })
 mkdirSync(join(work, 'files'), { recursive: true })
 const loaded = new Set()
-for (const [scene, args, until] of [['title', [], 90], ['home', ['--hometour', '--talkauto'], 260]]) {
+for (const [scene, args, until] of [['title', [], 90], ['wren', ['--prologuetour'], 200]]) {
   const r = spawnSync(GODOT, ['--headless', '--verbose', '--path', game, `res://scenes/${scene}.tscn`, '--', ...args, '--result', join(work, `${scene}.txt`)], { encoding: 'utf8', timeout: until * 1000, maxBuffer: 1 << 28 })
   const log = (r.stdout ?? '') + (r.stderr ?? '')
   for (const m of log.matchAll(/Loading resource: res:\/\/(\S+)(?: remapped: res:\/\/(\S+))?/g)) {
     loaded.add(m[1])
     if (m[2]) loaded.add(m[2])
   }
-  if (scene === 'home' && !/HOMETOUR fold reached/.test(log)) throw new Error('the Home tour did not finish: the first pack would be incomplete')
+  if (scene === 'wren' && !/PROLOGUE done/.test(log)) throw new Error('the Prologue tour did not finish: the first pack would be incomplete')
 }
 if (loaded.size < 100) throw new Error(`only ${loaded.size} files loaded: the trace failed`)
 

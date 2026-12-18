@@ -70,3 +70,24 @@ The giant's face, over Cradle and beyond the Reach, is Cassini's global map
 of Jupiter (PIA07782, December 2000, public domain), flipped north for south,
 turned and lightly regraded so it is a giant of its own
 (art/sources/nasa-cassini-giant-2026-12-16).
+
+## The Prologue (Wren's room)
+
+Wren's room is built and path traced in Blender (art/godot/wren_room.py),
+its light baked into the walls. Its furniture and things are Poly Haven's
+photo-scanned models, CC0: vintage_day_bed, throw_pillows_01,
+side_table_01, chess_set, SchoolDesk_01, SchoolChair_01, desk_lamp_arm_01,
+vintage_radio_transceiver, alarm_clock_01, standing_picture_frame_01,
+plastic_thermos, wooden_bookshelf_worn, book_encyclopedia_set_01,
+rubber_duck_toy, vintage_binocular, seeding_tray_01, potted_plant_02,
+wicker_basket_01, rubber_boots, old_gas_mask, industrial_wall_lamp and
+modular_airduct_circular_01. Its surfaces are Poly Haven's scanned
+old_linoleum_flooring_01, worn_plaster_wall, rock_wall_10,
+concrete_wall_003, fabric_pattern_07, rusty_painted_metal and
+painted_metal_shutter. The view from the window (art/godot/cradle_vista.py)
+is rendered from Poly Haven's rock_face_03 and cliff_side, Cassini's giant
+(above), and NASA's Deep Star Maps 2020 (NASA/Goddard Scientific
+Visualization Studio, SVS 4851, public domain) for the stars.
+
+The pilot and Wren are made with MakeHuman's MPFB (CC0 assets, makehumancommunity.org)
+(art/godot/people.py).

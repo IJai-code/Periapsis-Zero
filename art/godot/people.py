@@ -50,6 +50,16 @@ PEOPLE = {
         'clothes': ['male_worksuit01/male_worksuit01.mhclo', 'shoes05/shoes05.mhclo'],
         'walks': True,
     },
+    # Wren, nine: the pilot's child, played in the Prologue in first person
+    # (the body is what you see of yourself) and met again, older, at the end.
+    'wren': {
+        'phenotype': {'gender': 0.4, 'age': 0.15, 'muscle': 0.5, 'weight': 0.45, 'proportions': 0.5, 'height': 0.55,
+                      'cupsize': 0.5, 'firmness': 0.5, 'race': {'asian': 0.25, 'caucasian': 0.45, 'african': 0.3}},
+        'skin': 'toigo_light_skin_female_freckles/toigo_light_skin_female_freckles.mhmat',
+        'hair': 'short03/short03.mhclo', 'eyebrows': 'eyebrow001/eyebrow001.mhclo',
+        'clothes': ['female_casualsuit02/female_casualsuit02.mhclo', 'shoes06/shoes06.mhclo'], 'walks': True,
+        'kneels': False,
+    },
     # Hearth's crowd: station people, seen walking and sitting, never close.
     'crowd1': {
         'phenotype': {'gender': 1.0, 'age': 0.62, 'muscle': 0.5, 'weight': 0.7, 'proportions': 0.5, 'height': 0.6,
@@ -495,6 +505,25 @@ def seated(arm, t=0.0):
     rotate(arm, 'spine_01', (1, 0, 0), 4.0)
 
 
+def kneel(arm, t=0.0, talk=0.0):
+    """Down on the right knee, the left foot planted ahead, to be at a
+    child's height; leaning in a little, hands loose on the raised knee
+    (or, talking, the right hand moving)."""
+    relaxed(arm, t, talk)
+    drop(arm, -0.52, 0.05)
+    rotate(arm, 'thigh_l', (1, 0, 0), -82.0)
+    rotate(arm, 'calf_l', (1, 0, 0), 88.0)
+    rotate(arm, 'foot_l', (1, 0, 0), -4.0)
+    rotate(arm, 'thigh_r', (1, 0, 0), 6.0)
+    rotate(arm, 'calf_r', (1, 0, 0), 96.0)
+    rotate(arm, 'foot_r', (1, 0, 0), 40.0)
+    rotate(arm, 'spine_01', (1, 0, 0), -10.0)
+    rotate(arm, 'neck_01', (1, 0, 0), -4.0)
+    if not talk:
+        aim(arm, 'upperarm_l', (0.12, -0.5, -0.86))
+        aim(arm, 'lowerarm_l', (0.0, -0.96, -0.1))
+
+
 def _fcurves(action):
     """An action's curves, in Blender's layered actions (4.4+) or the old kind."""
     try:
@@ -610,6 +639,8 @@ if PEOPLE[WHO].get('walks'):
     bake_pose(arm, 'jump', lambda t: tuck(arm), 0.5, step=12)
     bake_pose(arm, 'sit', lambda t: seated(arm, t), 4.0)
     bake_pose(arm, 'climb', lambda t: climb(arm, t, 1.0), 1.0, step=2)
+    bake_pose(arm, 'kneel', lambda t: kneel(arm, t, 0.0), 4.0)
+    bake_pose(arm, 'kneel_talk', lambda t: kneel(arm, t, 1.0), 4.0)
     for name, period in (('walk', 1.0), ('run', 0.68), ('crouch_walk', 1.0)):
         gait[name] = round(measure_gait(arm, name, period), 3)
     print('gait', WHO, gait)

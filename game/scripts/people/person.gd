@@ -46,6 +46,9 @@ const QUAT := {
 	"wren": ["fen", Color(0.4, 0.5, 0.62)],
 }
 var _quat := false
+## The MakeHuman build (art/godot/people.py), never the stand-in: the
+## Prologue's people are seen at arm's length.
+var scan := false
 ## Hair colour, by who (Quaternius's hair is a grey texture to be tinted).
 const HAIR := {"mara": Color(0.22, 0.14, 0.1), "okafor": Color(0.08, 0.07, 0.07), "fen": Color(0.78, 0.6, 0.35),
 	"tull": Color(0.45, 0.42, 0.4), "isa": Color(0.12, 0.09, 0.08), "renn": Color(0.55, 0.25, 0.12),
@@ -64,8 +67,10 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Desktop gets the subdivided body; the browser the plain one.
 	var hd := "res://art/person-%s_hd.glb" % who
-	var path := hd if Flow.high_quality() and ResourceLoader.exists(hd) and not "--nohd" in OS.get_cmdline_user_args() else "res://art/person-%s.glb" % who
-	if QUAT.has(who) and ResourceLoader.exists("res://art/people/q-%s.gltf" % QUAT[who][0]):
+	# (The Prologue's people need the kneeling clips, which only the plain
+	# bodies have so far.)
+	var path := hd if not scan and Flow.high_quality() and ResourceLoader.exists(hd) and not "--nohd" in OS.get_cmdline_user_args() else "res://art/person-%s.glb" % who
+	if not scan and QUAT.has(who) and ResourceLoader.exists("res://art/people/q-%s.gltf" % QUAT[who][0]):
 		path = "res://art/people/q-%s.gltf" % QUAT[who][0]
 		_quat = true
 	var body: Node3D = load(path).instantiate()
@@ -104,7 +109,7 @@ func _ready() -> void:
 	var players := body.find_children("*", "AnimationPlayer", true, false)
 	if players.size() > 0:
 		_anim = players[0]
-		for a in ["idle", "talk", "walk", "run", "sprint", "crouch", "crouch_walk", "sit", "sit_talk", "climb", "swim", "swim_idle", "work", "dance"]:
+		for a in ["idle", "talk", "walk", "run", "sprint", "crouch", "crouch_walk", "sit", "sit_talk", "climb", "swim", "swim_idle", "work", "dance", "kneel", "kneel_talk"]:
 			if _anim.has_animation(a):
 				_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 		_anim.play("idle")
@@ -116,7 +121,7 @@ func _ready() -> void:
 		life.active = not "--nolife" in OS.get_cmdline_user_args()
 		life.person = self
 		sks[0].add_child(life)
-		if who == "wren":
+		if who == "wren" and _quat:
 			body.scale = Vector3.ONE * 0.66
 			sks[0].add_child(ChildProportions.new())
 
@@ -137,8 +142,17 @@ func _dress(body: Node3D) -> void:
 				skin.set_shader_parameter("albedo_tex", src.albedo_texture)
 				mi.set_surface_override_material(i, skin)
 				continue
-			# The eye is two layers, a clear cornea over the iris: keep it as made.
+			# The eye: MakeHuman's white is pure white and matte, and with no
+			# socket shadow it glows. A real sclera reflects about 60% and is
+			# wet: darker, glossy, cut out (no sorting).
 			if part.contains("high-poly") or part.contains("low-poly"):
+				var e := src.duplicate() as StandardMaterial3D
+				e.albedo_color = Color(0.6, 0.58, 0.56)
+				e.roughness = 0.12
+				e.metallic_specular = 0.6
+				e.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				e.alpha_scissor_threshold = 0.5
+				mi.set_surface_override_material(i, e)
 				continue
 			var m := src.duplicate() as StandardMaterial3D
 			m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
@@ -161,6 +175,17 @@ func _dress(body: Node3D) -> void:
 					m.anisotropy = 0.6
 			else:
 				m.roughness = maxf(m.roughness, 0.7)
+				if part.contains("worksuit") and scan and m.albedo_texture:
+					# (The Prologue's people: recoloured, not multiplied.)
+					var sm := ShaderMaterial.new()
+					sm.shader = preload("res://shaders/people/suit.gdshader")
+					sm.set_shader_parameter("tex", m.albedo_texture)
+					sm.set_shader_parameter("cloth", suit_tint)
+					if m.normal_enabled and m.normal_texture:
+						sm.set_shader_parameter("normal_tex", m.normal_texture)
+						sm.set_shader_parameter("has_normal", true)
+					mi.set_surface_override_material(i, sm)
+					continue
 				if part.contains("worksuit"):
 					m.albedo_color = suit_tint
 			mi.set_surface_override_material(i, m)
@@ -235,6 +260,16 @@ func talk(on: bool) -> void:
 	_gait = ""
 	if _anim:
 		_anim.play("talk" if on else "idle", 0.4)
+
+## Hold a pose clip ("kneel", "kneel_talk", "sit"), or "" to stand again.
+func pose(name: String, blend := 0.6) -> void:
+	if not _anim:
+		return
+	_talking = name.ends_with("talk") or name == "talk"
+	_gait = name if name != "" else ""
+	_anim.speed_scale = 1.0
+	var clip := name if name != "" and _anim.has_animation(name) else "idle"
+	_anim.play(clip, blend)
 
 ## Hand over hand up a ladder (the walking people have the clip), or stop.
 func climb(on: bool) -> void:

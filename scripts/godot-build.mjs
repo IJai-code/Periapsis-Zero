@@ -94,6 +94,11 @@ for (const file of textures) {
   if (/cockpit-panels/.test(name)) Object.assign(want, target === 'web'
     ? { 'compress/lossy_quality': 0.92, 'process/size_limit': 2048 }
     : { 'compress/mode': 0, 'process/size_limit': 2048, 'detect_3d/compress_to': 0 })
+  // A baked light map (the Prologue's room: path-traced light, encoded) is
+  // data: never block-compressed or taken for a normal map; lossy only lightly.
+  if (/_lightmap\./.test(name)) Object.assign(want, { 'compress/mode': target === 'web' ? 1 : 0, 'compress/lossy_quality': 0.95, 'process/size_limit': 2048, 'detect_3d/compress_to': 0, 'compress/normal_map': 2 })
+  // The view from Wren's window: a path-traced panorama drawn as the sky.
+  if (file.includes('/art/prologue/vista')) Object.assign(want, { 'compress/mode': target === 'web' ? 1 : 0, 'compress/lossy_quality': 0.9, 'mipmaps/generate': 'false', 'process/size_limit': 4096, 'detect_3d/compress_to': 0, 'compress/normal_map': 2 })
   let text = readFileSync(file, 'utf8')
   const before = text
   for (const [k, v] of Object.entries(want)) {

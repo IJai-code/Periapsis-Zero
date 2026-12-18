@@ -804,7 +804,7 @@ func click_hint(on: bool) -> void:
 		_click.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(_click)
 	if on and not _click.visible:
-		_click.text = "Click to look around with the mouse" if Flow.scene_key() == "reach" else "Click to steer with the mouse  ·  or use the arrow keys"
+		_click.text = "Click to look around with the mouse" if Flow.scene_key() in ["reach", "wren"] else "Click to steer with the mouse  ·  or use the arrow keys"
 	_click.visible = on
 
 ## Waking up: the view blurred, clearing over `seconds`.

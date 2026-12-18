@@ -314,6 +314,15 @@ func _colony() -> void:
 	Surfaces.collide(hall)
 	for mi: MeshInstance3D in hall.find_children("*", "MeshInstance3D", true, false):
 		mi.layers = 2
+	_tower_and_ship()
+	for house in [["valley-house_a", Vector3(40, 0, 30), 20.0], ["valley-house_b", Vector3(62, 0, -36), -70.0], ["valley-house_a", Vector3(28, 0, -78), 160.0]]:
+		var h: Node3D = load("res://art/%s.glb" % house[0]).instantiate()
+		add_child(h)
+		Surfaces.apply(h)
+		h.position = house[1]
+		h.rotation.y = deg_to_rad(house[2])
+
+func _tower_and_ship() -> void:
 	tower = load("res://art/valley-tower2.glb").instantiate()
 	add_child(tower)
 	Surfaces.apply(tower)
@@ -323,12 +332,6 @@ func _colony() -> void:
 	add_child(kestrel)
 	kestrel.position = CradleWorld.PAD + Vector3(0, 30.2 + 1.95, 0)
 	kestrel.rotation.y = deg_to_rad(90.0)
-	for house in [["valley-house_a", Vector3(40, 0, 30), 20.0], ["valley-house_b", Vector3(62, 0, -36), -70.0], ["valley-house_a", Vector3(28, 0, -78), 160.0]]:
-		var h: Node3D = load("res://art/%s.glb" % house[0]).instantiate()
-		add_child(h)
-		Surfaces.apply(h)
-		h.position = house[1]
-		h.rotation.y = deg_to_rad(house[2])
 
 var _drift_from := Vector3.INF
 var _drift_t := 0.0

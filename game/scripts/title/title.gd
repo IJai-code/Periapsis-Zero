@@ -125,7 +125,7 @@ func _fill_menu() -> void:
 		_button("Yes, start over", func():
 			for key in ["reach_facts", "reach_read", "reach_loops", "reach_finished", "reach_signals", Home.DONE]:
 				Flow.set_progress(key, null)
-			Flow.go("home"))
+			Flow.go("wren"))
 		_button("Keep my ship's log", func():
 			_confirm = false
 			_fill_menu())
@@ -139,9 +139,9 @@ func _fill_menu() -> void:
 				_confirm = true
 				_fill_menu())
 		else:
-			# The first night at Home, then the Reach (once seen, straight on).
-			_button("New Game", func(): Flow.go("reach" if Flow.progress(Home.DONE, false) else "home"))
-		_button("The Last Night at Home", func(): Flow.go("home"))
+			# The last night, as Wren, then the Reach (once seen, straight on).
+			_button("New Game", func(): Flow.go("reach" if Flow.progress(Home.DONE, false) else "wren"))
+		_button("The Last Night", func(): Flow.go("wren"))
 		# The opening film, any time (it plays by itself only once).
 		_button("Opening Film", func():
 			Flow.beat = "intro"

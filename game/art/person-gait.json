@@ -20,9 +20,9 @@
   "walk": 1.64
  },
  "pilot": {
-  "crouch_walk": 0.664,
-  "run": 3.899,
-  "walk": 1.488
+  "crouch_walk": 0.721,
+  "run": 3.823,
+  "walk": 1.253
  },
  "vex": {
   "crouch_walk": 0.645,
@@ -33,5 +33,10 @@
   "crouch_walk": 0.662,
   "run": 4.489,
   "walk": 1.565
+ },
+ "wren": {
+  "crouch_walk": 0.32,
+  "run": 2.229,
+  "walk": 0.951
  }
 }
