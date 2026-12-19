@@ -137,6 +137,8 @@ var _cast: PhysicsShapeQueryParameters3D
 var _in_water := false
 ## Free look in the seat (right mouse held): the head turns, not the ship.
 var _look := Vector2.ZERO
+## A head turn held for looking at things (test beats): the look stays.
+var look_held := false
 
 func _ready() -> void:
 	# The air burning round her on a fast descent (it only looks).
@@ -386,6 +388,19 @@ func _cockpit() -> void:
 	Surfaces.apply(cockpit)
 	KestrelSkin.apply(cockpit)
 	add_child(cockpit)
+	# The windscreen from inside: the canopy's own panes again, as the
+	# dust and smears on them that light up looking toward the sun. On the
+	# cockpit, so it is there exactly when the seat's view is.
+	if _canopy is MeshInstance3D:
+		var glass := MeshInstance3D.new()
+		glass.name = "GlassInside"
+		glass.mesh = (_canopy as MeshInstance3D).mesh
+		var gm := ShaderMaterial.new()
+		gm.shader = load("res://shaders/reach/cockpit_glass.gdshader")
+		glass.material_override = gm
+		glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		cockpit.add_child(glass)
+		glass.global_transform = _canopy.global_transform
 	for mi: MeshInstance3D in cockpit.find_children("*", "MeshInstance3D", true, false):
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var glow := func(c: Color, e: float) -> StandardMaterial3D:
@@ -1223,7 +1238,7 @@ func _process(dt: float) -> void:
 		_seat = _seat.lerp(Vector3(-_thrust.x, -_thrust.y, -_thrust.z) * 0.035, minf(1.0, dt * 2.5))
 		var sway := Vector3(sin(_sway_t * 2.3), sin(_sway_t * 3.1 + 1.0), 0.0) * 0.0025 * push
 		cam.position = EYE + _seat + sway + Vector3(sin(_shake_t * 23.0), cos(_shake_t * 19.0), sin(_shake_t * 17.0)) * 0.012 * amp
-		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not look_held:
 			_look = _look.lerp(Vector2.ZERO, minf(1.0, dt * 5.0))
 		cam.rotation = Vector3(sin(_shake_t * 21.0), sin(_shake_t * 17.0 + 1.1), sin(_shake_t * 13.0 + 2.3)) * 0.006 * amp
 		cam.basis = Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, _look.y) * cam.basis
@@ -1257,6 +1272,15 @@ func _cameras() -> void:
 	# too (art/godot/ships.py builds it as a shell with the panes cut out).
 	if _canopy_frame:
 		_canopy_frame.visible = true
+
+## Turn the seat's view toward a point (world space), as far as a head
+## turns, and hold it there (test beats).
+func look_toward(at: Vector3) -> void:
+	var d := (cam.get_parent() as Node3D).global_basis.inverse() * (at - cam.global_position)
+	d = Basis(Vector3.RIGHT, 0.0) * d
+	var flat := Vector2(d.x, d.z)
+	_look = Vector2(clampf(atan2(-d.x, -d.z), -2.6, 2.6), clampf(atan2(d.y, flat.length()), -1.2, 1.1))
+	look_held = true
 
 ## The hatch: a plate in her belly behind the seat, hinged at its back
 ## edge, that swings down into a ramp with rungs on it; a warm light in the

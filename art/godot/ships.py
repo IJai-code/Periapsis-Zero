@@ -251,8 +251,12 @@ def kestrel():
 
     def pane(i, y0):
         # i: step round the arch from the base (0) to the crown (12).
-        if 4.3 <= y0 < 5.45 and 3 <= i <= 11 and i != 7:
-            return True                   # the windscreen: four panes
+        if 4.3 <= y0 < 5.45 and 3 <= i <= 11:
+            # The windscreen: two big panes either side of a centre post.
+            # (Posts half way up each side too ran fore and aft with the
+            # crown and the sill, and from the seat all of them met at the
+            # nose like a wheel's spokes, 2026-12-19.)
+            return True
         if 2.7 <= y0 < 4.1 and 1 <= i <= 4 and not (3.35 <= y0 < 3.45):
             return True                   # the side windows, either side of a post
         if 2.2 <= y0 < 3.0 and 9 <= i <= 11:

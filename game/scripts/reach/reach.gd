@@ -1278,9 +1278,17 @@ func _start_player() -> void:
 			var pause: ReachPause = Hud._reach_pause
 			if pause:
 				pause._show(pause._season)
-		elif beat == "cockpit":
+		elif beat == "cockpit" or beat.begins_with("cockpit:"):
+			# cockpit[:<loop s>[:sun]]: in the seat, at that hour, and
+			# looking toward the Lantern.
 			Lore.learn("hearth_codes")
+			if beat.contains(":"):
+				system.t = float(beat.get_slice(":", 1))
 			ship.board()
+			if beat.ends_with(":sun"):
+				await ship.boarded
+				await get_tree().create_timer(1.5).timeout
+				ship.look_toward(system.world("lantern"))
 		elif beat == "rain" or beat == "storm":
 			# A front overhead, held, for looking at it.
 			Weather.held = 0.65 if beat == "rain" else 1.0
