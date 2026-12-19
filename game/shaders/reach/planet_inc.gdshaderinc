@@ -115,17 +115,29 @@ vec3 veins() {
 	if (vein_amount <= 0.0) {
 		return vec3(0.0);
 	}
-	vec3 n = normalize(lnrm);
+	// Weighted by the way up, not the faceted mesh's normal: a crack bent
+	// at every triangle's edge (straight runs and sharp corners, like a
+	// lit wire, 2026-12-19).
+	vec3 n = normalize(lpos);
 	vec3 w = pow(abs(n), vec3(4.0));
 	w /= (w.x + w.y + w.z);
 	// Long winding rifts: where a smooth field (a scan sampled very large)
 	// crosses its own middle value, a thin line; only where a second, slower
-	// field lets it through, so they come in regions, not a net.
-	float a = dot(tri_lod(rock_map, lpos * 0.006, w, 6.0), vec3(0.333));
+	// field lets it through, so they come in regions, not a net. A finer
+	// octave makes them wander as cracks do.
 	float mid = dot(textureLod(rock_map, vec2(0.5), 12.0).rgb, vec3(0.333));
+	float a = dot(tri_lod(rock_map, lpos * 0.006, w, 6.0), vec3(0.333));
+	a += (dot(tri_lod(rock_map, lpos * 0.031 + vec3(0.37), w, 4.5), vec3(0.333)) - mid) * 0.09;
 	float gate = dot(tri_lod(ground_map, lpos * 0.0025 + vec3(0.5), w, 7.0), vec3(0.333));
 	float gmid = dot(textureLod(ground_map, vec2(0.5), 12.0).rgb, vec3(0.333));
-	float line = (1.0 - smoothstep(0.0012, 0.0045, abs(a - mid))) * smoothstep(gmid - 0.01, gmid + 0.05, gate);
+	// Real lava in a crack, seen at night: a hairline of yellow heat in a
+	// wider dull red glow, not a band (they were metres wide and bright as
+	// paint, 2026-12-19).
+	float off = abs(a - mid);
+	float gated = smoothstep(gmid - 0.01, gmid + 0.05, gate);
+	float glow = (1.0 - smoothstep(0.0003, 0.0016, off)) * gated;
+	float core = (1.0 - smoothstep(0.0, 0.00045, off)) * gated;
 	float flick = 0.8 + 0.2 * sin(TIME * 1.3 + a * 30.0);
-	return vein_color * line * vein_amount * flick * 2.2;
+	vec3 dull = vein_color * vec3(0.75, 0.32, 0.22);
+	return (dull * glow * 0.55 + vein_color * vec3(1.0, 1.1, 1.3) * core * 1.4) * vein_amount * flick;
 }

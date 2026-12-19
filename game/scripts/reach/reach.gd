@@ -178,6 +178,8 @@ func _ready() -> void:
 		_race_test()
 	if "--meteortest" in args:
 		_meteor_test()
+	if "--jettest" in args:
+		_jet_test()
 	var gt := args.find("--groundtest")
 	if gt >= 0 and gt + 1 < args.size():
 		_ground_test(args[gt + 1])
@@ -231,7 +233,7 @@ func _ready() -> void:
 ## camera and the player themselves, so the morning cinematic is skipped.
 static func _testing(args: PackedStringArray) -> bool:
 	for a in args:
-		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
+		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--jettest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
 			return true
 	return false
 
@@ -733,6 +735,8 @@ func _build_sites(backdrop := false) -> void:
 	if chunk:
 		await get_tree().process_frame
 	(planets["ashfall"] as Planet).add_site(AshfallSite.make(system.bodies["ashfall"]))
+	# Its dawn: dust thrown up in fountains along the edge of the light.
+	(planets["ashfall"] as Planet).add_child(DawnJets.make("ashfall"))
 	Flow.step("ashfall site")
 	if chunk:
 		await get_tree().process_frame
@@ -954,8 +958,17 @@ func _process(_dt: float) -> void:
 	# (else it would shine up through the world onto cabins and faces).
 	var lit := 1.0
 	if cam and system.ref != "lantern":
-		var up := (cam.global_position - system.ruling().node.position).normalized()
+		var rel := cam.global_position - system.ruling().node.position
+		var up := rel.normalized()
 		lit = smoothstep(-0.1, 0.06, up.dot(-dir))
+		# Up in space the Lantern is hidden only inside the world's shadow:
+		# over its night side but out of that, its day side is lit (it was
+		# black from any view on the night side, 2026-12-19).
+		var behind := rel.dot(dir)
+		var off_line := (rel - dir * behind).length()
+		var r := system.ruling().radius
+		var shade := smoothstep(-r * 0.05, r * 0.05, behind) * (1.0 - smoothstep(r * 0.97, r * 1.04, off_line))
+		lit = maxf(lit, 1.0 - shade)
 	sun.light_energy = 1.6 * power * lit
 	sun.visible = lit > 0.001 or warming
 	# The world under your feet is lit every frame (it is what you are
@@ -2562,6 +2575,60 @@ func _race_test() -> void:
 
 ## Standing in the village in the morning's falling stones: they come down
 ## (some close), the craters glow, a starstone can be taken.
+## Ashfall's dawn jets through a whole loop, every 10 s: how many vents
+## blow at once (the dawn line should always have some), whether any blows
+## with the Lantern not just risen over it, and whether the wreck's two
+## fire at its sunrise (12:23).
+func _jet_test() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var pl: Planet = planets["ashfall"]
+	var jets: DawnJets = pl.get_node_or_null("DawnJets")
+	if jets == null:
+		Report.line("JETTEST no jets")
+		Report.finish(get_tree())
+		return
+	system.running = false
+	var least := 999
+	var most := 0
+	var stray := 0
+	var wreck_at := -1.0
+	var empty := 0
+	var rise := -1.0
+	var prev_ew := 1.0
+	var t := 0.0
+	while t < ReachSystem.LOOP:
+		system.t = t
+		system.place()
+		var sun: Vector3 = (pl.global_basis.inverse() * (system.world("lantern") - pl.global_position)).normalized()
+		var wk := Worlds.place(system.bodies["ashfall"], "wreck").origin.normalized()
+		var ew := rad_to_deg(asin(clampf(wk.dot(sun), -1.0, 1.0)))
+		if prev_ew < 0.0 and ew >= 0.0 and rise < 0.0:
+			rise = t
+		prev_ew = ew
+		var n := 0
+		for v: Array in jets._vents:
+			var e := rad_to_deg(asin(clampf((v[1] as Vector3).dot(sun), -1.0, 1.0)))
+			var s := DawnJets.strength(e, v[2], v[3])
+			if s > 0.04:
+				n += 1
+				if e < 0.0 or e > float(v[2]) + float(v[3]) + 1.0:
+					stray += 1
+		least = mini(least, n)
+		most = maxi(most, n)
+		if n == 0:
+			empty += 1
+		# The wreck's are the last two made: the first time they blow after
+		# the sun is up over the hull. (The wreck sits where the dawn line
+		# crosses at a slant, so a vent a few tens of metres off its far side
+		# dawned 700 s away from it, 2026-12-19.)
+		var last: Array = jets._vents[jets._vents.size() - 1]
+		var e2 := rad_to_deg(asin(clampf((last[1] as Vector3).dot(sun), -1.0, 1.0)))
+		if rise >= 0.0 and wreck_at < 0.0 and DawnJets.strength(e2, last[2], last[3]) > 0.3:
+			wreck_at = t
+		t += 10.0
+	Report.line("JETTEST vents %d, at once %d to %d, stray %d, wreck's fire at %d s, sunrise there at %d s, empty %d of %d" % [jets._vents.size(), least, most, stray, int(wreck_at), int(rise), empty, int(ReachSystem.LOOP / 10.0)])
+	Report.finish(get_tree())
+
 func _meteor_test() -> void:
 	await get_tree().create_timer(1.0).timeout
 	system.t = MeteorStorm.FROM + 2.0
@@ -4029,6 +4096,64 @@ func _place_view() -> void:
 		at += at.normalized() * float(parts[8])
 		_view_cam.global_position = eye
 		_view_cam.look_at(at, eye.normalized())
+		return
+	if parts.size() > 2 and parts[1] == "jet":
+		# view:<body>:jet:<loop s>[:<metres>]: on the ground near the dawn
+		# vent blowing hardest then, looking at it.
+		system.t = float(parts[2])
+		system.running = false
+		# The worlds turned to that hour first: the vents blowing are
+		# found by where the Lantern is from each.
+		system.place()
+		var pl3: Planet = planets[key]
+		var jets: DawnJets = pl3.get_node_or_null("DawnJets")
+		var vent := jets.strongest() if jets else Vector3.ZERO
+		if vent == Vector3.ZERO:
+			return
+		var vup := vent.normalized()
+		var side := vup.cross(Vector3.UP if absf(vup.y) < 0.9 else Vector3.RIGHT).normalized()
+		var m := float(parts[3]) if parts.size() > 3 else 70.0
+		var d0 := vup.rotated(vup.cross(side).normalized(), m / b.radius)
+		var eye := d0 * (b.radius + Worlds.height(key, d0, b.radius) + 2.0)
+		_view_cam.global_position = system.world(key) + eye
+		_view_cam.look_at(system.world(key) + vent + vup * 18.0, eye.normalized())
+		return
+	if parts.size() > 2 and parts[1] == "wreckjet":
+		# view:ashfall:wreckjet:<loop s>: from off the Aster's flank,
+		# looking at the first of its two dawn vents.
+		system.t = float(parts[2])
+		system.running = false
+		system.place()
+		var jw: DawnJets = (planets[key] as Planet).get_node_or_null("DawnJets")
+		if jw == null or jw._vents.size() < 2:
+			return
+		var vent: Vector3 = ((jw._vents[jw._vents.size() - 2] as Array)[0] as Node3D).position
+		var wk := Worlds.place(b, "wreck")
+		var wup := wk.origin.normalized()
+		var flat := vent - wk.origin
+		flat = (flat - wup * flat.dot(wup)).normalized()
+		# Off the hull's flank, clear of it.
+		var at := (wk.origin + wup.cross(flat).normalized() * 30.0 - flat * 6.0).normalized()
+		var eye := at * (b.radius + Worlds.height(key, at, b.radius) + 1.7)
+		_view_cam.global_position = system.world(key) + eye
+		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
+		return
+	if parts.size() > 2 and parts[1] == "dawn":
+		# view:<body>:dawn:<loop s>[:<metres>[:<degrees>]]: from space over
+		# the line between night and day, the world half lit.
+		system.t = float(parts[2])
+		system.running = false
+		system.focus = null
+		system.place()
+		var sdir := (system.world("lantern") - system.world(key)).normalized()
+		var across := sdir.cross(Vector3.UP).normalized()
+		var m := float(parts[3]) if parts.size() > 3 else b.radius * 4.5
+		var turn := deg_to_rad(float(parts[4])) if parts.size() > 4 else 0.0
+		var from := across.rotated(sdir, turn) * m + Vector3.UP * m * 0.25 - sdir * m * 0.2
+		_view_cam.global_position = system.world(key) + from
+		_view_cam.look_at(system.world(key), Vector3.UP)
+		for p in planets.values():
+			(p as Planet).light(system.world("lantern"), 1.0)
 		return
 	if parts.size() > 2 and parts[1] == "orbit":
 		# view:<body>:orbit:<loop s>: side-on to the Lantern (a comet's tail

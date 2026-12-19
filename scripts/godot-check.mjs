@@ -336,6 +336,12 @@ const checks = [
     const blocked = (out.match(/RACE blocked: \[([^\]]*)\]/) ?? [null, 'x'])[1]
     return [Boolean(m) && m[1] === 'true' && m[2] === m[3] && m[4] === 'true' && Number(m[5]) > 0 && m[6] === 'true' && m[7] === '3' && m[8] === '1.3' && blocked === '', (m ? m[0] : 'no result') + ` blocked [${blocked}]`]
   }],
+  ['the Reach: Ashfall\'s dawn throws dust up in jets along the edge of the light, the wreck\'s two at its sunrise', async () => {
+    const out = await run('reach', ['--jettest'], /JETTEST/, 200000)
+    const m = out.match(/JETTEST vents (\d+), at once (\d+) to (\d+), stray (\d+), wreck's fire at (-?\d+) s, sunrise there at (-?\d+) s, empty (\d+) of (\d+)/)
+    // Never a moment with none; none blowing out of its own dawn; the wreck's within 40 s of the sun clearing the hull.
+    return [Boolean(m) && Number(m[1]) >= 20 && Number(m[2]) >= 1 && m[4] === '0' && m[7] === '0' && Number(m[6]) >= 0 && Math.abs(Number(m[5]) - Number(m[6])) <= 40, m ? m[0] : 'no result']
+  }],
   ['the Reach: the morning\'s falling stones come down, leave glowing craters and a starstone to take', async () => {
     const out = await run('reach', ['--meteortest'], /METEORTEST/, 300000)
     const m = out.match(/METEORTEST impacts (\d+), craters (\d+), starstone taken (\w+), learned (\w+), explorer alive (\w+)/)

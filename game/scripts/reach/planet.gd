@@ -67,6 +67,11 @@ func _ready() -> void:
 			# Hearthstone: cold grassland at its own size (Poly Haven's
 			# grass_ground, 2.5 m a tile), over the same kind of ground seen
 			# from the air (aerial_grass_rock, 15 m), both CC0.
+			# Ash and basalt as dark as the Moon's seas (an albedo of about
+			# 0.08), not the near-black the scan comes out at: by day a world
+			# of dark ash reads grey-brown against space, not a hole in it.
+			if sc[0] == "ash_ground":
+				m.set_shader_parameter("scan_gain", 1.9)
 			if sc[0] == "grass_ground":
 				m.set_shader_parameter("detail_scale", 0.4)
 				m.set_shader_parameter("scan_gain", 0.88)
