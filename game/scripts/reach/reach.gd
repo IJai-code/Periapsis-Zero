@@ -261,8 +261,11 @@ func _next_goal() -> String:
 		return "Walk under your ship and press E at the hatch to climb in"
 	return "Walk to the lift at the foot of the tower and press E to ride up to your ship"
 
-## Both suns on, whatever the hour, while shaders are being warmed (see
-## _giantshine).
+## Both suns on, whatever the hour, through the warm-up (see _giantshine).
+## Two is the usual sky: the giant's light is off only when it stands near
+## the Lantern. (Zoo stages with one sun as well took the zoo from 5 s to
+## 20 s; the views drawn with the hour's own sky left 11 shaders to compile
+## in the waking, against 2.)
 var warming := false
 
 ## A few frames from the tower, behind the black of the morning, so every
@@ -401,14 +404,14 @@ func _watch_unwarmed() -> void:
 			var gi := n as GeometryInstance3D
 			if not gi.is_visible_in_tree():
 				continue
-			var many := gi is MultiMeshInstance3D
+			var many: Variant = "particles" if gi is CPUParticles3D else gi is MultiMeshInstance3D
 			var mats: Array[Material] = [gi.material_override]
 			var mesh: Mesh = null
 			if gi is MeshInstance3D:
 				mesh = (gi as MeshInstance3D).mesh
 				for i in (gi as MeshInstance3D).get_surface_override_material_count():
 					mats.append((gi as MeshInstance3D).get_surface_override_material(i))
-			elif many and (gi as MultiMeshInstance3D).multimesh:
+			elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh:
 				mesh = (gi as MultiMeshInstance3D).multimesh.mesh
 			elif gi is CPUParticles3D:
 				mesh = (gi as CPUParticles3D).mesh
@@ -422,7 +425,7 @@ func _watch_unwarmed() -> void:
 				if not warmed.has(k) and not told.has(k):
 					told[k] = true
 					var what := (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader else m.get_class() + " " + m.resource_name
-					print("UNWARMED t%d %s %s at %s" % [round * 5 + 5, what, "multi" if many else "plain", str(gi.get_path()).right(80)])
+					print("UNWARMED t%d %s %s at %s" % [round * 5 + 5, what, many if many is String else ("multi" if many else "plain"), str(gi.get_path()).right(80)])
 	print("UNWARMED done")
 	get_tree().quit()
 
@@ -430,26 +433,33 @@ func _material_zoo(cam: Camera3D) -> void:
 	var seen := warmed
 	var plain: Array[Material] = []
 	var multi: Array[Material] = []
-	var add := func(m: Material, many: bool) -> void:
+	# CPU particles draw instanced, with colour and custom data per grain:
+	# warmed on a plain mesh, their shaders compiled the wrong way, and the
+	# real one at first sight (2026-12-19).
+	var parts: Array[Material] = []
+	var add := func(m: Material, many: Variant) -> void:
 		if m == null:
 			return
 		var k := "%s/%s" % [Reach._shader_key(m), many]
 		if seen.has(k):
 			return
 		seen[k] = true
-		(multi if many else plain).append(m)
+		if many is String:
+			parts.append(m)
+		else:
+			(multi if many else plain).append(m)
 	# Everything in the Reach: the worlds, and what hangs off them outside
 	# their Planet (the campfire, the ship, the people's things).
 	for n in find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
-		var many := gi is MultiMeshInstance3D
+		var many: Variant = "particles" if gi is CPUParticles3D else gi is MultiMeshInstance3D
 		add.call(gi.material_override, many)
 		var mesh: Mesh = null
 		if gi is MeshInstance3D:
 			mesh = (gi as MeshInstance3D).mesh
 			for i in (gi as MeshInstance3D).get_surface_override_material_count():
 				add.call((gi as MeshInstance3D).get_surface_override_material(i), false)
-		elif many and (gi as MultiMeshInstance3D).multimesh:
+		elif gi is MultiMeshInstance3D and (gi as MultiMeshInstance3D).multimesh:
 			mesh = (gi as MultiMeshInstance3D).multimesh.mesh
 		elif gi is CPUParticles3D:
 			mesh = (gi as CPUParticles3D).mesh
@@ -478,7 +488,7 @@ func _material_zoo(cam: Camera3D) -> void:
 		l.global_position = cam.global_transform * Vector3(-0.3 + k * 0.6, 0.0, -1.6)
 		lamps.append(l)
 	var made := 0
-	var total := plain.size() + multi.size()
+	var total := plain.size() + multi.size() + parts.size()
 	var t0 := Time.get_ticks_msec()
 	# ?zoolog: one material a frame, each frame's time and what it drew
 	# (window.pzZooLog), for finding which shaders cost the most cold.
@@ -526,6 +536,26 @@ func _material_zoo(cam: Camera3D) -> void:
 		last.m = m
 		zoo.add_child(mmi)
 		mmi.global_transform = place.call()
+		made += 1
+		n.since += 1
+		if chunk and n.since >= n.batch:
+			await breathe.call()
+	for m in parts:
+		if Time.get_ticks_msec() - t0 > ZOO_BUDGET_MS:
+			break
+		var cp := CPUParticles3D.new()
+		cp.mesh = fleck
+		cp.material_override = m
+		cp.amount = 1
+		cp.lifetime = 10.0
+		cp.initial_velocity_min = 0.0
+		cp.initial_velocity_max = 0.0
+		cp.gravity = Vector3.ZERO
+		cp.color_ramp = Fx._ramp([Color(1, 1, 1, 1), Color(1, 1, 1, 1)])
+		cp.local_coords = true
+		last.m = m
+		zoo.add_child(cp)
+		cp.global_transform = place.call()
 		made += 1
 		n.since += 1
 		if chunk and n.since >= n.batch:
