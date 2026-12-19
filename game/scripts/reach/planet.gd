@@ -56,7 +56,7 @@ func _ready() -> void:
 	# [ground, rock, frost]
 	var scans := {"hearthstone": ["grass_ground", "lichen_rock", 0.0], "verdance": ["jungle", "jungle_rock", 0.0],
 		"ashfall": ["ash_ground", "basalt", 0.0], "phantom": ["ash_ground", "basalt", 0.25],
-		"wanderer": ["comet_ice", "basalt", 0.6]}
+		"wanderer": ["ash_ground", "basalt", 0.5]}
 	if scans.has(body.key):
 		var sc: Array = scans[body.key]
 		for m: ShaderMaterial in [_near_mat, _far_mat]:
@@ -72,6 +72,14 @@ func _ready() -> void:
 			# of dark ash reads grey-brown against space, not a hole in it.
 			if sc[0] == "ash_ground":
 				m.set_shader_parameter("scan_gain", 1.9)
+			# A comet's crust is the darkest ground there is (the one
+			# photographed close, 67P, gives back about 6% of the light,
+			# darker than coal): grey dust left behind as its ice went to
+			# gas, the ice showing through in the hollows. It was a pale
+			# grey scan of snow, its speckle repeating (2026-12-19).
+			if body.key == "wanderer":
+				m.set_shader_parameter("scan_gain", 1.45)
+				m.set_shader_parameter("scan_sat", 0.18)
 			if sc[0] == "grass_ground":
 				m.set_shader_parameter("detail_scale", 0.4)
 				m.set_shader_parameter("scan_gain", 0.88)
@@ -413,7 +421,7 @@ func _kenney_tint(kind: String) -> Color:
 		match body.key:
 			"ashfall": return Color(0.55, 0.45, 0.42)
 			"phantom": return Color(0.85, 0.72, 1.1)
-			"wanderer": return Color(0.95, 1.05, 1.2)
+			"wanderer": return Color(0.5, 0.5, 0.53)
 	return Color(1, 1, 1)
 
 ## One drawing of many plants (a chunk's worth), seen between two distances.

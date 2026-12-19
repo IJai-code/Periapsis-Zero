@@ -13,6 +13,7 @@ var body: ReachBody
 var _clouds: ShaderMaterial
 var _tails: Array[MeshInstance3D] = []
 var _tail_mats: Array[ShaderMaterial] = []
+var _coma: ShaderMaterial
 
 static var _noise: NoiseTexture2D
 
@@ -53,7 +54,10 @@ func _ready() -> void:
 		"phantom":
 			_aura(body.radius * 1.16, Color(0.62, 0.42, 1.0), 1.1, 0.35)
 		"wanderer":
-			_aura(body.radius * 1.6, Color(0.55, 0.85, 1.0), 0.9, 0.2)
+			# The coma: its gas glows a soft green-cyan in sunlight, as in
+			# comets' photographs; three nuclei wide here.
+			_coma = _aura(body.radius * 3.0, Color(0.55, 0.92, 0.85), 0.0, 0.2)
+			_coma.set_shader_parameter("coma", 1.0)
 			_tail(Color(0.45, 0.75, 1.0), 2600.0, 70.0, 0.0)
 			_tail(Color(1.0, 0.85, 0.6), 1700.0, 150.0, 0.35)
 			# (Its jets are vents on the ground, lit by the sun: DawnJets.)
@@ -151,7 +155,7 @@ func _plume(k: int) -> void:
 	glow.position = at + d * 3.0
 	add_child(glow)
 
-func _aura(r: float, color: Color, strength: float, pulse: float) -> void:
+func _aura(r: float, color: Color, strength: float, pulse: float) -> ShaderMaterial:
 	var mi := MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = r
@@ -167,6 +171,7 @@ func _aura(r: float, color: Color, strength: float, pulse: float) -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	return m
 
 ## One tail: a long open cone from the nucleus away from the Lantern.
 func _tail(color: Color, length: float, width: float, bend: float) -> void:
@@ -218,3 +223,7 @@ func light(star: Vector3) -> void:
 			b = b * Basis(Vector3.RIGHT, -PI / 2.0)
 			t.global_transform = Transform3D(b.scaled(Vector3(1.0, len / length, 1.0)), at + dir * len * 0.5)
 			_tail_mats[i].set_shader_parameter("strength", 0.25 + 0.75 * k)
+	if _coma:
+		# Only as much coma as there is gas coming off: none out past the
+		# inner worlds, as the jets.
+		_coma.set_shader_parameter("strength", 1.1 * smoothstep(7000.0, 2200.0, dist))
