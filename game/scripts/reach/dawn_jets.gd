@@ -158,7 +158,7 @@ func _vent(d: Vector3, starts: float, lasts: float, speed: float, size: float, r
 	hm.set_shader_parameter("world_r", _body.radius)
 	hm.set_shader_parameter("falls", 0.0 if _escapes else 1.0)
 	# A comet's jet is mostly gas: far less dust in it to light.
-	hm.set_shader_parameter("gain", 0.4 if _escapes else 0.9)
+	hm.set_meta("gain", 0.4 if _escapes else 0.9)
 	var haze := MeshInstance3D.new()
 	var hq := QuadMesh.new()
 	hq.size = Vector2.ONE
@@ -220,6 +220,8 @@ func _process(dt: float) -> void:
 			p.initial_velocity_max = float(v[4]) * (0.55 + 0.45 * s)
 			p.initial_velocity_min = p.initial_velocity_max * 0.7
 			var hm := v[7] as ShaderMaterial
+			# Where the grains are not flown, the haze carries their light.
+			hm.set_shader_parameter("gain", float(hm.get_meta("gain")) * (1.0 if near else 2.2))
 			hm.set_shader_parameter("strength", s)
 			hm.set_shader_parameter("sun_dir", planet.global_basis * sun)
 			hm.set_shader_parameter("world_center", planet.global_position)

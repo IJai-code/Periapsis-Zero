@@ -12,10 +12,14 @@ uniform float flow = 0.012;
 uniform float power = 1.0;
 uniform vec3 hot = vec3(1.0, 0.78, 0.42);
 uniform vec3 cool = vec3(0.55, 0.8, 1.0);
+// The river's length (its rail, Nadir._make_gleam), so motes near you can
+// be sized in metres.
+uniform float length_m = 16500.0;
 
 varying float edge;
 varying float along;
 varying float near;
+varying float half_w;
 
 void vertex() {
 	vec3 t = normalize(NORMAL);
@@ -24,6 +28,7 @@ void vertex() {
 	float sl = length(side);
 	side = sl > 1e-4 ? side / sl : vec3(0.0, 1.0, 0.0);
 	float w = width * COLOR.r;
+	half_w = w;
 	VERTEX += side * w * (UV.y * 2.0 - 1.0);
 	edge = UV.y * 2.0 - 1.0;
 	along = UV.x;
@@ -49,8 +54,15 @@ void fragment() {
 	// The current: broad streaks, and motes riding them.
 	float s = x * 900.0 - TIME * flow * 900.0;
 	float streak = vnoise(vec2(s * 0.05, edge * 3.0)) * 0.7 + vnoise(vec2(s * 0.2, edge * 7.0)) * 0.3;
+	// From far off, motes the river's own size, a thread of lights. Close
+	// to, those were blobs tens of metres long (2026-12-19): there, fine
+	// round glints a few metres across, sized in metres.
 	vec2 cell = vec2(s * 1.6, edge * 9.0);
-	float mote = smoothstep(0.93, 1.0, hash(floor(cell))) * smoothstep(0.5, 0.0, length(fract(cell) - 0.5));
+	float far_mote = smoothstep(0.93, 1.0, hash(floor(cell))) * smoothstep(0.5, 0.0, length(fract(cell) - 0.5));
+	vec2 m = vec2((x - TIME * flow) * length_m, edge * half_w) / 7.0;
+	float near_mote = smoothstep(0.86, 1.0, hash(floor(m) + vec2(17.0, 3.0))) * smoothstep(0.32, 0.0, length(fract(m) - 0.5));
+	float k = smoothstep(1800.0, 4200.0, near);
+	float mote = mix(near_mote * 1.4, far_mote, k);
 	// Bright where it leaves the star and where it goes in.
 	float ends = 0.35 + 0.65 * (smoothstep(0.25, 0.0, x) + smoothstep(0.82, 1.0, x));
 	vec3 c = mix(hot, cool, smoothstep(0.2, 0.95, x));
