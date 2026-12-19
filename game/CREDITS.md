@@ -27,7 +27,10 @@ Montoreano) for the title's logo and Fredoka for its menus.
 
 ## Music
 
-Made in code for the game (art/audio/reach_music.py).
+Composed in code for the game (art/audio/reach_music.py) and played on
+recorded instruments from MuseScore General 0.2 (MIT): FluidR3 by Frank
+Wen, FluidR3Mono by Michael Cowgill, adapted by S. Christian Collins. The
+licence is in art/audio/samples/LICENSE-MuseScore_General.md.
 
 ## Kenney Nature Kit
 
@@ -56,9 +59,36 @@ sandstone), with namaqualand_boulder_03 at the foot, on the Zero-G cave's
 dome, as Verdance's floating stones and as the root of the crystal
 clusters (art/godot/crystals.py, made for the game). Cradle's walls (Home, and the title) are its scanned cliff_side, a photographed canyon wall (James Ray Cock, Dario Barresi, Jenelle van Heerden), read at three sizes; the tops are its rocks_ground_06; both laid over ground generated for the game (art/godot/cradle.py); the ruin and the debris are its dark_rock_02; the rocks drifting off its edge are moon_rock_01.
 
+## Microsoft Rocketbox
+
+The people of the Reach and Home are Microsoft Rocketbox avatars
+(github.com/microsoft/Microsoft-Rocketbox), with Quaternius's animations
+retargeted onto them (art/godot/rocketbox_people.py):
+
+    MIT License
+    Copyright (c) 2020 Microsoft
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
 ## Quaternius
 
-The people of the Reach are built from Quaternius's Universal Base
+Before 2026-12-19 the people of the Reach were built from Quaternius's Universal Base
 Characters, Modular Character Outfits (Fantasy) and Universal Animation
 Library (CC0, quaternius.com): heads and hair from the base characters,
 peasant and ranger outfits, the animation library's idle, talk, walk, run,

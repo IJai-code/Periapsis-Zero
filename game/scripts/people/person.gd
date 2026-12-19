@@ -46,6 +46,9 @@ const QUAT := {
 	"wren": ["fen", Color(0.4, 0.5, 0.62)],
 }
 var _quat := false
+## Rocketbox's photographed people (art/godot/rocketbox_people.py), when
+## built: since 2026-12-19 the Reach's, in place of Quaternius's.
+var _rb := false
 ## The MakeHuman build (art/godot/people.py), never the stand-in: the
 ## Prologue's people are seen at arm's length.
 var scan := false
@@ -70,7 +73,11 @@ func _ready() -> void:
 	# (The Prologue's people need the kneeling clips, which only the plain
 	# bodies have so far.)
 	var path := hd if not scan and Flow.high_quality() and ResourceLoader.exists(hd) and not "--nohd" in OS.get_cmdline_user_args() else "res://art/person-%s.glb" % who
-	if not scan and QUAT.has(who) and ResourceLoader.exists("res://art/people/q-%s.gltf" % QUAT[who][0]):
+	var rb := "res://art/people/r-%s.gltf" % ("wren" if who == "wren" else QUAT.get(who, [who])[0])
+	if not scan and QUAT.has(who) and ResourceLoader.exists(rb) and not "--quaternius" in OS.get_cmdline_user_args():
+		path = rb
+		_rb = true
+	elif not scan and QUAT.has(who) and ResourceLoader.exists("res://art/people/q-%s.gltf" % QUAT[who][0]):
 		path = "res://art/people/q-%s.gltf" % QUAT[who][0]
 		_quat = true
 	var body: Node3D = load(path).instantiate()
@@ -86,7 +93,9 @@ func _ready() -> void:
 		cs.position.y = 0.85
 		sb.add_child(cs)
 		add_child(sb)
-	if _quat:
+	if _rb:
+		_dress_rb(body)
+	elif _quat:
 		_dress_quat(body)
 	else:
 		_dress(body)
@@ -121,6 +130,9 @@ func _ready() -> void:
 		life.active = not "--nolife" in OS.get_cmdline_user_args()
 		life.person = self
 		sks[0].add_child(life)
+		if who == "wren" and _rb:
+			# Rocketbox's girl is about eleven: Wren is nine.
+			body.scale = Vector3.ONE * 0.93
 		if who == "wren" and _quat:
 			body.scale = Vector3.ONE * 0.66
 			sks[0].add_child(ChildProportions.new())
@@ -236,6 +248,49 @@ func _dress_quat(body: Node3D) -> void:
 				h.alpha_scissor_threshold = 0.4
 				h.cull_mode = BaseMaterial3D.CULL_DISABLED
 				h.roughness = 0.55
+				mi.set_surface_override_material(i, h)
+
+## Rocketbox's materials: photographed skin, wrapped and dulled as on
+## Quaternius's (see below); clothes left as photographed; the hair and
+## lashes cut out of their cards.
+func _dress_rb(body: Node3D) -> void:
+	var headless := DisplayServer.get_name() == "headless"
+	for mi: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if not src:
+				continue
+			var n := String(src.resource_name).to_lower()
+			# (Not headless: the checks' dummy renderer reports a null
+			# material at exit for these copies; drawn, they are fine.)
+			if headless:
+				continue
+			if n.begins_with("crew_"):
+				mi.set_surface_override_material(i, _crew_gear(n, src))
+			elif n.begins_with("rb_head"):
+				var sk := src.duplicate() as StandardMaterial3D
+				sk.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+				sk.rim_enabled = true
+				sk.rim = 0.16
+				sk.rim_tint = 0.75
+				sk.metallic = 0.0
+				sk.metallic_specular = 0.34
+				sk.roughness = 0.56
+				mi.set_surface_override_material(i, sk)
+			elif n.begins_with("rb_body"):
+				var cl := src.duplicate() as StandardMaterial3D
+				cl.metallic = 0.0
+				cl.metallic_specular = 0.3
+				cl.roughness = 0.82
+				mi.set_surface_override_material(i, cl)
+			elif n.begins_with("rb_opacity"):
+				var h := src.duplicate() as StandardMaterial3D
+				h.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				h.alpha_scissor_threshold = 0.45
+				h.cull_mode = BaseMaterial3D.CULL_DISABLED
+				h.metallic = 0.0
+				h.roughness = 0.5
 				mi.set_surface_override_material(i, h)
 
 ## Work gear (art/godot/crew_people.py): the parka in the person's colour,

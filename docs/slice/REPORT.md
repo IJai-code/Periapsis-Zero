@@ -246,6 +246,30 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 
 **People (2026-12-19).** Skin was the models' stock material: one hard edge where light met shadow, which reads as plastic up close. It now has wrapped light (the browser's stand-in for light scattering under skin, so a shadow on a cheek is a soft blush), a faint sheen at the silhouette, and a dull, broken highlight. Eyes are wet and glossy, with a sclera that no longer glows. See `after/mara-skin-before-after.jpg` (old left, new right). The faces are still Quaternius's stylised base characters (CC0). Realistic people need scanned or sculpted heads, and that is the largest gap left.
 
+**Real people (2026-12-19, later).** The Reach's and Home's people are now photographed humans: Microsoft's Rocketbox avatars (MIT, 2020), whose skin, faces, hair and clothes are photo textures on 80-bone rigs with the ARKit face shapes. See `after/people-before-after.jpg`: Mara before (Quaternius's stylised base character) and after.
+- **Built by** `art/godot/rocketbox_people.py`, from sources that `art/godot/rocketbox_fetch.sh` downloads (kept out of the repo).
+  - The Biped bones get the game's names, so the head turns, gestures and the look-at code work unchanged.
+  - Seven face shapes are kept (blinks, jaw, pucker, smile, brows), so the people blink and their mouths move as they talk.
+  - Quaternius's animation library (CC0) is baked onto each rig, with a new step that lines its level-armed T pose up with Rocketbox's hanging A pose.
+- **Kept from the world:** everyone still carries the crew's rebreather and its status lamp; Hearthstone's air is thin.
+- **Casting:**
+  - Mara: a Black woman in a dark jacket.
+  - Okafor: in a denim jacket.
+  - Tull: flannel and a beanie.
+  - Hale: an older bearded man in a utility vest.
+  - Warden: a gardener's coverall.
+  - Fen and Isa: leather jackets and boots.
+  - Renn: a reflective work suit.
+  - Vex: in a pilot's shirt.
+  - Wren: a girl of about nine (scaled to 1.33 m).
+- **Cost:**
+  - 6.7k to 9.3k triangles each.
+  - 2.2 to 2.5 MB each, with 18 MB of 1K textures between them.
+  - The old people (about 75 MB) no longer ship on the web.
+  - In the browser: 60 fps, worst frame 16 ms, with Mara in close-up.
+  - The new textures are on the block-compression list, so video memory stays near what it was. The unshipped quick test, without compression, read 433 MB.
+- **Honestly:** these are good real-time people of the 2010s, not GTA VI's. Clothes are modern Earth clothes. The faces are photographed but their expressions are a handful of shapes.
+
 **Paths (2026-12-19).** The dark squares beside the fire were the starts of the village's footpaths: 2.4 m wide, much darker than the ground, and cut off square where the bare ground round the fire ends. They now wear out raggedly into the ground at both ends, are about 1.7 m wide, and have the pale, dusty tone of packed earth (`after/path-start-before-after.jpg`).
 
 ## What was played
@@ -276,7 +300,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 - **Ashfall.** The wreck, Vex's camp, the night lighting and the clue are new. The ground, the drones and the bridge interior are the old ones.
 - **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
 - **Ground and grass.** Hearth's ground is now scanned grass with a grass-field layer from above, and the paths are stony scans (2026-12-19). The grass blades themselves and the other worlds' ground are the old ones.
-- **People and animation.** Skin and eyes are better (2026-12-19), but the faces are still stylised CC0 base characters and their animation is unchanged. On the web they're the lighter bodies; the HD ones are desktop only. Realistic people need scanned or sculpted heads.
+- **People and animation.** The Reach's and Home's people are photographed Rocketbox avatars since 2026-12-19. The Prologue and the Last House still use their MakeHuman builds, and the animation library is unchanged.
 - **The music** is now recorded instruments, but they're a General MIDI SoundFont's: good, not a session orchestra. The song is still one sixteen-bar loop.
 - **Loading.** Straight to the Reach: 35.5 s cold on this Mac, 15.1 s warm, 12.8 s on a return visit. About 26 s of the cold load is the browser compiling about 90 shaders. A weak PC compiles about two thirds of them in the warm-up's budget and the rest during play. Two single frames of about 4 s in the final views can make a slow browser call the page unresponsive.
 - **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.
