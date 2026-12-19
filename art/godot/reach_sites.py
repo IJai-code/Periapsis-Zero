@@ -360,31 +360,204 @@ def tent():
     m.done('tent')
 
 
+def _fbm(p, octaves=4):
+    t, amp, f = 0.0, 1.0, 1.0
+    for _ in range(octaves):
+        t += noise.noise(p * f) * amp
+        amp *= 0.5
+        f *= 2.03
+    return t
+
+
+def _vc_part(name, bm, cols, mat):
+    """A bmesh whose corners get colours from `cols` (a function of the
+    vertex and its normal), smooth-shaded, one material."""
+    bm.normal_update()
+    layer = bm.loops.layers.color.new('Color')
+    for f in bm.faces:
+        for loop in f.loops:
+            loop[layer] = cols(loop.vert.co, loop.vert.normal)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    attr = me.color_attributes.get('Color')
+    if attr:
+        me.color_attributes.active_color = attr
+        me.color_attributes.render_color_index = me.color_attributes.find('Color')
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    me.materials.append(kit.material(mat))
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return o
+
+
+def _smooth(k):
+    k = min(1.0, max(0.0, k))
+    return k * k * (3 - 2 * k)
+
+
+# Renn's cove, in metres: the wall's foot is an arc of this radius round
+# the camp, from 205 to 335 degrees; the gorge is in its middle.
+COVE_R = 16.0
+COVE_A = (math.radians(205.0), math.radians(335.0))
+GORGE_LIP = 12.6
+GORGE_DEEP = 3.4
+
+
 def cliff():
-    """A curved wall of rock behind a pool, a notch at the top of it."""
+    """Renn's cove: a curved wall of dark, wet sandstone round the camp, 19 m
+    at its middle and stepping down to the ground at both ends, carved the
+    way water carves it: rounded buttresses between gullies, beds stepping
+    back in worn ledges (a few overhanging), joints breaking them into
+    blocks, black streaks hanging under every ledge, moss and soil on all
+    that faces up, the jungle's floor rolling back over the top. In its
+    middle a gorge worn smooth, where the falls come over a lip 12.6 m up
+    into the pool. Smooth-shaded, coloured at its corners (the rock scan
+    times those colours). The pool's ring of stones, and boulders fallen at
+    the foot. (It was 104 boulders stacked in four rings.)"""
     m = Mats()
     rng = random.Random(17)
-    seed = 0
-    for i in range(26):
-        t = i / 25
-        a = math.radians(205 + 130 * t)
-        notch = math.exp(-((t - 0.5) / 0.07) ** 2)
-        for layer in range(4):
-            # A gorge through the front of it, where the falls come down.
-            if abs(t - 0.5) < 0.05 and layer < 3:
-                continue
-            r = 15.0 + layer * 2.2 + rng.uniform(-0.8, 0.8)
-            top = (19.0 - abs(t - 0.5) * 10.0) * (1.0 - 0.32 * notch)
-            z = top * (layer + 0.6) / 4.0
-            size = (rng.uniform(2.6, 3.6), rng.uniform(2.4, 3.2), top / 4.0 * rng.uniform(0.85, 1.15))
-            boulder(m('stone'), (math.cos(a) * r, -math.sin(a) * r, z), size, seed)
-            seed += 1
-    # Round the pool in the gorge, smaller stones.
+    seed = 5
+    R = COVE_R
+    a0, a1 = COVE_A
+    L = R * (a1 - a0)
+    NU, NV = 120, 80
+    LIP = 5.0
+    off = V((seed * 13.1, seed * 7.7, seed * 3.3))
+    steps = []
+    z = 0.0
+    back = 0.0
+    while z < 21.0:
+        h = rng.uniform(2.4, 4.6)
+        steps.append((z, z + h, back, rng.random() < 0.3))
+        z += h
+        back += rng.uniform(0.15, 0.5)
+
+    def strata(z):
+        for z0, z1, b, over in steps:
+            if z <= z1:
+                k = (z - z0) / max(z1 - z0, 0.01)
+                shoulder = _smooth((k - 0.84) / 0.16) * 0.55
+                lean = -0.35 * _smooth(k) if over else 0.12 * k
+                return b + lean + shoulder
+        return steps[-1][2]
+
+    def gorge(s):
+        return GORGE_DEEP * (1.0 - _smooth((abs(s) - 3.4) / 1.6))
+
+    def top_at(s):
+        t = abs(s) / (L / 2)
+        h = 19.0 - 5.0 * t
+        # Down to the ground at both ends, so the cove's rims run out.
+        h = 1.2 + (h - 1.2) * _smooth((1.0 - t) / 0.2)
+        g = gorge(s) / GORGE_DEEP
+        return h + (min(h, GORGE_LIP) - h) * g
+
+    def plunge(z):
+        """The gorge's back wall, behind the water: worn smooth and cut
+        back under the lip, deepest at the pool (the spray undercuts it)."""
+        k = min(1.0, max(0.0, z / GORGE_LIP))
+        return GORGE_DEEP + 1.0 + 0.6 * (1.0 - k)
+
+    def face(s, z):
+        """How far back of the foot's arc the face stands."""
+        w = gorge(s) / GORGE_DEEP
+        butt = noise.noise(V((s * 0.16, 0.5, seed))) * 1.3
+        gully = (1.0 - abs(noise.noise(V((s * 0.13, z * 0.02, seed + 4))))) ** 4 * 0.9
+        bedding = noise.noise(V((s * 0.05, z * 3.0, seed + 6))) * 0.12
+        wear = _fbm(V((s * 0.2, z * 0.18, 0)) + off, 4) * 0.55
+        joint = max(0.0, 0.12 - abs(noise.noise(V((s * 0.28, z * 0.01, seed + 9))))) * 1.6
+        rock = strata(z) + butt + gully + bedding + wear + joint
+        worn = plunge(z) + wear * 0.15
+        return rock + (worn - rock) * w
+
+    def pos(u, v):
+        a = a0 + (a1 - a0) * u
+        s = (u - 0.5) * L
+        out = V((math.cos(a), -math.sin(a), 0))
+        top = top_at(s)
+        z = -3.0 + v * (top + 3.0 + LIP)
+        over = max(0.0, z - top)
+        z = min(z, top)
+        p = out * (R + face(s, z)) + V((0, 0, z))
+        if over > 0.0:
+            k = over / LIP
+            p = p + out * (over * 2.0 + 0.5 * _smooth(k * 2)) + V((0, 0, 1.2 * math.sin(min(1.0, k * 1.6) * math.pi / 2)))
+        return p
+
+    bm = bmesh.new()
+    grid = [[bm.verts.new(pos(i / NU, j / NV)) for i in range(NU + 1)] for j in range(NV + 1)]
+    for j in range(NV):
+        for i in range(NU):
+            bm.faces.new((grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # Facing the camp (its middle stands toward +Y, so toward -Y).
+    f0 = bm.faces[(NV // 2) * NU + NU // 2]
+    f0.normal_update()
+    if f0.normal.y > 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces)
+
+    bands = [(0.5, 0.46, 0.4), (0.58, 0.53, 0.45), (0.45, 0.43, 0.39), (0.55, 0.48, 0.41)]
+
+    def colour(co, n):
+        z = co.z
+        k = 0
+        for idx, (_z0, z1, _b, _o) in enumerate(steps):
+            if z <= z1:
+                k = idx
+                break
+        c = V(bands[k % len(bands)]) * (1.0 + noise.noise(V((co.x * 0.15, co.y * 0.15, z * 0.9)) + off) * 0.08)
+        # Black streaks hanging from the ledges, where water runs down.
+        stain = max(0.0, noise.noise(V((co.x * 0.7 + seed, co.y * 0.7, z * 0.06)))) * 0.75
+        c = c * (1.0 - stain * 0.55)
+        # Wet and green with algae either side of the falls, low down.
+        a = math.atan2(-co.y, co.x) % (2 * math.pi)
+        s = (a - (a0 + a1) / 2) * R
+        wet = (1.0 - _smooth((abs(s) - 3.0) / 5.0)) * (1.0 - _smooth((z - 2.0) / 12.0))
+        c = c.lerp(V((0.26, 0.31, 0.21)), wet * 0.45) * (1.0 - 0.3 * wet)
+        # Moss on what faces up; the jungle's floor over the lip.
+        up = max(0.0, n.z)
+        moss = _smooth((up - 0.35) / 0.35)
+        if z >= top_at(s) - 0.3:
+            moss = max(moss, 0.95)
+        c = c.lerp(V((0.22, 0.36, 0.12)), moss * 0.88)
+        # Darker low down in the shade and under overhangs.
+        c = c * (0.7 + 0.3 * min(1.0, max(0.0, z / 8.0))) * (0.78 if n.z < -0.25 else 1.0)
+        return (min(c.x, 1.0), min(c.y, 1.0), min(c.z, 1.0), 1.0)
+
+    _vc_part('cliff_face', bm, colour, 'rock_vc')
+    # Where the falls come over and where they land, for the game to hang
+    # the water: the lip's front at the gorge's middle and the face's foot.
+    out = V((0, 1, 0))
+    lip = R + plunge(GORGE_LIP)
+    foot = R + plunge(0.0)
+    # The water leaves the lip's front and falls a little clear of it, to
+    # land 1.6 m in front of the undercut foot.
+    print('cove falls: from %.2f m back at %.2f m up to %.2f m back at the pool (lean %.3f rad)' % (
+        lip - 0.1, GORGE_LIP, foot - 1.6, math.atan2((lip - 0.1) - (foot - 1.6), GORGE_LIP)))
+    pool_y = foot - 2.4
+    # Boulders fallen at the foot, inside the cove, none in the gorge.
+    rocks = bmesh.new()
+    n = 0
+    while n < 20:
+        a = rng.uniform(a0 + 0.05, a1 - 0.05)
+        s = (a - (a0 + a1) / 2) * R
+        if abs(s) < 5.5:
+            continue
+        out = V((math.cos(a), -math.sin(a), 0))
+        sz = rng.uniform(0.6, 2.2)
+        at = out * (R + face(s, 0.0) - rng.uniform(0.4, 3.0) - sz * 0.4) + V((0, 0, sz * 0.22))
+        boulder(rocks, at, (sz * rng.uniform(0.9, 1.3), sz * rng.uniform(0.8, 1.2), sz * rng.uniform(0.55, 0.85)), 200 + n, rough=0.22)
+        n += 1
+    _vc_part('cliff_rocks', rocks, lambda co, n: tuple(list((V((0.5, 0.47, 0.41)) * (0.75 + 0.25 * max(0.0, n.z)) + V((-0.12, 0.0, -0.12)) * _smooth((n.z - 0.5) / 0.4)).to_tuple()) + [1.0]), 'rock_vc')
+    # Round the pool, smaller stones, worn round.
     for i in range(14):
         a = 2 * math.pi * i / 14
         if math.sin(a) < -0.6:
             continue  # its mouth, toward the camp
-        boulder(m('stone'), (math.cos(a) * 3.4, 16.2 + math.sin(a) * 2.4, 0.1), (0.8, 0.7, 0.5), 300 + i)
+        boulder(m('stone'), (math.cos(a) * 3.4, pool_y + math.sin(a) * 2.4, 0.1), (0.8, 0.7, 0.5), 300 + i)
+    print('cove pool at %.2f m' % pool_y)
     m.done('cliff')
 
 

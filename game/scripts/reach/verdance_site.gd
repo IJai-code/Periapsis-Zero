@@ -33,8 +33,10 @@ func _camp() -> void:
 	wm.shader = load("res://shaders/reach/waterfall.gdshader")
 	sheet.material_override = wm
 	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Over the notch's lip (12.5 m up, 18 m back), down the gorge.
-	sheet.transform = Transform3D(Basis(Vector3.RIGHT, -0.08), Vector3(0, 6.3, -18.0))
+	# Off the gorge's lip, 12.6 m up and 20.3 m back, falling clear of the
+	# undercut wall behind to 19.4 m back at the pool (art/godot/
+	# reach_sites.py prints these when it builds the cliff).
+	sheet.transform = Transform3D(Basis(Vector3.RIGHT, -0.071), Vector3(0, 6.3, -19.85))
 	cliff.add_child(sheet)
 	var pool := MeshInstance3D.new()
 	var c := CylinderMesh.new()
@@ -49,15 +51,15 @@ func _camp() -> void:
 	water.metallic_specular = 0.9
 	c.material = water
 	pool.mesh = c
-	pool.transform = Transform3D(Basis().scaled(Vector3(1.15, 1.0, 0.85)), Vector3(0, 0.12, -16.2))
+	pool.transform = Transform3D(Basis().scaled(Vector3(1.15, 1.0, 0.85)), Vector3(0, 0.12, -18.6))
 	cliff.add_child(pool)
-	cliff.add_child(_mist(Vector3(0, 0.4, -17.0)))
+	cliff.add_child(_mist(Vector3(0, 0.4, -19.2)))
 	var roar := AudioStreamPlayer3D.new()
 	roar.stream = ReachSounds.falls()
 	roar.unit_size = 6.0
 	roar.max_distance = 70.0
 	roar.volume_db = -8.0
-	roar.position = Vector3(0, 2.0, -16.5)
+	roar.position = Vector3(0, 2.0, -19.0)
 	roar.autoplay = true
 	cliff.add_child(roar)
 	# Camp: a tent, the fire, her kit, a lamp, Renn.

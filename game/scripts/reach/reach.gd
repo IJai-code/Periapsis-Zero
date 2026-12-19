@@ -4286,6 +4286,23 @@ func _place_view() -> void:
 		_view_cam.global_position = system.world(key) + eye
 		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
 		return
+	if parts.size() > 5 and parts[1] == "look":
+		# view:<body>:look:<place>:<bearing>:<pitch>[:<loop s>]: standing at
+		# a named place, turned <bearing> degrees from its own forward and
+		# tipped <pitch> degrees up.
+		if parts.size() > 5:
+			system.t = float(parts[5])
+			system.running = false
+		system.switch(key)
+		system.place()
+		var pll: Planet = planets[key]
+		var xf := pll.global_transform * Worlds.place(b, parts[2])
+		var upl := xf.basis.y.normalized()
+		var ahead := (-xf.basis.z).normalized().rotated(upl, deg_to_rad(float(parts[3])))
+		_view_cam.fov = 70.0
+		_view_cam.global_position = xf.origin + upl * 1.7
+		_view_cam.look_at(_view_cam.global_position + ahead + upl * tan(deg_to_rad(float(parts[4]))), upl)
+		return
 	if parts.size() > 3 and parts[1] == "bow":
 		# view:<body>:bow:<place>:<loop s>[:run]: standing at a named place,
 		# looking away from the Lantern, framed for the rainbow (with run,
