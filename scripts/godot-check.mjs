@@ -336,6 +336,15 @@ const checks = [
     const blocked = (out.match(/RACE blocked: \[([^\]]*)\]/) ?? [null, 'x'])[1]
     return [Boolean(m) && m[1] === 'true' && m[2] === m[3] && m[4] === 'true' && Number(m[5]) > 0 && m[6] === 'true' && m[7] === '3' && m[8] === '1.3' && blocked === '', (m ? m[0] : 'no result') + ` blocked [${blocked}]`]
   }],
+  ['the Reach: through Hearthstone\'s air a low sun lights the ground orange, then gold, then white; out of the air, white', async () => {
+    const out = await run('reach', ['--suntest'], /SUNTEST/, 200000)
+    const n = '([\\d.]+)'
+    const m = out.match(new RegExp(`SUNTEST low ${n} ${n} ${n} x${n} golden ${n} ${n} ${n} x${n} high ${n} ${n} ${n} x${n} space ${n} ${n} ${n} x${n}`))
+    const v = m ? m.slice(1).map(Number) : []
+    // Blue left at the horizon under a third, at 10 degrees between a third and three quarters, high nearly as at noon, in space as at noon.
+    const ok = Boolean(m) && v[0] > 0.95 && v[2] < 0.33 && v[3] < 0.8 && v[6] > 0.33 && v[6] < 0.75 && v[10] > 0.7 && v[14] > 0.8 && v[15] === 1
+    return [ok, m ? m[0] : (out.match(/SUNTEST[^\n]*/) ?? ['no result'])[0]]
+  }],
   ['the Reach: Ashfall\'s dawn throws dust up in jets along the edge of the light, the wreck\'s two at its sunrise; the Wanderer\'s wake near the Lantern', async () => {
     const out = await run('reach', ['--jettest'], /JETTEST/, 200000)
     const m = out.match(/JETTEST vents (\d+), at once (\d+) to (\d+), stray (\d+), wreck's fire at (-?\d+) s, sunrise there at (-?\d+) s, empty (\d+) of (\d+), comet ([\d.-]+) at 10:00 and ([\d.-]+) at 20:30/)

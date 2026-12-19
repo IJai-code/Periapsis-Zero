@@ -249,6 +249,10 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Two stalls found and fixed:** a 135 ms frame on the impact (Mara's caption's letters being made the first time they're drawn), and another on the stone's first frame (its materials compiling). Both are now prepared behind the shut eyelids.
 - **A real bug fixed:** the storm's warm-up drew full-size smoke puffs in front of the camera, which hung in the sky as grey blobs. It also affected the 8:00 storm.
 
+**A low sun through air (2026-12-19, evening).** The sky already went gold and pink at dawn and dusk, but the sunlight on the ground stayed one white all day, so the village was lit as at noon under a sunset sky. The light now comes through the air the way real sunlight does. The longer its path, the more blue is scattered out of it: golden at 10°, orange and dimmer near the horizon, as on Earth (Kasten and Young's air mass, and Earth's measured extinction in red, green and blue). Everything lit by the sun takes it: ground, cliffs, cabins, people, and the dawn mist, which already took its colour from the sunlight. Above the air and on airless worlds the light stays white. `after/low-sun-before-after.jpg` shows the village with the sun 7° up, before (left) and after (right); the lit cliffs turn from cream to warm orange.
+- **Measured:** at the village, the light is 1.00 / 0.36 / 0.05 (red, green, blue) at 2° and 30% of its noon strength. At 8° it is 1.00 / 0.70 / 0.36 at 69%, and at 36° it is 1.00 / 0.90 / 0.74. It is a per-frame colour, so no shader compiles. The frame rate is unchanged (60 fps capped).
+- **Checks:** a new check reads the light at the village through a loop. The first morning and sleeping by the fire also pass.
+
 **Dawn on the airless worlds (2026-12-19, evening).** You asked for each world to have a real event when the star's light arrives. `after/dawn-jets.jpg` shows it: the Aster's wreck at its sunrise with its vent firing behind the hull (top left), an Ashfall vent over a lava crack (top right), a jet off the Wanderer's ice (bottom left), and the Wanderer from space at its periapsis (bottom right).
 - **Ashfall's dawn jets.** Ice frozen under the crust overnight turns to gas when the first light warms it, and breaks out through vents, as at Mars's south pole and on Io. There is no air, so there are no billows: each grain flies its own arc and falls back round the vent, and the sunlit dust shines against a black sky.
   - 22 vents round the world each fire a little after their own sunrise and die as the sun climbs, so the dawn line always has some going. From space it is a line of fountains along the edge of the light.
@@ -373,6 +377,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - The Last House, after only: `lasthouse-opening-22s`, `lasthouse-room-25s`, `lasthouse-hall-25s`, `lasthouse-cellar-25s` and `lasthouse-goodbye-13s`.
 - The opening's stone: `opening-meteor.jpg` (before) and `opening-impact.jpg` (after).
 - Dawn on the airless worlds, after only: `dawn-jets.jpg`.
+- A low sun through air: `low-sun-before-after.jpg`.
 
 ## Next production step
 

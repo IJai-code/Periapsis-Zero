@@ -180,6 +180,8 @@ func _ready() -> void:
 		_meteor_test()
 	if "--jettest" in args:
 		_jet_test()
+	if "--suntest" in args:
+		_sun_test()
 	var gt := args.find("--groundtest")
 	if gt >= 0 and gt + 1 < args.size():
 		_ground_test(args[gt + 1])
@@ -233,7 +235,7 @@ func _ready() -> void:
 ## camera and the player themselves, so the morning cinematic is skipped.
 static func _testing(args: PackedStringArray) -> bool:
 	for a in args:
-		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--jettest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
+		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--jettest", "--suntest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
 			return true
 	return false
 
@@ -883,7 +885,7 @@ func _environment() -> void:
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.93, 0.82)
+	sun.light_color = sun_white
 	sun.light_energy = 1.6
 	sun.shadow_enabled = true
 	if Flow.lite():
@@ -970,7 +972,9 @@ func _process(_dt: float) -> void:
 		var r := system.ruling().radius
 		var shade := smoothstep(-r * 0.05, r * 0.05, behind) * (1.0 - smoothstep(r * 0.97, r * 1.04, off_line))
 		lit = maxf(lit, 1.0 - shade)
-	sun.light_energy = 1.6 * power * lit
+	var through := _sunlight(cam, dir)
+	sun.light_color = Color(through.r, through.g, through.b)
+	sun.light_energy = 1.6 * power * lit * through.a
 	sun.visible = lit > 0.001 or warming
 	# The world under your feet is lit every frame (it is what you are
 	# standing on). The others are seen from far off, where the Lantern's
@@ -1002,6 +1006,40 @@ func _process(_dt: float) -> void:
 	if _drift:
 		_drift_t += _dt
 		_place_drift()
+
+## The Lantern's light as it reaches you (colour, and in alpha how much of
+## it): white out in space and with the sun high, but through air a low sun
+## has come the long way through it, and the blue is scattered out on the
+## way. Golden an hour from the horizon, orange and dimmer at it: the light
+## of a real sunrise on the ground, the cabins and faces, and the dawn mist
+## (Weather takes its colour from this). Air mass by the sun's height
+## (Kasten and Young's fit to Earth's), extinction per air mass Earth's as
+## measured at a clear site, in red, green and blue (the sky shader's
+## depths are set for a small world's sky and turned a low sun pure red).
+## It was one white all day (2026-12-19): the sky went gold at dawn over a
+## ground lit as at noon.
+var sun_white := Color(1.0, 0.93, 0.82)
+func _sunlight(cam: Camera3D, dir: Vector3) -> Color:
+	var plain := Color(sun_white.r, sun_white.g, sun_white.b, 1.0)
+	if not cam or system.ref == "lantern":
+		return plain
+	var b := system.ruling()
+	if b.atmo <= 0.0:
+		return plain
+	var rel := cam.global_position - b.node.position
+	var thick := 1.0 - smoothstep(0.0, b.atmo - b.radius, rel.length() - b.radius)
+	if thick <= 0.0:
+		return plain
+	var e := maxf(rad_to_deg(asin(clampf(rel.normalized().dot(-dir), -1.0, 1.0))), 0.0)
+	var am := 1.0 / (sin(deg_to_rad(e)) + 0.50572 * pow(e + 6.07995, -1.6364))
+	# Against the noon sky's own (one air mass): white stays white.
+	var k := maxf(am - 1.0, 0.0)
+	var t := Vector3(exp(-k * 0.09), exp(-k * 0.14), exp(-k * 0.24))
+	var top := maxf(t.x, maxf(t.y, t.z))
+	var c := Color(sun_white.r * t.x / top, sun_white.g * t.y / top, sun_white.b * t.z / top)
+	var lum := 0.2126 * t.x + 0.7152 * t.y + 0.0722 * t.z
+	var mix_c := sun_white.lerp(c, thick)
+	return Color(mix_c.r, mix_c.g, mix_c.b, lerpf(1.0, sqrt(lum), thick))
 
 ## Inside a body's air: haze for distance, the sky's light for ambient.
 func _air(cam: Camera3D) -> void:
@@ -2641,6 +2679,40 @@ func _jet_test() -> void:
 	Report.line("JETTEST vents %d, at once %d to %d, stray %d, wreck's fire at %d s, sunrise there at %d s, empty %d of %d, comet %.2f at 10:00 and %.2f at 20:30" % [jets._vents.size(), least, most, stray, int(wreck_at), int(rise), empty, int(ReachSystem.LOOP / 10.0), quiet, awake])
 	Report.finish(get_tree())
 
+## The Lantern's light at the village through a loop: its colour with the
+## sun 1 to 4 degrees up (orange), 8 to 12 (golden) and over 35 (white),
+## and from 2 km up, out of the air (white).
+func _sun_test() -> void:
+	await get_tree().create_timer(1.0).timeout
+	system.running = false
+	var pl: Planet = planets["hearthstone"]
+	var b: ReachBody = system.bodies["hearthstone"]
+	var v := Worlds.place(b, "village").origin
+	var probe := Camera3D.new()
+	add_child(probe)
+	var found := {}
+	var t := 0.0
+	while t < ReachSystem.LOOP and found.size() < 3:
+		system.t = t
+		system.place()
+		var at := pl.global_transform * (v + v.normalized() * 2.0)
+		probe.global_position = at
+		var dir := (pl.global_position - system.world("lantern")).normalized()
+		var e := rad_to_deg(asin(clampf((at - pl.global_position).normalized().dot(-dir), -1.0, 1.0)))
+		var band := "low" if e >= 1.0 and e <= 4.0 else ("golden" if e >= 8.0 and e <= 12.0 else ("high" if e > 35.0 else ""))
+		if band != "" and not found.has(band):
+			found[band] = _sunlight(probe, dir)
+		t += 2.0
+	probe.global_position = pl.global_transform * (v + v.normalized() * 2000.0)
+	found["space"] = _sunlight(probe, (pl.global_position - system.world("lantern")).normalized())
+	probe.queue_free()
+	var out := "SUNTEST"
+	for k in ["low", "golden", "high", "space"]:
+		var c: Color = found.get(k, Color(0, 0, 0, 0))
+		out += " %s %.2f %.2f %.2f x%.2f" % [k, c.r, c.g, c.b, c.a]
+	Report.line(out)
+	Report.finish(get_tree())
+
 func _meteor_test() -> void:
 	await get_tree().create_timer(1.0).timeout
 	system.t = MeteorStorm.FROM + 2.0
@@ -3976,7 +4048,7 @@ func _backdrop() -> void:
 	aim_sky((fwd + up * 0.3).normalized(), up)
 	_drift.fov = 60.0
 	# A warmer, richer light for the picture.
-	sun.light_color = Color(1.0, 0.84, 0.64)
+	sun_white = Color(1.0, 0.84, 0.64)
 	env.adjustment_saturation = 1.18
 	env.adjustment_contrast = 1.08
 	for part in ["banjo", "flute"]:
