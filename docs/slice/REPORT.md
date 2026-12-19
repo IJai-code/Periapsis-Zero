@@ -268,6 +268,18 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
   - No shader compiles after loading, in either place.
 - **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
 
+**The Wanderer, a real comet (2026-12-19, night).** The Wanderer looked like a pale rock in a glass bubble, and the light near the Lantern was full of orange teardrops. `after/wanderer-before-after.jpg` shows it before (left) and after (right), from 400 m at its closest pass.
+- **The crust.** A real comet's nucleus is one of the darkest things in the solar system: 67P, which Rosetta mapped, reflects about 6% of the light. The Wanderer's ground is now dark ash and basalt scans, grey-tinted; its ice shows only where jets break the crust.
+- **The coma.** The bubble was a lit rim round the body. It's now a coma: gas and dust that thin out with distance from the nucleus, drawn from each sight line's true distance from the centre, so it has no edge. It's faint over the nucleus and fades as you come within it, and it grows only as the Wanderer nears the Lantern.
+- **The teardrops** were the Lantern's glow motes, cut to 11 by 49 m cells. Close up, they are now specks a few metres across.
+- **Measured:** 476 to 482 fps uncapped at 400 m with the coma, and no shader compiles after load. Both Wanderer landing checks pass.
+
+**The Kestrel's windscreen and glass (2026-12-19, night).** From the seat the windscreen's frame met at the nose like a wheel's spokes, and there was no glass at all, only a hole. `after/windscreen-before-after.jpg` shows the view before (top) and after (bottom).
+- **The frame.** The side posts are gone (`art/godot/ships.py`, the hull re-exported). Two big panes now sit either side of one centre post under the canopy bow, as on a helicopter or an airliner.
+- **The glass.** The canopy's panes are drawn again from inside, as the film, grit and dried drops on real glass. They light only when light comes through toward you, so looking toward the sun or a lamp the glass hazes and sparkles, and looking away it's clear (`after/windscreen-sun.jpg`). The marks are millimetres across, mapped on each pane's own plane.
+- **A stall removed.** The first turn of the head from the seat compiled seven shaders in one frame. They came from the Rim Run's rings, which show only from the seat, so the load's warm-up never drew them. The warm-up now shows them and looks round from the seat. Traced in Chrome on the M4, boarding and turning to the sun, 20 to 45 s: 8 compiles before, 0 after. Looking ahead, one small compile shows in about half the runs. The worst frame is 16 ms with no hitches (60 fps capped). The load is about 0.27 s longer.
+- **Measured:** the glass costs 113 to 117 fps uncapped against 118, facing the sun. Lift-off, the lift, waking in the seat, the Phantom landing, the Rim Run and the first morning all pass.
+
 **The opening's stone, remade (2026-12-19, later).** You called the first stone the least real thing in the game. `after/opening-meteor.jpg` shows what it was: a lit ball on a cone, then a flat orange dome. `after/opening-impact.jpg` shows what it is now, four frames from the final build: the stone coming in beside the tower, the fire burst at the landing, the dust cap rolling up behind the well, and the column standing over the village.
 - **The cloud is a fluid simulation.** `art/godot/impact_flipbook.py` runs a Mantaflow fire-and-smoke ground burst in Blender, renders 64 frames of it in Cycles, and packs them into one 8 × 8 sheet (2048², lossless; block compression broke thin dust into coloured speckle). It plays once on a camera-facing card, slower for bigger stones. The dust takes the light of the hour it lands in. The fire keeps its own light.
 - **The stone itself:**
@@ -340,7 +352,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 
 ## Still unfinished, looking at it honestly
 
-- **The Kestrel.** The cockpit has scanned materials but its old shape and lighting. The canopy's inside was painted almost black (0.15), so from the seat it was a featureless curve. It's now a mid-grey painted metal, which reads as a surface (`after/cockpit-headliner-40s.png`, against `after/cockpit-90s.png`). The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
+- **The Kestrel.** The windscreen is now two panes and a centre post, with glass that catches the light (above). The rest of the cockpit has scanned materials but its old shape and lighting. The canopy's inside was painted almost black (0.15), so from the seat it was a featureless curve. It's now a mid-grey painted metal, which reads as a surface (`after/cockpit-headliner-40s.png`, against `after/cockpit-90s.png`). The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
 - **First-sight stutter.** Seeing the crater from above for the first time stuttered once (133 ms). I looked for its cause:
   - `--unwarmed` lists any material in the live scene the warm-up never compiled: none through a two-minute launch;
   - `--longframes` (also `?longframes` on the web) logs frames over 50 ms: none after load, headless;
@@ -378,6 +390,8 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - The opening's stone: `opening-meteor.jpg` (before) and `opening-impact.jpg` (after).
 - Dawn on the airless worlds, after only: `dawn-jets.jpg`.
 - A low sun through air: `low-sun-before-after.jpg`.
+- The Wanderer: `wanderer-before-after.jpg` (before left, after right).
+- The Kestrel's windscreen: `windscreen-before-after.jpg` (before top, after bottom) and `windscreen-sun.jpg`.
 
 ## Next production step
 
