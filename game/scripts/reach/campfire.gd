@@ -52,7 +52,7 @@ var _core: CPUParticles3D
 var _sparks: CPUParticles3D
 var _smoke: CPUParticles3D
 var _ember: MeshInstance3D
-var _ember_mat: StandardMaterial3D
+var _ember_mat: ShaderMaterial
 var _crackle: AudioStreamPlayer3D
 var _song: AudioStreamPlayer3D
 var _system: ReachSystem
@@ -101,9 +101,10 @@ func _ready() -> void:
 	body.add_child(cs)
 	add_child(body)
 	_solid = cs
-	_ember_mat = StandardMaterial3D.new()
-	_ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ember_mat.albedo_color = Color(3.0, 0.9, 0.25)
+	# Char with the fire in its cracks (shaders/ember_bed.gdshader), not a
+	# flat orange disc.
+	_ember_mat = ShaderMaterial.new()
+	_ember_mat.shader = load("res://shaders/ember_bed.gdshader")
 	_ember = MeshInstance3D.new()
 	var s := SphereMesh.new()
 	s.radius = 0.3
@@ -412,7 +413,8 @@ func _fire_look(heat: float, k: float) -> void:
 		_card_mats[i].set_shader_parameter("tint", _tint_light)
 	if _ember_mat:
 		# A bed of coals, glowing through the ash, not a lamp.
-		_ember_mat.albedo_color = Color(1.4, 0.32, 0.06) * (0.35 + 0.65 * heat)
+		_ember_mat.set_shader_parameter("energy", 0.9 + 2.4 * heat)
+		_ember_mat.set_shader_parameter("t", Time.get_ticks_msec() * 0.001)
 	if _ember:
 		_ember.scale = Vector3.ONE * (0.78 + 0.22 * heat)
 	if _smoke:

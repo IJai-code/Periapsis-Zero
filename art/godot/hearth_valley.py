@@ -1293,6 +1293,121 @@ def _bark_log(bm_bark, bm_wood, a, b, r, seed, flat_top=None, char=0.0, cols=Non
         cv[layer] = ((0.5, 0.36, 0.24, 1.0) if not burnt_end else (1.0, 0.45, 0.1, 1.0))
 
 
+_TRUNK = []
+
+
+def _trunk():
+    """Poly Haven's scanned dead tree trunk (CC0), once: its vertices and
+    faces in metres, and the axis it lies along."""
+    if not _TRUNK:
+        src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sources', 'polyhaven', 'dead_tree_trunk', 'dead_tree_trunk_1k.gltf')
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=src)
+        objs = [o for o in bpy.data.objects if o not in before]
+        me = max((o for o in objs if o.type == 'MESH'), key=lambda o: len(o.data.polygons))
+        bm = bmesh.new()
+        bm.from_mesh(me.data)
+        bm.transform(me.matrix_world)
+        for o in objs:
+            bpy.data.objects.remove(o, do_unlink=True)
+        lo = V([min(v.co[i] for v in bm.verts) for i in range(3)])
+        hi = V([max(v.co[i] for v in bm.verts) for i in range(3)])
+        ax = max(range(3), key=lambda i: hi[i] - lo[i])
+        _TRUNK.extend([bm, ax, lo[ax], hi[ax]])
+    return _TRUNK
+
+
+def _scan_log(bm_bark, bm_wood, a, b, r, seed, char=0.0, tris=1500):
+    """A log from a to b, radius about r, cut from the scanned trunk: a slab
+    of it between two saw cuts, the cuts capped as end grain, turned about
+    its axis and charred toward b as _bark_log's are."""
+    rng = random.Random(seed)
+    src, ax, lo, hi = _trunk()
+    a, b = V(a), V(b)
+    length = (b - a).length
+    unit = V((0, 0, 0))
+    unit[ax] = 1.0
+    # Where along the trunk: away from its broken ends and root flare.
+    span = hi - lo
+    for _ in range(12):
+        t0 = lo + span * rng.uniform(0.2, 0.6)
+        near = [v.co for v in src.verts if abs(v.co[ax] - t0) < 0.05]
+        if len(near) > 20:
+            break
+    c0 = sum(near, V((0, 0, 0))) / len(near)
+    r_src = sum(((p - c0) - unit * (p - c0).dot(unit)).length for p in near) / len(near)
+    k = r / max(r_src, 1e-3)
+    t1 = t0 + length / k
+    bm = src.copy()
+    for at, keep_above in ((t0, True), (t1, False)):
+        co = V((0, 0, 0))
+        co[ax] = at
+        geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=unit, clear_inner=keep_above, clear_outer=not keep_above)
+    # Only the piece the cuts pass through (the trunk's side branches go).
+    bm.verts.ensure_lookup_table()
+    seedv = min(bm.verts, key=lambda v: ((v.co - c0) - unit * (v.co - c0).dot(unit)).length + abs(v.co[ax] - (t0 + t1) / 2))
+    keep, todo = {seedv}, [seedv]
+    while todo:
+        v = todo.pop()
+        for e in v.link_edges:
+            o = e.other_vert(v)
+            if o not in keep:
+                keep.add(o)
+                todo.append(o)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in keep], context='VERTS')
+    old = set(bm.faces)
+    bmesh.ops.holes_fill(bm, edges=list(bm.edges), sides=0)
+    caps = [f for f in bm.faces if f not in old]
+    # Thin it out to about `tris` triangles.
+    me = bpy.data.meshes.new('log_tmp')
+    for f in caps:
+        f.material_index = 1
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new('log_tmp', me)
+    bpy.context.collection.objects.link(o)
+    n_tris = sum(len(p.vertices) - 2 for p in me.polygons)
+    if n_tris > tris:
+        mod = o.modifiers.new('dec', 'DECIMATE')
+        mod.ratio = tris / n_tris
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+    piece = bmesh.new()
+    piece.from_mesh(o.data)
+    bpy.data.objects.remove(o, do_unlink=True)
+    bpy.data.meshes.remove(me)
+    # Into place: the slab's axis onto a->b, scaled, turned a random way.
+    d = (b - a).normalized()
+    turn = Matrix.Rotation(rng.uniform(0, 2 * math.pi), 4, unit)
+    m = (Matrix.Translation(a) @ unit.rotation_difference(d).to_matrix().to_4x4() @ Matrix.Scale(k, 4)
+         @ turn @ Matrix.Translation(-V((c0.x, c0.y, c0.z)) - unit * (t0 - c0[ax])))
+    piece.transform(m)
+    for dst, want in ((bm_bark, 0), (bm_wood, 1)):
+        col = dst.verts.layers.float_color.get('col') or dst.verts.layers.float_color.new('col')
+        made = {}
+        for f in piece.faces:
+            if (f.material_index == 1) != (want == 1):
+                continue
+            vs = []
+            for v in f.verts:
+                if v not in made:
+                    nv = dst.verts.new(v.co)
+                    t = max(0.0, min(1.0, (v.co - a).dot(d) / length))
+                    burnt = max(0.0, min(1.0, (t - (1.0 - char)) / 0.25)) if char > 0 else 0.0
+                    base = V((0.95, 0.78, 0.58)) if want else V((0.42, 0.33, 0.25)) * (0.8 + 0.3 * noise.noise(v.co * 9.0 + V((seed, 0, 0))))
+                    c = base.lerp(V((0.06, 0.05, 0.05)), burnt)
+                    nv[col] = (c.x, c.y, c.z, 1.0)
+                    made[v] = nv
+                vs.append(made[v])
+            if len(set(vs)) >= 3:
+                try:
+                    dst.faces.new(vs)
+                except ValueError:
+                    pass
+    piece.free()
+
+
 def _vcol_part(name, bm, mat):
     """A bmesh whose vertices carry a float colour layer 'col': copy it to
     face corners, export it as the mesh's colour."""
@@ -1382,7 +1497,7 @@ def campfire():
     # Ash and char: a low lumpy disc.
     ash = bmesh.new()
     alay = ash.verts.layers.float_color.new('col')
-    rings_n, sides = 8, 28
+    rings_n, sides = 16, 48
     centre = ash.verts.new(V((0, 0, 0.05)))
     centre[alay] = (0.95, 0.4, 0.1, 1.0)
     prev = [centre] * sides
@@ -1394,9 +1509,14 @@ def campfire():
             rr = 0.72 * k * (1.0 + noise.noise(V((math.cos(a) * 2, math.sin(a) * 2, 7.0))) * 0.08)
             z = 0.05 * (1.0 - k * k) + noise.noise(V((math.cos(a) * rr * 6, math.sin(a) * rr * 6, 3.0))) * 0.015
             v = ash.verts.new(V((math.cos(a) * rr, math.sin(a) * rr, z)))
-            g = noise.noise(V((math.cos(a) * rr * 8, math.sin(a) * rr * 8, 1.0)))
-            glow = max(0.0, 1.0 - k * 2.2) * (0.6 + 0.4 * g)
-            col = V((0.16, 0.15, 0.14)).lerp(V((0.05, 0.045, 0.04)), min(1.0, k * 1.4)).lerp(V((1.0, 0.42, 0.1)), glow)
+            # Embers: glowing in the cracks between lumps of char, densest
+            # under the logs' feet, never a smooth disc (2026-12-19).
+            g = noise.noise(V((math.cos(a) * rr * 14, math.sin(a) * rr * 14, 1.0)))
+            g2 = noise.noise(V((math.cos(a) * rr * 31, math.sin(a) * rr * 31, 5.0)))
+            crack = max(0.0, min(1.0, (g * 0.7 + g2 * 0.5 - 0.05) / 0.35))
+            glow = max(0.0, 1.0 - k * 1.7) * crack * (0.55 + 0.45 * max(0.0, g2))
+            char_ = V((0.07, 0.062, 0.055)) if g2 > 0.1 else V((0.2, 0.19, 0.18))
+            col = char_.lerp(V((0.05, 0.045, 0.04)), min(1.0, k * 1.2)).lerp(V((1.0, 0.38, 0.08)), glow)
             v[alay] = (col.x, col.y, col.z, 1.0)
             cur.append(v)
         for q in range(sides):
@@ -1414,9 +1534,10 @@ def campfire():
         a = 2 * math.pi * i / 5 + 0.3
         foot = V((math.cos(a) * 0.5, math.sin(a) * 0.5, 0.06))
         top = V((math.cos(a) * 0.06, math.sin(a) * 0.06, 0.7 + rng.uniform(-0.06, 0.06)))
-        _bark_log(bark, wood, foot, top, rng.uniform(0.055, 0.075), 50 + i, char=0.6, cols=cols)
+        # (Since 2026-12-19 cut from a scanned trunk, not lathed.)
+        _scan_log(bark, wood, foot, top, rng.uniform(0.045, 0.06), 50 + i, char=0.6)
     for i, (p, q) in enumerate((((-0.45, -0.18, 0.09), (0.42, 0.12, 0.1)), ((-0.2, 0.42, 0.09), (0.15, -0.44, 0.13)))):
-        _bark_log(bark, wood, p, q, 0.07, 70 + i, char=0.5, cols=cols)
+        _scan_log(bark, wood, p, q, 0.058, 70 + i, char=0.5)
     _vcol_part('campfire_logs', bark, 'bark_vc')
     _vcol_part('campfire_logends', wood, 'wood_vc')
     # Twigs.

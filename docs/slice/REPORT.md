@@ -298,7 +298,10 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 
   So it was most likely a one-time compile that macOS has since cached. A player whose machine hasn't compiled it yet may still see it once.
 - **Ashfall.** The wreck, Vex's camp, the night lighting and the clue are new. The ground, the drones and the bridge interior are the old ones.
-- **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
+- **The campfire (2026-12-19).**
+  - The logs are cut from Poly Haven's scanned dead tree trunk (CC0) by `_scan_log` in `art/godot/hearth_valley.py`: slabs between two saw cuts, the cuts capped as end grain, about 1,400 triangles each, still charred toward their tops.
+  - The bed under them was a flat orange disc. It is now coals: dark char with the fire in its cracks, thinning into the ash (`shaders/ember_bed.gdshader`). See `after/campfire-before-after.jpg`.
+  - The flame itself is still slightly grainy.
 - **Ground and grass.** Hearth's ground is now scanned grass with a grass-field layer from above, and the paths are stony scans (2026-12-19). The grass blades themselves and the other worlds' ground are the old ones.
 - **People and animation.** The Reach's and Home's people are photographed Rocketbox avatars since 2026-12-19. The Prologue and the Last House still use their MakeHuman builds, and the animation library is unchanged.
 - **The music** is now recorded instruments, but they're a General MIDI SoundFont's: good, not a session orchestra. The song is still one sixteen-bar loop.
