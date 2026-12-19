@@ -21,10 +21,14 @@ Writes 22,050 Hz mono WAVs:
                 together over a choir that swells, once through
 
 The song is in D, 92 beats a minute, sixteen bars of four, about 41.7 s.
-Plain Python (no numpy): each part is synthesised sample by sample, then
-played into a room (since 2026-12-19: voices from formants, tines and bells
-at their real overtones, a reverb; about 6 minutes to make them all).
+Plain Python (no numpy). Since 2026-12-19 every pitched part is played on
+recorded instruments (MuseScore General's banjo, flute, harmonica, choir,
+celesta, vibraphone, harp and congas; MIT, in art/audio/samples, taken out
+by sf2_extract.py), each note at its exact equal-tempered pitch, then
+played into a room. The heartbeat, the clock, the drones and the nova's
+boom are still made here.
 """
+import json
 import math
 import os
 import random
@@ -112,143 +116,127 @@ def add(buf, start, data, gain=1.0):
         buf[(start + i) % n] += v * gain
 
 
-# --- Voices, tines, rooms (since 2026-12-19) ------------------------------------------
-# The parts were sine waves in a dry room: a flute of three sines, a choir
-# that was an organ, a music box of two. What makes an instrument sound
-# like one is the shape of its spectrum and the room it is heard in, so:
-# voices are built from all their harmonics shaped by the mouth's
-# resonances (formants); tines and bells ring at their true, out-of-tune
-# overtones; and every part is played into a room (a Schroeder-Moorer
-# reverb, the comb-and-allpass design of Freeverb), the loops' rooms
-# wrapped so their tails ring on into their own beginnings.
+# --- Recorded instruments, rooms (since 2026-12-19) ------------------------------------
+# Every pitched part is played on recorded instruments, MuseScore General's
+# (MIT; samples/LICENSE-MuseScore_General.md), taken out of the SoundFont by
+# sf2_extract.py. The synthesised voices before them (formant choirs, bells
+# and tines at their real, inharmonic overtones) clashed with the chords: a
+# bell's minor-third partial under a major arpeggio is what the waking chime
+# opened the game on. Each note is the recording played at exactly the
+# equal-tempered pitch asked for (A = 440), through the SoundFont's own
+# tuning of that sample and its own envelope. Then every part is played
+# into a room (a Schroeder-Moorer reverb, Freeverb's comb-and-allpass
+# design), the loops' rooms wrapped so their tails ring on into their own
+# beginnings.
 
-NYQ = RATE * 0.45
-_noise_rng = random.Random(99)
-NOISE = [_noise_rng.uniform(-1.0, 1.0) for _ in range(1 << 16)]
-
-# Vowel formants: (centre Hz, bandwidth Hz, level).
-VOWELS = {
-    'mm': [(260, 60, 1.0), (1200, 180, 0.05), (2500, 250, 0.03)],
-    'oo': [(310, 70, 1.0), (870, 90, 0.32), (2250, 140, 0.07)],
-    'oh': [(460, 80, 1.0), (820, 90, 0.55), (2800, 160, 0.12)],
-    'ah': [(730, 90, 1.0), (1090, 110, 0.5), (2440, 160, 0.22)],
-}
-
-
-def spectrum_table(f, gain, size=2048, rng=None, rms=0.75, tilt=0.55):
-    """One cycle of a tone at f: every harmonic under the Nyquist limit at
-    gain(harmonic's frequency), random phases (so no buzzy peak), scaled
-    to the given RMS. Played back by phase, it is the tone at any pitch
-    near f."""
-    rng = rng or random.Random(int(f))
-    tab = [0.0] * size
-    power = 0.0
-    k = 1
-    while k * f < NYQ and k <= 80:
-        a = gain(k * f) / k ** tilt
-        if a > 1e-4:
-            ph = rng.uniform(0, 2 * math.pi)
-            w = 2 * math.pi * k / size
-            for i in range(size):
-                tab[i] += a * math.sin(w * i + ph)
-            power += a * a / 2
-        k += 1
-    g = rms / math.sqrt(max(power, 1e-9))
-    tab = [v * g for v in tab]
-    tab.append(tab[0])
-    return tab
+SAMPLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'samples')
+_manifest = {}
+_wavs = {}
+_level = {}
+# How loud a note of each instrument is (RMS over its first 0.7 s), so the
+# parts keep the balance they had: roughly what each synthesised voice was.
+LEVEL = {'banjo': 0.45, 'flute': 0.6, 'harmonica': 0.62, 'congas': 0.3, 'choir': 1.3,
+         'musicbox': 0.55, 'vibes': 0.55, 'harp': 0.45}
+REF = {'banjo': 66, 'flute': 69, 'harmonica': 69, 'congas': 63, 'choir': 45,
+       'musicbox': 81, 'vibes': 69, 'harp': 69}
 
 
-def formant_gain(vowel):
-    fs = VOWELS[vowel]
-
-    def g(fk):
-        v = 0.03
-        for c, bw, a in fs:
-            v += a / (1.0 + ((fk - c) / bw) ** 2)
-        return v
-    return g
+def _zones(inst):
+    if not _manifest:
+        with open(os.path.join(SAMPLES, 'manifest.json')) as fp:
+            _manifest.update(json.load(fp))
+    return _manifest[inst]
 
 
-def play_table(tab, f, n, vib=0.0, vib_rate=5.0, vib_in=0.6, seed=0, start_phase=None):
-    """Read a one-cycle table at f for n samples, with a vibrato that comes
-    in over vib_in seconds (computed every 32 samples, as a player's is
-    slow)."""
-    rng = random.Random(seed)
-    size = len(tab) - 1
-    ph = rng.uniform(0, size) if start_phase is None else start_phase
-    inc0 = f * size / RATE
-    vp = rng.uniform(0, 2 * math.pi)
-    rate = vib_rate * (1 + rng.uniform(-0.08, 0.08))
+def _wav(name):
+    if name not in _wavs:
+        with wave.open(os.path.join(SAMPLES, name)) as w:
+            assert w.getframerate() == RATE
+            raw = w.readframes(w.getnframes())
+        _wavs[name] = [v / 32768.0 for v in struct.unpack('<%dh' % (len(raw) // 2), raw)]
+    return _wavs[name]
+
+
+def midi(f):
+    return 69.0 + 12.0 * math.log2(f / 440.0)
+
+
+def _note(inst, f, held, release):
+    key = midi(f)
+    k = int(round(key))
+    zs = [z for z in _zones(inst) if z['lo'] <= k <= z['hi']]
+    if not zs:
+        zs = [min(_zones(inst), key=lambda z: min(abs(z['lo'] - k), abs(z['hi'] - k)))]
+    rel = min(z['release'] for z in zs) if release is None else release
+    rel = max(rel, 0.01)
+    n = int((held + rel) * RATE)
     out = [0.0] * n
-    inc = inc0
-    for i in range(n):
-        if i & 31 == 0:
-            t = i / RATE
-            inc = inc0 * (1.0 + vib * min(1.0, t / vib_in) * math.sin(2 * math.pi * rate * t + vp))
-        ph += inc
-        if ph >= size:
-            ph -= size
-        i0 = int(ph)
-        a = tab[i0]
-        out[i] = a + (tab[i0 + 1] - a) * (ph - i0)
+    for z in zs:
+        d = _wav(z['file'])
+        # From the zone's own key (as the SoundFont tunes it, and as
+        # sample_tuning.py measured it) to f.
+        step = 2.0 ** ((key - z['root']) / 12.0 + (z['cents'] + z.get('fix', 0.0)) / 1200.0)
+        loops = z['loops']
+        end = len(d) - 40 if loops else len(d) - 2
+        jump = 0.0
+        if loops:
+            jump = z['period'] * max(1, int((end - z['loop_from']) / z['period']))
+        att, hold, dec = max(z['attack'], 0.002), z['hold'], max(z['decay'], 0.002)
+        sus_db = 20.0 * math.log10(max(z['sustain'], 1e-5))
+        g = z['gain']
+        p = 0.0
+        lvl0 = 0.0
+        e = 0.0
+        db_rel = None
+        done = False
+        for blk in range(0, n, 32):
+            t = (blk + 32) / RATE
+            # The SoundFont's volume envelope: a rise, a hold, a fall in
+            # decibels to the sustain level (100 dB in `decay` seconds),
+            # and from the key's release a fall of 100 dB in `rel`.
+            if t < held:
+                if t < att:
+                    e = t / att
+                else:
+                    tt = t - att - hold
+                    e = 10.0 ** (max(sus_db, -100.0 * tt / dec) / 20.0) if tt > 0 else 1.0
+                lvl = e
+            else:
+                if db_rel is None:
+                    db_rel = 20.0 * math.log10(max(e, 1e-5))
+                db = db_rel - 100.0 * (t - held) / rel
+                lvl = 10.0 ** (db / 20.0) if db > -100.0 else 0.0
+            top = min(n, blk + 32)
+            dl = (lvl - lvl0) / (top - blk)
+            a0 = lvl0
+            for i in range(blk, top):
+                if p >= end:
+                    if not loops:
+                        done = True
+                        break
+                    p -= jump
+                i0 = int(p)
+                a = d[i0]
+                out[i] += (a + (d[i0 + 1] - a) * (p - i0)) * a0 * g
+                a0 += dl
+                p += step
+            lvl0 = lvl
+            if done:
+                break
     return out
 
 
-def resonate(x, f, q=8.0, gain=1.0):
-    """A two-pole resonator at f (a band of noise round a pitch)."""
-    bw = f / q
-    r = math.exp(-math.pi * bw / RATE)
-    a1 = -2 * r * math.cos(2 * math.pi * f / RATE)
-    a2 = r * r
-    g = (1 - r) * gain * 2.0
-    y1 = y2 = 0.0
-    out = [0.0] * len(x)
-    for i, v in enumerate(x):
-        y = g * v - a1 * y1 - a2 * y2
-        y2, y1 = y1, y
-        out[i] = y
-    return out
-
-
-def noise(n, offset=0):
-    m = len(NOISE)
-    return [NOISE[(offset + i) % m] for i in range(n)]
-
-
-def tine(f, seconds, amp=1.0, decay=2.6):
-    """A music box's steel tine: a bar clamped at one end rings at 1, 6.27
-    and 17.55 times its note, the upper modes dying fast; a tick as the pin
-    lets go."""
-    n = int(seconds * RATE)
-    out = [0.0] * n
-    modes = [(1.0, 1.0, decay), (6.267, 0.32, decay * 4.5), (17.55, 0.08, decay * 10.0)]
-    for ratio, a, d in modes:
-        fm = f * ratio
-        if fm >= NYQ:
-            continue
-        w = 2 * math.pi * fm / RATE
-        for i in range(n):
-            out[i] += math.sin(w * i) * a * math.exp(-i / RATE * d)
-    for i in range(min(n, 60)):
-        out[i] += NOISE[i * 7] * 0.25 * (1 - i / 60)
-    return [v * amp for v in out]
-
-
-def bell(f, seconds, amp=1.0, decay=1.6):
-    """A small struck bell: its partials (hum, prime, tierce, quint,
-    nominal) at their real ratios, the higher dying sooner."""
-    n = int(seconds * RATE)
-    out = [0.0] * n
-    for ratio, a, d in ((0.5, 0.25, 0.7), (1.0, 1.0, 1.0), (1.19, 0.35, 1.6), (1.5, 0.25, 2.0), (2.0, 0.45, 2.4), (2.74, 0.12, 4.0)):
-        fm = f * ratio
-        if fm >= NYQ:
-            continue
-        w = 2 * math.pi * fm / RATE
-        dd = decay * d
-        for i in range(n):
-            out[i] += math.sin(w * i) * a * math.exp(-i / RATE * dd)
-    return [v * amp * 0.5 for v in out]
+def note(inst, f, held, amp=1.0, release=None):
+    """One recorded note of `inst` at f Hz: held `held` seconds, then let go
+    (a fall of 100 dB in its own release time, or in `release` seconds).
+    Every layer the SoundFont plays for that key, summed; scaled so the
+    instrument sits at its LEVEL."""
+    if inst not in _level:
+        ref = _note(inst, 440.0 * 2.0 ** ((REF[inst] - 69) / 12.0), 0.6, 0.1)
+        rms = math.sqrt(sum(v * v for v in ref) / len(ref)) or 1e-9
+        _level[inst] = LEVEL[inst] / rms
+    g = _level[inst] * amp
+    return [v * g for v in _note(inst, f, held, release)]
 
 
 COMBS = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
@@ -327,176 +315,88 @@ def fade_tail(x, seconds=0.8):
     return x
 
 
-def pluck(f, seconds, bright=0.6, rng=random.Random(1)):
-    """Karplus-Strong: a plucked string, tuned exactly.
+def pluck(f, seconds, bright=0.6):
+    """A harp string, `seconds` long (the film's gleam)."""
+    return note('harp', f, seconds * 0.6, 1.0, seconds * 0.4)
 
-    The loop's delay is the string's period. A whole number of samples
-    (as it was) rounds the pitch: at 22,050 Hz the banjo's top notes came
-    out most of a semitone sharp, and the averaging filter's half sample
-    pulled the low ones flat. The leftover fraction is made up by an
-    allpass in the loop, so every string sounds the note it should."""
-    want = RATE / f - 0.5
-    period = int(want)
-    frac = want - period
-    if frac < 0.15:
-        period -= 1
-        frac += 1.0
-    period = max(2, period)
-    c = (1.0 - frac) / (1.0 + frac)
-    ring = [rng.uniform(-1, 1) for _ in range(period)]
-    out = []
-    idx = 0
-    damp = 0.996 - (1.0 - bright) * 0.01
-    prev_x = 0.0
-    prev_y = 0.0
-    prev_a = 0.0
-    for i in range(int(seconds * RATE)):
-        x = ring[idx]
-        y = (x + prev_x) * 0.5 * damp
-        a = c * y + prev_y - c * prev_a
-        prev_x, prev_y, prev_a = x, y, a
-        ring[idx] = a
-        idx = (idx + 1) % period
-        out.append(x)
-    # A banjo's head: a short twang on the attack.
-    for i in range(min(len(out), 400)):
-        out[i] += math.sin(2 * math.pi * f * 2 * i / RATE) * 0.25 * (1 - i / 400)
-    return out
+
+def tine(f, seconds, amp=1.0, decay=2.6):
+    """A music box's tine (the recorded celesta), `seconds` long."""
+    return note('musicbox', f, seconds * 0.55, amp, seconds * 0.45)
+
+
+def bell(f, seconds, amp=1.0, decay=1.6):
+    """A struck bar (the recorded vibraphone), `seconds` long."""
+    return note('vibes', f, seconds * 0.6, amp * 0.5, seconds * 0.4)
 
 
 def banjo():
     buf = [0.0] * N
-    # Forward roll: thumb, index, middle over the chord, eighth notes.
+    # Forward roll: thumb on the root, middle on the fifth, index on the
+    # third, eighth notes, in a banjo's own register (the synthesised one's
+    # fingers went an octave above any banjo's neck).
     pattern = [0, 2, 1, 2, 0, 2, 1, 2]
     for bar in range(BARS):
         tones = chord_tones(bar)
         for k in range(8):
             t = (bar * 4 + k * 0.5) * BEAT
             which = pattern[k]
-            semi = tones[which] + (12 if which > 0 else 0)
-            f = freq(semi, D3 * 2)
-            note = pluck(f, 1.2, 0.75)
-            add(buf, int(t * RATE), note, 0.32 if which else 0.4)
+            f = freq(tones[which], D3 * 2)
+            add(buf, int(t * RATE), note('banjo', f, 0.9, 1.0, 0.35), 0.32 if which else 0.4)
     return buf
+
+
+# The tune: (bar, beat, semitone above D4, beats).
+TUNE = [
+    (0, 0, 9, 1.5), (0, 1.5, 7, 0.5), (0, 2, 4, 2),
+    (1, 0, 2, 1), (1, 1, 4, 1), (1, 2, 0, 2),
+    (2, 0, 2, 1.5), (2, 1.5, 4, 0.5), (2, 2, 7, 2),
+    (3, 0, 9, 1), (3, 1, 7, 1), (3, 2, 4, 2),
+    (4, 0, 9, 1.5), (4, 1.5, 11, 0.5), (4, 2, 14, 2),
+    (5, 0, 11, 1), (5, 1, 9, 1), (5, 2, 7, 2),
+    (6, 0, 7, 1), (6, 1, 9, 1), (6, 2, 12, 1), (6, 3, 11, 1),
+    (7, 0, 7, 3), (7, 3, 4, 1),
+    (8, 0, 2, 1.5), (8, 1.5, 4, 0.5), (8, 2, 7, 2),
+    (9, 0, 7, 1), (9, 1, 9, 1), (9, 2, 12, 2),
+    (10, 0, 9, 1.5), (10, 1.5, 7, 0.5), (10, 2, 4, 2),
+    (11, 0, 9, 1), (11, 1, 7, 1), (11, 2, 4, 2),
+    (12, 0, 4, 1), (12, 1, 7, 1), (12, 2, 9, 2),
+    (13, 0, 11, 1), (13, 1, 9, 1), (13, 2, 7, 2),
+    (14, 0, 2, 2), (14, 2, 4, 2),
+    (15, 0, 0, 4),
+]
 
 
 def flute():
     buf = [0.0] * N
-    # The tune: (bar, beat, semitone above D4, beats).
-    tune = [
-        (0, 0, 9, 1.5), (0, 1.5, 7, 0.5), (0, 2, 4, 2),
-        (1, 0, 2, 1), (1, 1, 4, 1), (1, 2, 0, 2),
-        (2, 0, 2, 1.5), (2, 1.5, 4, 0.5), (2, 2, 7, 2),
-        (3, 0, 9, 1), (3, 1, 7, 1), (3, 2, 4, 2),
-        (4, 0, 9, 1.5), (4, 1.5, 11, 0.5), (4, 2, 14, 2),
-        (5, 0, 11, 1), (5, 1, 9, 1), (5, 2, 7, 2),
-        (6, 0, 7, 1), (6, 1, 9, 1), (6, 2, 12, 1), (6, 3, 11, 1),
-        (7, 0, 7, 3), (7, 3, 4, 1),
-        (8, 0, 2, 1.5), (8, 1.5, 4, 0.5), (8, 2, 7, 2),
-        (9, 0, 7, 1), (9, 1, 9, 1), (9, 2, 12, 2),
-        (10, 0, 9, 1.5), (10, 1.5, 7, 0.5), (10, 2, 4, 2),
-        (11, 0, 9, 1), (11, 1, 7, 1), (11, 2, 4, 2),
-        (12, 0, 4, 1), (12, 1, 7, 1), (12, 2, 9, 2),
-        (13, 0, 11, 1), (13, 1, 9, 1), (13, 2, 7, 2),
-        (14, 0, 2, 2), (14, 2, 4, 2),
-        (15, 0, 0, 4),
-    ]
-    rng = random.Random(3)
-    for bar, beat, semi, beats in tune:
-        f = freq(semi, D3 * 2)
-        dur = beats * BEAT
-        n = int((dur + 0.15) * RATE)
+    for bar, beat, semi, beats in TUNE:
         start = int((bar * 4 + beat) * BEAT * RATE)
-        note = []
-        ph = 0.0
-        # The air: noise rung round the note by the tube (and its octave),
-        # strongest as the note starts; the chiff of the tongue on the edge.
-        air = resonate(noise(n, start), f, q=7.0)
-        air2 = resonate(noise(n, start + 7919), f * 2, q=9.0)
-        ka, kb = 0.075 / _rms(air), 0.03 / _rms(air2)
-        for i in range(n):
-            t = i / RATE
-            env = min(1.0, t / 0.06) * (1.0 if t < dur else max(0.0, 1.0 - (t - dur) / 0.15))
-            # Vibrato on the frequency, summed into the phase: a factor on
-            # f * t instead swings wider the longer the note is held, and
-            # the long notes went badly out of tune.
-            wob = math.sin(2 * math.pi * 5.2 * t) * min(1.0, t / 0.4)
-            vib = 1.0 + 0.004 * wob
-            # Each note lands from a little under its pitch.
-            scoop = 1.0 - 0.009 * math.exp(-t / 0.04)
-            ph += 2 * math.pi * f * vib * scoop / RATE
-            v = (math.sin(ph) * 0.9 + math.sin(2 * ph) * 0.3 + math.sin(3 * ph) * 0.11 + math.sin(4 * ph) * 0.04) * (1.0 + 0.05 * wob)
-            breath = (air[i] * ka + air2[i] * kb) * (0.7 + 0.8 * math.exp(-t / 0.09))
-            chiff = NOISE[(start + i * 3) % len(NOISE)] * 0.1 * math.exp(-t / 0.012)
-            note.append((v + breath + chiff) * env)
-        add(buf, start, note, 0.5)
+        add(buf, start, note('flute', freq(semi, D3 * 2), beats * BEAT, 1.0, 0.18), 0.5)
     return buf
-
-
-_reeds = {}
-
-
-def _reed(semi):
-    """A free reed's tone: every harmonic, brightest where the player's
-    cupped hands and mouth ring (about 1.4 and 2.9 kHz)."""
-    if semi not in _reeds:
-        def cavity(fk):
-            return 0.35 + 1.0 / (1.0 + ((fk - 1400.0) / 500.0) ** 2) + 0.45 / (1.0 + ((fk - 2900.0) / 650.0) ** 2)
-        _reeds[semi] = spectrum_table(freq(semi, D3 * 2), cavity, rng=random.Random(semi + 200), rms=0.85)
-    return _reeds[semi]
 
 
 def harmonica():
     buf = [0.0] * N
-    rng = random.Random(5)
+    # The chords, breathed: root, third and the root an octave up, a half
+    # bar each.
     for bar in range(BARS):
         tones = chord_tones(bar)
         for half in range(2):
             start = int((bar * 4 + half * 2) * BEAT * RATE)
-            dur = 2 * BEAT
-            n = int((dur + 0.1) * RATE)
-            note = [0.0] * n
             for semi in tones[:2] + [tones[0] + 12]:
-                f = freq(semi, D3 * 2)
-                tab = _reed(semi)
-                # A tremolo harmonica's pair of reeds a few cents apart:
-                # they beat, the instrument's shimmer.
-                for k, cents in enumerate((-4.0, 4.0)):
-                    det = rng.uniform(-0.15, 0.15)
-                    r = play_table(tab, (f + det) * 2 ** (cents / 1200), n, vib=0.003, vib_rate=6.0, vib_in=0.3, seed=bar * 31 + half * 7 + k + semi)
-                    for i in range(n):
-                        t = i / RATE
-                        env = min(1.0, t / 0.12) * (1.0 if t < dur else max(0.0, 1.0 - (t - dur) / 0.1))
-                        swell = 0.75 + 0.25 * math.sin(math.pi * min(t / dur, 1.0))
-                        note[i] += r[i] * env * swell * 0.62
-            # Breath through the holes.
-            air = resonate(noise(n, start * 3), 1500.0, q=1.5)
-            ka = 0.05 / _rms(air)
-            for i in range(n):
-                t = i / RATE
-                env = min(1.0, t / 0.12) * (1.0 if t < dur else max(0.0, 1.0 - (t - dur) / 0.1))
-                note[i] += air[i] * ka * env
-            add(buf, start, note, 0.16)
+                add(buf, start, note('harmonica', freq(semi, D3 * 2), 2 * BEAT - 0.05, 1.0, 0.12), 0.16)
     return buf
 
 
 def drums():
     buf = [0.0] * N
-    rng = random.Random(7)
 
-    def hit(f0, decay, noise, length=0.4):
-        out = []
-        lp = 0.0
-        for i in range(int(length * RATE)):
-            t = i / RATE
-            f = f0 * (1 + 1.5 * math.exp(-t * 40))
-            lp += (rng.uniform(-1, 1) - lp) * 0.3
-            out.append(math.sin(2 * math.pi * f * t) * math.exp(-t * decay) + lp * noise * math.exp(-t * 30))
-        return out
+    def hit(key):
+        return note('congas', 440.0 * 2.0 ** ((key - 69) / 12.0), 0.5, 1.0, 0.1)
 
-    low = hit(82, 9, 0.2)
-    mid = hit(150, 14, 0.35)
-    slap = hit(260, 26, 0.9, 0.2)
+    low = hit(64)
+    mid = hit(63)
+    slap = hit(62)
     # A two-bar pattern on eighths: low, rest, slap, mid...
     pattern = [low, None, slap, mid, low, mid, slap, None, low, None, slap, mid, low, slap, mid, slap]
     for bar in range(0, BARS, 2):
@@ -509,27 +409,19 @@ def drums():
 
 
 def pad(roots, seconds, swell_from=0.0, swell_to=1.0, bright=1.0):
-    """A choir hum: a few voices on each root and fifth, formant-shaded."""
+    """A choir on each root (the recorded choir's "ah"), swelling from
+    swell_from to swell_to; darker (a gentle low-pass) as `bright` falls."""
     n = int(seconds * RATE)
     out = [0.0] * n
-    rng = random.Random(11)
-    # Since 2026-12-19 sung: each voice every harmonic of its note, shaped
-    # by a vowel's formants (darker "oo" to open "ah" with `bright`), its
-    # own slow vibrato and a few cents off its neighbours, as a choir is.
-    vowel = 'oo' if bright < 0.65 else ('oh' if bright < 0.85 else 'ah')
-    shape = formant_gain(vowel)
     for semi in roots:
-        f0 = freq(semi, D3)
-        # (A voice falls away about 6 dB an octave: the folds' pulse less
-        # the lips' lift.)
-        tab = spectrum_table(f0, shape, rng=random.Random(semi * 13 + 7), rms=0.8, tilt=1.1)
-        for v in range(3):
-            f = f0 * (1 + rng.uniform(-0.003, 0.003))
-            voice = play_table(tab, f, n, vib=0.0045, vib_rate=4.4 + v * 0.45, vib_in=1.2, seed=semi * 17 + v * 5)
-            for i in range(n):
-                t = i / RATE
-                amp = swell_from + (swell_to - swell_from) * (t / seconds)
-                out[i] += voice[i] * amp * (0.85 + 0.15 * math.sin(2 * math.pi * 0.2 * t + v))
+        v = note('choir', freq(semi, D3), max(0.1, seconds - 0.6), 1.0, 0.6)
+        for i in range(min(n, len(v))):
+            out[i] += v[i]
+    k = 1.0 - math.exp(-2.0 * math.pi * (1800.0 + 7000.0 * bright) / RATE)
+    lp = 0.0
+    for i in range(n):
+        lp += (out[i] - lp) * k
+        out[i] = lp * (swell_from + (swell_to - swell_from) * (i / n))
     return out
 
 
@@ -740,8 +632,13 @@ def intro():
         f = 48.0 * math.exp(-tt * 1.4) + 22.0
         out[j] += math.sin(2 * math.pi * f * tt) * math.exp(-tt * 1.1) * 1.6
         out[j] += rng.uniform(-1, 1) * math.exp(-tt * 3.5) * 0.5
-    for semi in (-24, -12, -5, 0, 4, 7, 12, 16, 19, 24):
-        tone(57.2, 9.0, freq(semi), 0.11, decay=0.35, attack=0.02, harm=0.2)
+    tone(57.2, 9.0, freq(-24), 0.11, decay=0.35, attack=0.02, harm=0.2)
+    pad_at(57.2, [-12, -5, 0, 4, 7], 9.0, 1.0, 0.25, 0.3, 0.9)
+    for k, semi in enumerate((12, 16, 19, 24)):
+        for i, v in enumerate(bell(freq(semi), 6.0, 0.5)):
+            j = at(57.2 + k * 0.03) + i
+            if j < n:
+                out[j] += v
     # The title (59-70): a music box on the tune's first notes, a last chime.
     notes = [14, 9, 7, 4, 2, 7, 4, 2, 0]
     t = 59.5
@@ -783,8 +680,9 @@ if __name__ == '__main__':
         'intro': dict(wet=0.32, room=0.86, damp=0.35, loop=False, stereo=True),
     }
     # Each part's loudness kept where the old one sat in the mix (measured,
-    # EBU R128, against the parts as they were before 2026-12-19).
-    TRIM = {'banjo': 0.2, 'flute': 3.1, 'harmonica': 5.1, 'drums': -0.1, 'choir': 1.4, 'musicbox': 3.8, 'end': -0.6, 'wake': -2.7, 'launch': -2.8, 'intro': -3.1}
+    # EBU R128, against the parts as they were before 2026-12-19; set again
+    # for the recorded instruments).
+    TRIM = {'banjo': -5.7, 'flute': 2.8, 'harmonica': 6.0, 'drums': 2.1, 'choir': 1.0, 'musicbox': 6.4, 'end': -1.5, 'wake': -2.5, 'launch': -0.9, 'intro': -4.2}
     for name, fn in (('banjo', banjo), ('flute', flute), ('harmonica', harmonica), ('drums', drums), ('choir', choir), ('musicbox', musicbox), ('end', end), ('wake', wake), ('launch', launch), ('intro', intro)):
         if only and name not in only:
             continue

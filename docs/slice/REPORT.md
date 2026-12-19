@@ -117,6 +117,7 @@ The Godot check suite passes 81 of 81 (2026-12-18, with the Last House's two). T
 - The website's "Every morning is the same morning" and "one loop" are gone.
 - The pause menu's help said "why the same day keeps repeating"; it now describes sorties and Home's clock.
 - Tamsin's "stop repeating the morning" is gone.
+- (2026-12-19) Hearth's people no longer talk as if the star might go out today: Mara's "and the star is still there", the late-day lines about the light "going thin", readings "past the end of the scale", and "it is pulling" are rewritten around what the day's clock now is, the Kestrel's air. The Lantern's slow dimming, which is lore (Tock's gleam), stays.
 
 **Opening.** The Prologue now ends at Hearth's fire. The title shows Begin, then Continue. The Ladder is marked unfinished.
 
@@ -225,6 +226,28 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Measured:** loudness matched to the old mix within 0.5 LUFS (EBU R128), so nothing in the game got louder or quieter. No clipped samples; loop seams as clean as before; loops still exactly 41.74 s, so the parts stay in step. First download unchanged at 47.6 MB; the later download grew 1.6 MB. The whole score takes 64 s to make.
 - **Honestly:** this is better synthesis, not recorded musicians. Real players, or licensed recordings, would be the next step.
 
+**The music, recorded (2026-12-19, later the same day).** You heard the synthesis as out of tune, and part of that was real. The waking chime played a D major arpeggio on bells whose third partial is a minor third (×1.19) against the chord's F#. The music-box tines also carried a partial at ×6.27. Those were the first notes the game opened on. Every pitched part is now played on recorded instruments, from MuseScore General 0.2:
+- **Source and licence:** MIT. FluidR3 is by Frank Wen, FluidR3Mono by Michael Cowgill, and the adaptation by S. Christian Collins. It was downloaded from the OSU Open Source Lab mirror, 215.6 MB, kept outside the repo. The licence is copied to `art/audio/samples/LICENSE-MuseScore_General.md`.
+- **What was taken:** `art/audio/sf2_extract.py` takes out only the samples the song plays, 6.2 MB in `art/audio/samples`: banjo, flute, harmonica, choir, celesta (the music box), vibraphone (the waking chime), harp (the film's gleam) and congas (Vex's hand drums). Each looping sample keeps its exact loop period, so a held choir chord of 60 s has no seam.
+- **The notes:** the same song, sixteen bars in D. Every note is the recording played at its exact equal-tempered pitch (A = 440), through the SoundFont's own tuning and envelope. The banjo's roll moved into a banjo's real register; the synthesised one's fingers went above any banjo's neck. The heartbeat, the clock, the drones and the nova's boom are still made in code.
+- **Tuned by measurement:** `art/audio/sample_tuning.py` measures each sample's pitch (YIN, the median over windows, so a flautist's vibrato averages out) and corrects the zones that were off; the flute's were up to 9 cents sharp. Afterwards, every note each part plays measures within 6 cents of equal temperament, and the choir's lowest within 8. The one zone the detector couldn't read (a music-box layer above C7) is left as recorded.
+- **Measured:** each track is within 0.6 LUFS of where it sat in the mix; peaks are at or below −0.47 dBFS, so nothing clips. Loops are still exactly 920,347 samples (41.74 s) and their seams are clean. All ten tracks take 46 s to make.
+- **The flight music** (the ambient track you supplied) measures as B minor / D major, which suits the song's D, and the two never play at once in the Reach.
+
+**The opening (2026-12-19).** A returning player started every sortie sitting still in the Kestrel's seat on the tower. Now every morning starts on foot at Hearth's fire, and the eyes open on the sky over the launch tower with a fireball already coming down out of it:
+- It burns in on a long trail beside the tower and lands about 90 m away. A dome of fire swells and rises, a shockwave of dust runs out, the screen flashes, the view shakes, and Mara shouts "Up, pilot! Up! They are coming down early today."
+- Two more stones fall farther off as you sit up and turn to the fire.
+- The first one leaves a glowing crater with a starstone to take.
+- See `after/opening-meteor.jpg` (the stone coming in, then landing).
+- The seat waking is kept only for its own check. The ship log's line "From now on you start in your ship", and the help's "You wake in the Kestrel's seat", now describe the walk to the tower.
+- **Measured** in Chrome on this Mac: 60 fps through the waking, and no frame over 33 ms after the first frame under the black (130 ms, as before).
+- **Two stalls found and fixed:** a 135 ms frame on the impact (Mara's caption's letters being made the first time they're drawn), and another on the stone's first frame (its materials compiling). Both are now prepared behind the shut eyelids.
+- **A real bug fixed:** the storm's warm-up drew full-size smoke puffs in front of the camera, which hung in the sky as grey blobs. It also affected the 8:00 storm.
+
+**People (2026-12-19).** Skin was the models' stock material: one hard edge where light met shadow, which reads as plastic up close. It now has wrapped light (the browser's stand-in for light scattering under skin, so a shadow on a cheek is a soft blush), a faint sheen at the silhouette, and a dull, broken highlight. Eyes are wet and glossy, with a sclera that no longer glows. See `after/mara-skin-before-after.jpg` (old left, new right). The faces are still Quaternius's stylised base characters (CC0). Realistic people need scanned or sculpted heads, and that is the largest gap left.
+
+**Paths (2026-12-19).** The dark squares beside the fire were the starts of the village's footpaths: 2.4 m wide, much darker than the ground, and cut off square where the bare ground round the fire ends. They now wear out raggedly into the ground at both ends, are about 1.7 m wide, and have the pale, dusty tone of packed earth (`after/path-start-before-after.jpg`).
+
 ## What was played
 
 I haven't played the slice by hand from start to finish. These ran from a clean save:
@@ -252,8 +275,9 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
   So it was most likely a one-time compile that macOS has since cached. A player whose machine hasn't compiled it yet may still see it once.
 - **Ashfall.** The wreck, Vex's camp, the night lighting and the clue are new. The ground, the drones and the bridge interior are the old ones.
 - **The campfire.** Its logs are the earlier procedural split logs: better than they looked in shots, since the old flame washed them out, but not scans. The flame is slightly grainy.
-- **Ground and grass.** These are the old ones. The crystal rock in the square is gone (it was an ore lode, now rebuilt and kept away from homes); the crates by the fire were already scans.
-- **People and animation** are unchanged. On the web they're the lighter bodies; the HD ones are desktop only.
+- **Ground and grass.** Hearth's ground is now scanned grass with a grass-field layer from above, and the paths are stony scans (2026-12-19). The grass blades themselves and the other worlds' ground are the old ones.
+- **People and animation.** Skin and eyes are better (2026-12-19), but the faces are still stylised CC0 base characters and their animation is unchanged. On the web they're the lighter bodies; the HD ones are desktop only. Realistic people need scanned or sculpted heads.
+- **The music** is now recorded instruments, but they're a General MIDI SoundFont's: good, not a session orchestra. The song is still one sixteen-bar loop.
 - **Loading.** Straight to the Reach: 35.5 s cold on this Mac, 15.1 s warm, 12.8 s on a return visit. About 26 s of the cold load is the browser compiling about 90 shaders. A weak PC compiles about two thirds of them in the warm-up's budget and the rest during play. Two single frames of about 4 s in the final views can make a slow browser call the page unresponsive.
 - **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.
 - **Download.** A new player now gets 47.6 MB gzipped before they can play (first pack 37.5 MB, engine 10.1 MB), with the Last House in it. That's under the 50 MB line; the house's props were cut to 60% of their triangles to help. The Reach's 152 MB (122 MB gzipped) streams during the Last House and the Prologue. A returning player who presses Continue waits for all of it.

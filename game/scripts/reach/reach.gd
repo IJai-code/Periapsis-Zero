@@ -1282,6 +1282,11 @@ func _start_player() -> void:
 			var at := xf.origin + xf.basis.y * 0.1
 			player.place(Transform3D(Site.upright(xf.basis.y, to - at), at), to - at)
 			player.set_pitch(float(a[4]) if a.size() > 4 else 0.0)
+		elif beat.begins_with("face:"):
+			# face:<who>[:metres]: kept standing in front of someone, at
+			# their eye height, for close looks at people (a test view).
+			var a := beat.trim_prefix("face:").split(":")
+			_face_view.call_deferred(a[0], float(a[1]) if a.size() > 1 else 1.3)
 		elif beat.begins_with("deck"):
 			# On the tower's deck by the Kestrel (deck:<loop s> for the hour),
 			# looking at her from her left side, ahead of the wing.
@@ -1426,7 +1431,7 @@ func _on_woke(n: int, _first: bool) -> void:
 		# The first time round again, said plainly: what happened and what
 		# carries over.
 		if not ship.piloted:
-			hud.plaque("Home, older", "The Kestrel carries twenty-two minutes of air a sortie; when it runs low she brings you back to Hearth on her own and you go again at dawn. Home did not wait: the clock at the top says how many years you have cost it, and how much air it has left. Your ship's log (L) keeps what you learned. From now on you start in your ship.", player.global_position)
+			hud.plaque("Home, older", "The Kestrel carries twenty-two minutes of air a sortie; when it runs low she brings you back to Hearth on her own and you go again at dawn. Home did not wait: the clock at the top says how many years you have cost it, and how much air it has left. Your ship's log (L) keeps what you learned. The Kestrel waits on her tower.", player.global_position)
 	_guided.clear()
 	if n == 1 and not Lore.known("hearth_codes"):
 		# Two lines, not a page: the marker and the box top left say the rest.
@@ -1523,6 +1528,20 @@ func _lead() -> String:
 	return "Lead: Open the map (M), pick a world, look at it and press T to lock it, then G to fly there."
 
 var _npcs := {}
+func _face_view(who: String, d: float) -> void:
+	var v: Village = (planets["hearthstone"] as Planet).sites[0]
+	for i in 7200:
+		var n := _npc(v, who)
+		if n == null or player == null:
+			return
+		var up := n.global_transform.basis.y
+		var fwd := -n.global_transform.basis.z
+		var head := n.global_position + up * 1.55
+		var eye := head + fwd * d
+		player.place(Transform3D(Site.upright(up, head - eye), eye - up * 1.6), head - eye)
+		player.set_pitch(-0.05)
+		await get_tree().process_frame
+
 func _npc(v: Node, key: String) -> Node3D:
 	if not _npcs.has(key) or not is_instance_valid(_npcs[key]):
 		_npcs[key] = v.find_child("Npc_" + key, true, false)

@@ -88,7 +88,13 @@ func path(dirs: Array, width := 2.2) -> MeshInstance3D:
 	rng.seed = pts.size()
 	var prev_l := Vector3.ZERO
 	var prev_r := Vector3.ZERO
-	var along := 0.0
+	# UV.y: metres to the nearer end, so the path can wear out into the
+	# ground at both ends instead of stopping on a ruled line.
+	var run: Array[float] = [0.0]
+	for i in range(1, pts.size()):
+		run.append(run[i - 1] + pts[i - 1].angle_to(pts[i]) * body.radius)
+	var total: float = run[run.size() - 1]
+	var prev_e := 0.0
 	for i in pts.size():
 		var d := pts[i]
 		var fwd := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)])
@@ -99,15 +105,16 @@ func path(dirs: Array, width := 2.2) -> MeshInstance3D:
 		var pr := (d - side * (w / body.radius)).normalized()
 		var l := pl * (body.radius + Worlds.height(body.key, pl, body.radius) + 0.06)
 		var r := pr * (body.radius + Worlds.height(body.key, pr, body.radius) + 0.06)
+		var e := minf(run[i], total - run[i])
 		if i > 0:
 			for tri in [[prev_l, prev_r, r], [prev_l, r, l]]:
 				for v: Vector3 in tri:
 					st.set_normal(v.normalized())
-					st.set_uv(Vector2(1.0 if v == prev_l or v == l else 0.0, along))
+					st.set_uv(Vector2(1.0 if v == prev_l or v == l else 0.0, prev_e if v == prev_l or v == prev_r else e))
 					st.add_vertex(v)
 		prev_l = l
 		prev_r = r
-		along += 0.4
+		prev_e = e
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = Surfaces.get_material("path_dirt")

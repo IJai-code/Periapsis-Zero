@@ -129,6 +129,206 @@ func _spawn() -> void:
 	if close:
 		Sfx.play("whistle", -3.0, 1.0)
 
+## The morning's first stones (since 2026-12-19, every waking): out of the
+## sky in front of the eyes as they open, a fireball coming down `dist`
+## metres off along `ahead` from `eye`, `size` times a storm stone's
+## impact. The seconds until it lands come back, for the waking to shake on.
+func herald(eye: Vector3, ahead: Vector3, dist := 120.0, dur := 2.6, size := 2.2) -> float:
+	if not _warmed:
+		_warm()
+	var c := body.node.global_position
+	var up := (eye - c).normalized()
+	var fwd := (ahead - up * ahead.dot(up)).normalized()
+	var side := up.cross(fwd).normalized()
+	var aim := (eye + fwd * dist - c).normalized()
+	var ground := c + aim * (body.radius + Worlds.height(body.key, aim, body.radius))
+	var q := PhysicsRayQueryParameters3D.create(ground + aim * 160.0, ground - aim * 8.0, 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		ground = hit.position
+	# High and far beyond where it lands, a little to one side: seen the
+	# whole way in, coming at you and growing.
+	var from := ground + aim * 760.0 + fwd * 700.0 + side * 260.0
+	var head := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 2.2 * size
+	hm.height = 4.4 * size
+	head.mesh = hm
+	var hot := StandardMaterial3D.new()
+	hot.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hot.albedo_color = Color(1.0, 0.88, 0.6)
+	head.material_override = hot
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(head)
+	# Its glare: a soft disc of fire always facing you, round the head,
+	# and a hot white heart to it.
+	head.add_child(_glow(Color(1.0, 0.5, 0.16, 0.85), 26.0 * size))
+	head.add_child(_glow(Color(1.0, 0.9, 0.7, 0.9), 9.0 * size, true))
+	var streak := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.1
+	cm.bottom_radius = 1.6 * size
+	cm.height = 70.0
+	streak.mesh = cm
+	# Long: six times a storm stone's trail, back along the way it came.
+	streak.scale = Vector3(1.0, 6.0, 1.0)
+	var trail := StandardMaterial3D.new()
+	trail.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	trail.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	trail.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	trail.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	trail.albedo_color = Color(1.0, 0.48, 0.14, 0.55)
+	streak.material_override = trail
+	streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(streak)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.62, 0.32)
+	light.light_energy = 10.0
+	light.omni_range = 260.0
+	light.shadow_enabled = false
+	add_child(light)
+	_falling.append([head, streak, light, from, ground, 0.0, dur, true, size, 6.0])
+	Sfx.play("whistle", -1.0, 0.75)
+	return dur
+
+## A soft round glow (a billboard, added light), `across` metres.
+static var _glow_tex: GradientTexture2D
+static func _glow_texture() -> GradientTexture2D:
+	if _glow_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.25, Color(1, 1, 1, 0.55))
+		_glow_tex = GradientTexture2D.new()
+		_glow_tex.gradient = g
+		_glow_tex.fill = GradientTexture2D.FILL_RADIAL
+		_glow_tex.fill_from = Vector2(0.5, 0.5)
+		_glow_tex.fill_to = Vector2(0.5, 0.0)
+		_glow_tex.width = 128
+		_glow_tex.height = 128
+	return _glow_tex
+
+func _glow(c: Color, across: float, add := false) -> MeshInstance3D:
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * across
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Laid over what is behind it by default: added light on a dawn sky
+	# only goes white, and a fire should be orange against blue.
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if add else BaseMaterial3D.BLEND_MODE_MIX
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.billboard_keep_scale = true
+	m.albedo_texture = _glow_texture()
+	m.albedo_color = c
+	m.no_depth_test = false
+	q.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+## A big stone's landing (since 2026-12-19): a ball of fire swelling out
+## of the ground and fading, a ring of dust racing out along it, and a
+## column of dust and smoke climbing over the crater.
+func _blast(at: Vector3, up: Vector3, size: float) -> void:
+	var x := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+	var on_ground := Transform3D(Basis(x, up, x.cross(up)), at)
+	# The fireball: a dome of fire half in the ground, swelling in a third
+	# of a second, then going from fire to smoke as it fades; a white-hot
+	# heart inside it that goes first.
+	for layer in [[Color(1.0, 0.5, 0.15, 0.92), 1.0, 0.9], [Color(1.0, 0.9, 0.62, 0.95), 0.55, 0.5]]:
+		var dome := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radial_segments = 24
+		sm.rings = 12
+		dome.mesh = sm
+		var dm := StandardMaterial3D.new()
+		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dm.albedo_color = layer[0]
+		dome.material_override = dm
+		dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(dome)
+		var r := 14.0 * size * float(layer[1])
+		dome.global_transform = on_ground.scaled_local(Vector3.ONE * r * 0.3)
+		var t := dome.create_tween()
+		# Swelling and rising (lifting off the ground as it grows, so it
+		# clears the land between), held at its hottest a moment, then gone
+		# to smoke.
+		t.tween_property(dome, "scale", Vector3.ONE * r, 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		t.parallel().tween_property(dome, "global_position", at + up * r * 0.45, 0.35).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		t.tween_interval(0.25)
+		t.tween_property(dm, "albedo_color", Color(0.28, 0.24, 0.21, 0.0), float(layer[2])).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		t.parallel().tween_property(dome, "scale", Vector3.ONE * r * 1.15, float(layer[2]))
+		t.parallel().tween_property(dome, "global_position", at + up * r * 0.8, float(layer[2]))
+		t.tween_callback(dome.queue_free)
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.82
+	tm.outer_radius = 1.0
+	tm.rings = 48
+	tm.ring_segments = 6
+	ring.mesh = tm
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(0.78, 0.66, 0.54, 0.55)
+	ring.material_override = rm
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(ring)
+	ring.global_transform = Transform3D(Basis(x, up, x.cross(up)), at + up * 1.5).scaled_local(Vector3(4.0, 3.0, 4.0) * size)
+	var rt := ring.create_tween()
+	rt.tween_property(ring, "scale", Vector3(70.0, 5.0, 70.0) * size, 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	rt.parallel().tween_property(rm, "albedo_color:a", 0.0, 1.4)
+	rt.tween_callback(ring.queue_free)
+	_dust(at, up, size)
+
+## The column of dust over a big landing: soft round puffs, always facing
+## you, climbing and spreading (`parent` and a tiny `size` for warming).
+static var _dust_mesh: QuadMesh
+func _dust(at: Vector3, up: Vector3, size: float, parent: Node = null) -> void:
+	if _dust_mesh == null:
+		_dust_mesh = QuadMesh.new()
+		_dust_mesh.size = Vector2.ONE
+		var dm := StandardMaterial3D.new()
+		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		dm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		dm.albedo_texture = _glow_texture()
+		dm.albedo_color = Color(0.36, 0.31, 0.27, 0.8)
+		dm.vertex_color_use_as_albedo = true
+		_dust_mesh.material = dm
+	var dust := CPUParticles3D.new()
+	dust.mesh = _dust_mesh
+	# (Few and big: each puff is a wide see-through quad, and forty of them
+	# over the horizon cost the frame its time.)
+	dust.amount = 16 if size > 0.1 else 1
+	dust.lifetime = 7.0 if size > 0.1 else 0.3
+	dust.one_shot = true
+	dust.explosiveness = 0.75
+	dust.direction = Vector3(0, 1, 0)
+	dust.spread = 14.0
+	dust.initial_velocity_min = 7.0 * size
+	dust.initial_velocity_max = 17.0 * size
+	dust.damping_min = 1.2
+	dust.damping_max = 2.2
+	dust.gravity = Vector3(0, 0.5, 0)
+	dust.scale_amount_min = 14.0 * size
+	dust.scale_amount_max = 30.0 * size
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.0))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	fade.add_point(0.12, Color(1, 1, 1, 1.0))
+	fade.add_point(0.6, Color(0.85, 0.85, 0.85, 0.7))
+	dust.color_ramp = fade
+	dust.local_coords = false
+	(parent if parent else self).add_child(dust)
+	var x := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
+	dust.global_transform = Transform3D(Basis(x, up, x.cross(up)), at + up * 2.0)
+	dust.emitting = true
+	get_tree().create_timer(dust.lifetime + 0.5).timeout.connect(dust.queue_free)
+
 func _fall(dt: float) -> void:
 	for i in range(_falling.size() - 1, -1, -1):
 		var m: Array = _falling[i]
@@ -143,33 +343,38 @@ func _fall(dt: float) -> void:
 		var st := m[1] as Node3D
 		var y := -dir
 		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
-		st.global_transform = Transform3D(Basis(x, y, x.cross(y)), at - dir * 35.0)
+		st.global_transform = Transform3D(Basis(x, y, x.cross(y)), at - dir * 35.0 * (float(m[9]) if m.size() > 9 else 1.0))
+		if m.size() > 9:
+			st.scale = Vector3(1.0, float(m[9]), 1.0)
 		(m[2] as Node3D).global_position = at
 		if k >= 1.0:
 			for n in [m[0], m[1], m[2]]:
 				(n as Node).queue_free()
 			_falling.remove_at(i)
-			_impact(to, (to - body.node.global_position).normalized())
+			_impact(to, (to - body.node.global_position).normalized(), float(m[8]) if m.size() > 8 else 1.0)
 
 ## Where it lands: a flash, a boom as loud as it is near, embers and smoke,
 ## the ground shaking, a crater of glowing rock with a starstone in it.
-func _impact(at: Vector3, up: Vector3) -> void:
+func _impact(at: Vector3, up: Vector3, size := 1.0) -> void:
 	var f := _focus()
 	var d := f.global_position.distance_to(at) if f else 999.0
-	Sfx.play("boom", clampf(-2.0 - d / 22.0, -30.0, 0.0), _rng.randf_range(0.8, 1.05))
-	if d < 45.0:
-		Sfx.play("big", clampf(-4.0 - d / 10.0, -24.0, 0.0), 1.1)
+	var loud := 7.0 * (size - 1.0)
+	Sfx.play("boom", clampf(-2.0 - d / 22.0 + loud, -30.0, 0.0), _rng.randf_range(0.8, 1.05) / sqrt(size))
+	if d < 45.0 * size:
+		Sfx.play("big", clampf(-4.0 - d / (10.0 * size) + loud, -24.0, 0.0), 1.1 / sqrt(size))
 	var flash := OmniLight3D.new()
 	flash.light_color = Color(1.0, 0.7, 0.4)
-	flash.light_energy = 14.0
-	flash.omni_range = 120.0
+	flash.light_energy = 14.0 * size
+	flash.omni_range = 120.0 * size
 	flash.shadow_enabled = false
 	add_child(flash)
 	flash.global_position = at + up * 4.0
 	var tw := flash.create_tween()
-	tw.tween_property(flash, "light_energy", 0.0, 0.7)
+	tw.tween_property(flash, "light_energy", 0.0, 0.7 * sqrt(size))
 	tw.tween_callback(flash.queue_free)
-	_burst(at, up)
+	_burst(at, up, size)
+	if size > 1.5:
+		_blast(at, up, size)
 	# The crater: a scanned stone, glowing from inside, cooling.
 	var root := Node3D.new()
 	add_child(root)
@@ -177,7 +382,7 @@ func _impact(at: Vector3, up: Vector3) -> void:
 	root.global_transform = Transform3D(Basis(x, up, x.cross(up)).rotated(up, _rng.randf() * TAU), at - up * 0.6)
 	var rock := MeshInstance3D.new()
 	rock.mesh = KenneyKit.mesh("ph/ph-moon_rock_02", Color(0.42, 0.33, 0.28))
-	rock.scale = Vector3.ONE * _rng.randf_range(8.0, 12.0)
+	rock.scale = Vector3.ONE * _rng.randf_range(8.0, 12.0) * sqrt(size)
 	root.add_child(rock)
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -219,7 +424,7 @@ func _impact(at: Vector3, up: Vector3) -> void:
 			ex.hurt(45.0, "meteor")
 
 ## Embers flung out and smoke rolling up.
-func _burst(at: Vector3, up: Vector3) -> void:
+func _burst(at: Vector3, up: Vector3, size := 1.0, parent: Node = null) -> void:
 	if _ember_mesh == null:
 		_ember_mesh = SphereMesh.new()
 		_ember_mesh.radius = 0.12
@@ -238,23 +443,24 @@ func _burst(at: Vector3, up: Vector3) -> void:
 		var mesh := _ember_mesh.duplicate() as SphereMesh
 		mesh.material = spec[0]
 		p.mesh = mesh
-		p.amount = int(spec[1])
-		p.lifetime = float(spec[2])
+		p.amount = maxi(1, int(float(spec[1]) * size))
+		p.lifetime = float(spec[2]) * sqrt(size)
 		p.one_shot = true
 		p.explosiveness = 0.95
 		p.direction = Vector3(0, 1, 0)
 		p.spread = 65.0
-		p.initial_velocity_min = float(spec[3]) * 0.4
-		p.initial_velocity_max = float(spec[3])
+		p.initial_velocity_min = float(spec[3]) * 0.4 * sqrt(size)
+		p.initial_velocity_max = float(spec[3]) * sqrt(size)
 		p.gravity = Vector3(0, -9.0 if spec[0] == _ember_mat else 1.2, 0)
-		p.scale_amount_min = float(spec[4])
-		p.scale_amount_max = float(spec[4]) * 2.2
+		var grow := size if spec[0] == _smoke_mat else sqrt(size)
+		p.scale_amount_min = float(spec[4]) * grow
+		p.scale_amount_max = float(spec[4]) * 2.2 * grow
 		p.local_coords = false
-		add_child(p)
+		(parent if parent else self).add_child(p)
 		var x := up.cross(Vector3.UP if absf(up.y) < 0.95 else Vector3.RIGHT).normalized()
 		p.global_transform = Transform3D(Basis(x, up, x.cross(up)), at + up * 0.8)
 		p.emitting = true
-		get_tree().create_timer(float(spec[2]) + 0.5).timeout.connect(p.queue_free)
+		get_tree().create_timer(float(spec[2]) * sqrt(size) + 0.5).timeout.connect(p.queue_free)
 
 func _take(root: Node3D, take: Usable) -> void:
 	var n := int(Flow.progress("starstones", 0)) + 1
@@ -305,6 +511,13 @@ func _warm() -> void:
 	trail.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	streak.material_override = trail
 	holder.add_child(streak)
+	var mix_trail := trail.duplicate() as StandardMaterial3D
+	mix_trail.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	var streak2 := MeshInstance3D.new()
+	streak2.mesh = streak.mesh
+	streak2.material_override = mix_trail
+	holder.add_child(streak2)
+	holder.add_child(_glow(Color(1, 1, 1, 1), 1.0, true))
 	var rock := MeshInstance3D.new()
 	rock.mesh = KenneyKit.mesh("ph/ph-moon_rock_02", Color(0.42, 0.33, 0.28))
 	var glow := StandardMaterial3D.new()
@@ -313,7 +526,18 @@ func _warm() -> void:
 	glow.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	rock.material_overlay = glow
 	holder.add_child(rock)
-	_burst(holder.global_position, cam.global_basis.y)
+	# (Tiny and gone in half a second, before any eyes open on them: at
+	# full size they hung in front of the camera as grey blobs.)
+	_burst(holder.global_position, cam.global_basis.y, 0.01, holder)
+	_dust(holder.global_position, cam.global_basis.y, 0.01, holder)
+	holder.add_child(_glow(Color(1, 1, 1, 1), 1.0))
+	var ring := MeshInstance3D.new()
+	ring.mesh = TorusMesh.new()
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ring.material_override = rm
+	holder.add_child(ring)
 	get_tree().create_timer(0.5).timeout.connect(holder.queue_free)
 
 func _clear() -> void:

@@ -277,8 +277,13 @@ void fragment() {
 	// Pebbles and clods break the edge up at the scale of a boot; the
 	// soil's large pattern makes it wander.
 	float worn = 1.0 - smoothstep(0.4, 0.8, across + (big - 0.42) * 1.1 + (fine - 0.3) * 0.9);
-	// Dry, packed and dusty on top (the scan is damp soil).
-	vec3 dry = mix(vec3(dot(d, vec3(0.3, 0.55, 0.15))), d, 0.7) * vec3(1.32, 1.24, 1.12);
+	// Its ends (UV.y, metres to the nearer one) wear out into the ground
+	// over a couple of metres, raggedly, as the feet spread.
+	worn *= smoothstep(0.0, 2.2, UV.y + (big - 0.42) * 2.5 + (fine - 0.3) * 1.2);
+	// Dry, packed and dusty on top (the scan is damp soil): paler and
+	// flatter, near the bare ground's own tone.
+	vec3 dry = mix(vec3(dot(d, vec3(0.3, 0.55, 0.15))), d, 0.6) * vec3(1.62, 1.5, 1.34);
+	dry = mix(vec3(dot(dry, vec3(0.333))), dry, 0.9) * 0.85 + 0.06;
 	ALBEDO = dry;
 	ROUGHNESS = 0.93;
 	SPECULAR = 0.2;

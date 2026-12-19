@@ -26,19 +26,19 @@ const WALK := 1.15
 
 const LINES := {
 	"mara": {
-		"first": ["You are up. Kettle is on, ship is fuelled, and the star is still there. Go on, then."],
+		"first": ["You are up. Kettle is on, ship is fuelled. Every minute out there is two months down here, so go on, then."],
 		"pass": ["Mind the embers.", "Water is in the barrel.", "Ship will not fly itself.", "Fen is on her porch again. Ask her about the moon."],
-		"late": ["Do you feel that? The light is going thin.", "The Lantern has never looked like that. Get moving."],
+		"late": ["Late, pilot. Mind the Kestrel's air.", "Whatever is out there will still be there next sortie. Get moving or get some rest."],
 	},
 	"okafor": {
 		"first": ["You are the pilot. Good. Come up to the observatory when you can. The Lantern is not well."],
 		"pass": ["The instrument is older than the village. It still works.", "I have been watching that star for thirty years. It has never done this.", "Bring me what the Founders left and I will make sense of it."],
-		"late": ["The readings are past the end of the scale. Go, pilot.", "I am staying. Someone has to write it down."],
+		"late": ["Late already. The numbers will keep. Your air will not.", "I am staying up. Someone has to write it down."],
 	},
 	"renn": {
 		"first": ["The pilot. I heard the lift. Sit, if you are staying."],
 		"pass": ["Quiet out here. The falls drown most of it.", "I have been listening to the Reach. It is not just us.", "You get used to the cold. Mostly."],
-		"late": ["The old recorders are playing by themselves. Can you hear them?", "Whatever you are planning, do it before the light goes."],
+		"late": ["The old recorders are playing by themselves. Can you hear them?", "Whatever you are planning, do it before your air runs short."],
 	},
 	"vex": {
 		"first": ["Do not touch the drums. The drones do not like new sounds."],
@@ -48,12 +48,12 @@ const LINES := {
 	"fen": {
 		"first": ["You are the pilot. Good. The little moon moved again last night. I saw it."],
 		"pass": ["Still here, then.", "The Lantern is dimming. Look at it long enough and you can see it.", "Sky is clear. For now."],
-		"late": ["It is pulling, is it not? Even the grass leans.", "I am not going inside. Not tonight."],
+		"late": ["Dimmer than when I was a girl, and still the brightest thing we have.", "I am not going inside. Not tonight."],
 	},
 	"miner": {
 		"first": ["Mara said you would be down here. Wind is wrong for the mine today."],
 		"pass": ["Loose rock past the cart. Mind your feet.", "This seam is older than the village. Older than the ship, maybe.", "Cart is full. Do not touch it."],
-		"late": ["Rock has been singing all morning. That is not the wind.", "I am not going back in. Not with the light like that."],
+		"late": ["Rock has been singing all morning. That is not the wind.", "I am not going back in today. My knees have had enough."],
 	},
 	"hauler": {
 		"first": ["You are the one with the Kestrel. She is fuelled and lashed. Mostly."],
@@ -63,7 +63,7 @@ const LINES := {
 	"default": {
 		"first": ["You are up."],
 		"pass": ["Morning.", "Careful out there."],
-		"late": ["The light is wrong."],
+		"late": ["Getting late."],
 	},
 }
 

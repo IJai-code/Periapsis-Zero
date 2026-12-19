@@ -113,12 +113,12 @@ func wake(cause := "", report := {}) -> void:
 	var w := Wake.new()
 	w.reach = reach
 	reach.add_child(w)
-	# The first morning is at Hearth's fire, where the story starts. Every
-	# morning after, once she is yours, you wake in the Kestrel's seat on
-	# the tower, ready to fly: the loop is a pilot's, and the walk back to
-	# her each time is the part nobody needs twice.
+	# Every morning is at Hearth's fire, on foot, with a stone coming down
+	# as the eyes open (since 2026-12-19: waking in the Kestrel's seat, as
+	# every sortie after the first did, opened the game sitting still). The
+	# seat waking is kept for its own check.
 	var args := OS.get_cmdline_user_args()
-	if not first and Lore.known("hearth_codes") and (not Reach._testing(args) or "--cockpitwaketest" in args):
+	if not first and Lore.known("hearth_codes") and "--cockpitwaketest" in args:
 		await w.in_cockpit()
 	else:
 		await w.morning(first)

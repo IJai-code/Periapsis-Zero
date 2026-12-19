@@ -113,9 +113,11 @@ func morning(first: bool) -> void:
 	var stand_look := -stand_eye.basis.z
 	# Held on the tower and the sky while the lids open, then the turn to the
 	# fire: the view is not the campfire until you have sat up to it.
+	# (Held on the sky a little longer since 2026-12-19: long enough to see
+	# the first stone come down.)
 	_keys = [
 		[0.00, _pose(lie_at, up_sky, 0.0)],
-		[0.26, _pose(lie_at, up_sky, 0.10)],
+		[0.42, _pose(lie_at, up_sky, 0.10)],
 		[0.55, _pose(sit_at, to_fire, -0.05)],
 		[0.67, _pose(sit_at, to_fire, 0.02)],
 		[0.77, _pose(sit_at, to_mara, 0.0)],
@@ -157,10 +159,51 @@ func morning(first: bool) -> void:
 	fe.tween_property(env, "tonemap_exposure", _saved_exposure, total * 0.55).set_trans(Tween.TRANS_SINE)
 	fe.parallel().tween_property(attr, "dof_blur_amount", 0.0, total * 0.7).set_trans(Tween.TRANS_SINE)
 	_eyes(first)
+	_herald(fire, pad, up_sky)
 	await tw.finished
 	if _done:
 		return
 	_hand_over()
+
+## The hook: the eyes open on a fireball coming down out of the sky beside
+## the tower; it lands a hundred metres off as they clear (the flash, the
+## boom, the ground jumping, Mara shouting), and two more come down
+## farther off as you sit up: the stones are early today.
+var _shake := 0.0
+const MARA_UP := "Mara: Up, pilot! Up! They are coming down early today."
+func _herald(fire: Transform3D, pad: Vector3, sky: Vector3) -> void:
+	var storm: MeteorStorm = null
+	for n in (reach.planets["hearthstone"] as Planet).find_children("*", "MeteorStorm", false, false):
+		storm = n
+	if storm == null:
+		return
+	var eye := fire.origin + pad * 2.15
+	# Beside the tower, not on it (nor on the Kestrel on top of it).
+	var ahead := sky.rotated(_up, 0.36)
+	# Its shaders compiled behind the shut lids, not on its first frame;
+	# and Mara's line drawn once there too (the lids, layer 9, are over
+	# the HUD's 6), so its letters are made before they are needed.
+	if not storm._warmed:
+		storm._warm()
+	if reach.hud:
+		reach.hud.caption(MARA_UP, 0.2)
+	await get_tree().create_timer(0.2).timeout
+	if _done or not is_instance_valid(storm):
+		return
+	var land := storm.herald(eye, ahead, 95.0, 2.4, 2.4)
+	await get_tree().create_timer(land).timeout
+	_shake = 1.0
+	if reach.hud:
+		reach.hud.flash(Color(1.0, 0.74, 0.46), 0.35, 0.03, 0.6)
+		reach.hud.caption(MARA_UP, 4.5)
+	await get_tree().create_timer(1.3).timeout
+	if _done or not is_instance_valid(storm):
+		return
+	storm.herald(eye, sky.rotated(_up, -0.7), 320.0, 2.2, 1.3)
+	await get_tree().create_timer(1.1).timeout
+	if _done or not is_instance_valid(storm):
+		return
+	storm.herald(eye, -pad.rotated(_up, 0.9), 260.0, 2.0, 1.2)
 
 ## The lids: a slow first crack, then two blinks that settle into open.
 func _eyes(first: bool) -> void:
@@ -220,3 +263,8 @@ func _process(dt: float) -> void:
 	_t += dt
 	if cam and not _done:
 		cam.global_transform = _at(p)
+		if _shake > 0.0:
+			_shake = maxf(0.0, _shake - dt * 0.7)
+			var k := _shake * _shake * 0.05
+			cam.global_transform.origin += Vector3(sin(_t * 41.0), sin(_t * 53.0 + 1.3), sin(_t * 37.0 + 2.1)) * k
+			cam.rotate_object_local(Vector3.FORWARD, sin(_t * 29.0) * k * 0.6)

@@ -204,7 +204,7 @@ const STEPS := [
 ]
 
 const STEPS_LATER := [
-	"You wake in the Kestrel's seat on the launch tower. Hold Space to lift off.",
+	"You wake by Hearth's fire. Ride the lift up the launch tower and climb into the Kestrel (E), then hold Space to lift off.",
 	"Follow the marker: it points at your lead. Look at that world, press T to lock it, then G for the autopilot.",
 	"Near a world, let go and the ship holds still. Hold Shift to set her down. E steps out.",
 	"On foot, walk to the marker and press E on what it shows. L opens your ship log, with every lead so far.",

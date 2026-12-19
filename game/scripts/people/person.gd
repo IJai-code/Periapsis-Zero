@@ -203,6 +203,32 @@ func _dress_quat(body: Node3D) -> void:
 			if n.begins_with("crew_"):
 				mi.set_surface_override_material(i, _crew_gear(n, src))
 				continue
+			# (Not headless: the checks' dummy renderer reports a null
+			# material at exit for these copies; drawn, they are fine.)
+			if (n.begins_with("mi_superhero") or n.begins_with("mi_regular")) and DisplayServer.get_name() != "headless":
+				# Skin (since 2026-12-19): light goes in under the surface and
+				# comes out softened, so the shadow's edge on a cheek is a
+				# blush, not a line (wrapped diffuse, the browser's stand-in
+				# for scattering); a faint sheen where it turns away (the
+				# down on skin); a skin's dull, broken highlight.
+				var sk := src.duplicate() as StandardMaterial3D
+				sk.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+				sk.rim_enabled = true
+				sk.rim = 0.18
+				sk.rim_tint = 0.75
+				sk.metallic = 0.0
+				sk.metallic_specular = 0.32
+				sk.roughness = maxf(sk.roughness, 0.62)
+				mi.set_surface_override_material(i, sk)
+				continue
+			if n.begins_with("mi_eyes"):
+				# A real sclera reflects about 60% and is wet: darker, glossy.
+				var e := src.duplicate() as StandardMaterial3D
+				e.albedo_color = Color(0.78, 0.76, 0.74)
+				e.roughness = 0.08
+				e.metallic_specular = 0.7
+				mi.set_surface_override_material(i, e)
+				continue
 			if n.contains("hair") or n.contains("brow") or n.contains("beard"):
 				var h := src.duplicate() as StandardMaterial3D
 				h.albedo_color = HAIR.get(QUAT[who][0], Color(0.2, 0.15, 0.1)) * 2.2

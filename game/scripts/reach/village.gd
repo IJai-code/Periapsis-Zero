@@ -119,7 +119,8 @@ func _build() -> void:
 			p += to.normalized().orthogonal() * sin(k * 1.7 + to.x) * 1.2 * sin(PI * float(k) / steps)
 			dirs.append(ground(p).origin)
 			clear.append([ground(p).origin, 2.2])
-		path(dirs, 2.4)
+		# (A footpath: about a metre and a half, trodden; 2.4 m read as a road.)
+		path(dirs, 1.7)
 		var lamps := int(start.distance_to(to) / 13.0)
 		for k in range(1, lamps + 1):
 			var p: Vector2 = start.lerp(to, float(k) / (lamps + 1)) + to.normalized().orthogonal() * (2.4 if k % 2 == 0 else -2.4)
