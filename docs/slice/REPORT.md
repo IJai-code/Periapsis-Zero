@@ -249,6 +249,21 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Two stalls found and fixed:** a 135 ms frame on the impact (Mara's caption's letters being made the first time they're drawn), and another on the stone's first frame (its materials compiling). Both are now prepared behind the shut eyelids.
 - **A real bug fixed:** the storm's warm-up drew full-size smoke puffs in front of the camera, which hung in the sky as grey blobs. It also affected the 8:00 storm.
 
+**Dawn on the airless worlds (2026-12-19, evening).** You asked for each world to have a real event when the star's light arrives. `after/dawn-jets.jpg` shows it: the Aster's wreck at its sunrise with its vent firing behind the hull (top left), an Ashfall vent over a lava crack (top right), a jet off the Wanderer's ice (bottom left), and the Wanderer from space at its periapsis (bottom right).
+- **Ashfall's dawn jets.** Ice frozen under the crust overnight turns to gas when the first light warms it, and breaks out through vents, as at Mars's south pole and on Io. There is no air, so there are no billows: each grain flies its own arc and falls back round the vent, and the sunlit dust shines against a black sky.
+  - 22 vents round the world each fire a little after their own sunrise and die as the sun climbs, so the dawn line always has some going. From space it is a line of fountains along the edge of the light.
+  - The wreck has two of its own, placed toward its sunrise. They fire as the sun clears the hull, 750 s into the loop.
+  - Each vent is 900 fine grains over a lit haze for the dust too fine to see. Grains are flown only within 700 m; farther off, the haze carries their light.
+- **The Wanderer's jets** replace 40 unlit puffs that were sprayed from inside it. A comet's gas leaves faster than it can hold (this one's escape speed is about 16 m/s), so its 12 vents stream away in straight widening columns instead of falling back. They only stir inside the inner worlds: asleep at 10:00, fully awake by its periapsis at 20:30.
+- **Ashfall's lava cracks** used to bend at every triangle edge, like a lit wire. They now follow the ground's real curve and wander like cracks: a hairline of yellow heat in a dull red glow.
+- **The gleam close to.** Near the comet at periapsis, the gleam's motes were blobs about 11 by 49 m that floated like cartoon teardrops. Within about 2 km they are now round glints about 7 m across. From afar the gleam reads as before.
+- **Measured** in Chrome on this Mac (Apple M4, Metal through ANGLE, 1280×720), uncapped:
+  - at the wreck at sunrise, 134 fps with the jets and 145 fps without;
+  - over Ashfall from space, 347 fps;
+  - on the comet at 20:00 with its jets blowing, 512 to 543 fps.
+  - No shader compiles after loading, in either place.
+- **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
+
 **The opening's stone, remade (2026-12-19, later).** You called the first stone the least real thing in the game. `after/opening-meteor.jpg` shows what it was: a lit ball on a cone, then a flat orange dome. `after/opening-impact.jpg` shows what it is now, four frames from the final build: the stone coming in beside the tower, the fire burst at the landing, the dust cap rolling up behind the well, and the column standing over the village.
 - **The cloud is a fluid simulation.** `art/godot/impact_flipbook.py` runs a Mantaflow fire-and-smoke ground burst in Blender, renders 64 frames of it in Cycles, and packs them into one 8 × 8 sheet (2048², lossless; block compression broke thin dust into coloured speckle). It plays once on a camera-facing card, slower for bigger stones. The dust takes the light of the hour it lands in. The fire keeps its own light.
 - **The stone itself:**
@@ -357,6 +372,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - `liftcar-25s`: the Slope's lift car before and after the bake fix.
 - The Last House, after only: `lasthouse-opening-22s`, `lasthouse-room-25s`, `lasthouse-hall-25s`, `lasthouse-cellar-25s` and `lasthouse-goodbye-13s`.
 - The opening's stone: `opening-meteor.jpg` (before) and `opening-impact.jpg` (after).
+- Dawn on the airless worlds, after only: `dawn-jets.jpg`.
 
 ## Next production step
 
