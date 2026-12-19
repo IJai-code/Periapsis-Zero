@@ -233,6 +233,11 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Tuned by measurement:** `art/audio/sample_tuning.py` measures each sample's pitch (YIN, the median over windows, so a flautist's vibrato averages out) and corrects the zones that were off; the flute's were up to 9 cents sharp. Afterwards, every note each part plays measures within 6 cents of equal temperament, and the choir's lowest within 8. The one zone the detector couldn't read (a music-box layer above C7) is left as recorded.
 - **Measured:** each track is within 0.6 LUFS of where it sat in the mix; peaks are at or below −0.47 dBFS, so nothing clips. Loops are still exactly 920,347 samples (41.74 s) and their seams are clean. All ten tracks take 46 s to make.
 - **The flight music** (the ambient track you supplied) measures as B minor / D major, which suits the song's D, and the two never play at once in the Reach.
+- **A second section (2026-12-19).** The song was one sixteen bars, heard again every 42 s. It now has a B section of sixteen more, 83 s before it comes round:
+  - it opens on B minor and wanders through E minor and F# minor before coming home to D;
+  - the flute starts high and comes down, the banjo rolls the other way, and the harmonica breathes once a bar instead of twice;
+  - each part is the full 32 bars, and every place that plays one keeps it in step by its own length, so they still sound together. The lift-off music keeps the A section only.
+  - Listen: `after/music-a-into-b.m4a` (30 s across the join). The six looped parts went from 42 s to 83 s; they are in the later download, not the first.
 
 **The opening (2026-12-19).** A returning player started every sortie sitting still in the Kestrel's seat on the tower. Now every morning starts on foot at Hearth's fire, and the eyes open on the sky over the launch tower with a fireball already coming down out of it:
 - It burns in on a long trail beside the tower and lands about 90 m away. A dome of fire swells and rises, a shockwave of dust runs out, the screen flashes, the view shakes, and Mara shouts "Up, pilot! Up! They are coming down early today."
@@ -304,7 +309,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
   - The flame itself is still slightly grainy.
 - **Ground and grass.** Hearth's ground is now scanned grass with a grass-field layer from above, and the paths are stony scans (2026-12-19). The grass blades themselves and the other worlds' ground are the old ones.
 - **People and animation.** The Reach's and Home's people are photographed Rocketbox avatars since 2026-12-19. The Prologue and the Last House still use their MakeHuman builds, and the animation library is unchanged.
-- **The music** is now recorded instruments, but they're a General MIDI SoundFont's: good, not a session orchestra. The song is still one sixteen-bar loop.
+- **The music** is now recorded instruments, but they're a General MIDI SoundFont's: good, not a session orchestra. The song is two sixteen-bar sections now, 83 s round; a longer piece would want a third.
 - **Loading.** Straight to the Reach: 35.5 s cold on this Mac, 15.1 s warm, 12.8 s on a return visit. About 26 s of the cold load is the browser compiling about 90 shaders. A weak PC compiles about two thirds of them in the warm-up's budget and the rest during play. Two single frames of about 4 s in the final views can make a slow browser call the page unresponsive.
 - **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.
 - **Download.** A new player now gets 47.6 MB gzipped before they can play (first pack 37.5 MB, engine 10.1 MB), with the Last House in it. That's under the 50 MB line; the house's props were cut to 60% of their triangles to help. The Reach's 152 MB (122 MB gzipped) streams during the Last House and the Prologue. A returning player who presses Continue waits for all of it.

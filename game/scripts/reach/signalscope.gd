@@ -13,7 +13,7 @@ extends Node
 ## recorders; the Hollow drones' channel (Rook talks on it); the Phantom.
 ## The villagers' and Vex's music is only heard where it is played.
 const FREQS := ["Distress", "Old recordings", "Hollow chatter", "Quantum"]
-const SONG := 41.7391
+const SONG := 83.4783
 
 var reach: Node
 var active := false

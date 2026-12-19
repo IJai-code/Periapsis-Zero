@@ -39,13 +39,22 @@ import wave
 RATE = 22050
 BPM = 92.0
 BEAT = 60.0 / BPM
-BARS = 16
+# Since 2026-12-19 the song is two sections of sixteen bars, A then B
+# (it was A alone, a 42 s loop heard over and over): 83 s before it comes
+# round. Every part is the full 32 bars, so they stay in step.
+BARS = 32
+A_BARS = 16
 LENGTH = BARS * 4 * BEAT
 N = int(LENGTH * RATE)
+A_LENGTH = A_BARS * 4 * BEAT
 
 # Chords by bar: root semitone above D, and minor or not.
+# A: D Bm G A | D F#m G A | Bm G D A | G A D D
+# B: Bm G D A | Bm G Em A | G A F#m Bm | G A D D
 CHORDS = [(0, False), (9, True), (5, False), (7, False), (0, False), (4, True), (5, False), (7, False),
-          (9, True), (5, False), (0, False), (7, False), (5, False), (7, False), (0, False), (0, False)]
+          (9, True), (5, False), (0, False), (7, False), (5, False), (7, False), (0, False), (0, False),
+          (9, True), (5, False), (0, False), (7, False), (9, True), (5, False), (2, True), (7, False),
+          (5, False), (7, False), (4, True), (9, True), (5, False), (7, False), (0, False), (0, False)]
 D3 = 146.83
 
 
@@ -336,11 +345,13 @@ def banjo():
     # third, eighth notes, in a banjo's own register (the synthesised one's
     # fingers went an octave above any banjo's neck).
     pattern = [0, 2, 1, 2, 0, 2, 1, 2]
+    # B: a backward roll, the fifth leading.
+    pattern_b = [2, 1, 0, 1, 2, 1, 0, 1]
     for bar in range(BARS):
         tones = chord_tones(bar)
         for k in range(8):
             t = (bar * 4 + k * 0.5) * BEAT
-            which = pattern[k]
+            which = (pattern_b if bar >= A_BARS else pattern)[k]
             f = freq(tones[which], D3 * 2)
             add(buf, int(t * RATE), note('banjo', f, 0.9, 1.0, 0.35), 0.32 if which else 0.4)
     return buf
@@ -364,6 +375,24 @@ TUNE = [
     (13, 0, 11, 1), (13, 1, 9, 1), (13, 2, 7, 2),
     (14, 0, 2, 2), (14, 2, 4, 2),
     (15, 0, 0, 4),
+    # B: it starts high and comes down, round the minor chords, and climbs
+    # back to the A's first note.
+    (16, 0, 16, 2), (16, 2, 14, 1), (16, 3, 12, 1),
+    (17, 0, 12, 1.5), (17, 1.5, 11, 0.5), (17, 2, 9, 2),
+    (18, 0, 7, 1), (18, 1, 9, 1), (18, 2, 12, 2),
+    (19, 0, 11, 2), (19, 2, 7, 2),
+    (20, 0, 16, 1.5), (20, 1.5, 14, 0.5), (20, 2, 12, 1), (20, 3, 11, 1),
+    (21, 0, 9, 2), (21, 2, 7, 1), (21, 3, 5, 1),
+    (22, 0, 9, 1), (22, 1, 5, 1), (22, 2, 2, 2),
+    (23, 0, 7, 3), (23, 3, 11, 1),
+    (24, 0, 12, 2), (24, 2, 14, 1), (24, 3, 12, 1),
+    (25, 0, 11, 2), (25, 2, 14, 2),
+    (26, 0, 16, 2), (26, 2, 11, 1), (26, 3, 7, 1),
+    (27, 0, 9, 3), (27, 3, 12, 1),
+    (28, 0, 12, 1.5), (28, 1.5, 11, 0.5), (28, 2, 9, 2),
+    (29, 0, 7, 1), (29, 1, 11, 1), (29, 2, 14, 2),
+    (30, 0, 12, 2), (30, 2, 7, 2),
+    (31, 0, 12, 3), (31, 3, 7, 1),
 ]
 
 
@@ -379,12 +408,14 @@ def harmonica():
     buf = [0.0] * N
     # The chords, breathed: root, third and the root an octave up, a half
     # bar each.
+    # In B, slower: one long breath a bar.
     for bar in range(BARS):
         tones = chord_tones(bar)
-        for half in range(2):
-            start = int((bar * 4 + half * 2) * BEAT * RATE)
+        breaths = 1 if bar >= A_BARS else 2
+        for half in range(breaths):
+            start = int((bar * 4 + half * 4 / breaths) * BEAT * RATE)
             for semi in tones[:2] + [tones[0] + 12]:
-                add(buf, start, note('harmonica', freq(semi, D3 * 2), 2 * BEAT - 0.05, 1.0, 0.12), 0.16)
+                add(buf, start, note('harmonica', freq(semi, D3 * 2), 4 / breaths * BEAT - 0.05, 1.0, 0.12), 0.16 if breaths == 2 else 0.13)
     return buf
 
 
@@ -496,10 +527,13 @@ def launch():
     c = choir()
     n = len(b)
     out = [0.0] * n
-    swell = pad([0 - 12, 7 - 12], LENGTH, 0.1, 1.0, 0.7)
+    # (The A section only: the lift-off is 42 s.)
+    n = int(A_LENGTH * RATE)
+    out = [0.0] * n
+    swell = pad([0 - 12, 7 - 12], A_LENGTH, 0.1, 1.0, 0.7)
     for i in range(n):
         t = i / RATE
-        env = min(1.0, t / 2.5) * min(1.0, (LENGTH - t) / 6.0)
+        env = min(1.0, t / 2.5) * min(1.0, (A_LENGTH - t) / 6.0)
         out[i] = (b[i] * 0.8 + f[i] * 0.9 + c[i] * 0.6 + swell[i] * 0.07) * env
     return out
 
