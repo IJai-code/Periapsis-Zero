@@ -4,8 +4,8 @@ extends Node3D
 ## in Outer Wilds is known by its silhouette: Hearthstone's and Verdance's
 ## clouds; Ashfall's columns of ash from its vents (its lava cracks are in
 ## the planet shader); the Phantom's breathing violet shimmer; the
-## Wanderer's two tails streaming away from the Lantern, long only near it,
-## and the jets off its sunward side. Hung on the Planet, so it moves with
+## Wanderer's two tails streaming away from the Lantern, long only near it
+## (its jets are DawnJets, on the ground). Hung on the Planet, so it moves with
 ## the world and nothing slides.
 
 var planet: Planet
@@ -13,7 +13,6 @@ var body: ReachBody
 var _clouds: ShaderMaterial
 var _tails: Array[MeshInstance3D] = []
 var _tail_mats: Array[ShaderMaterial] = []
-var _jets: CPUParticles3D
 
 static var _noise: NoiseTexture2D
 
@@ -57,7 +56,7 @@ func _ready() -> void:
 			_aura(body.radius * 1.6, Color(0.55, 0.85, 1.0), 0.9, 0.2)
 			_tail(Color(0.45, 0.75, 1.0), 2600.0, 70.0, 0.0)
 			_tail(Color(1.0, 0.85, 0.6), 1700.0, 150.0, 0.35)
-			_jet_spray()
+			# (Its jets are vents on the ground, lit by the sun: DawnJets.)
 
 ## Weather thickening the deck (0..1): more of the sky covered, and greyer.
 var _cover := 0.48
@@ -193,40 +192,8 @@ func _tail(color: Color, length: float, width: float, bend: float) -> void:
 	_tails.append(mi)
 	_tail_mats.append(m)
 
-func _jet_spray() -> void:
-	_jets = CPUParticles3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(9.0, 9.0)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = Falls._puff()
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	q.material = m
-	_jets.mesh = q
-	_jets.amount = 40
-	_jets.lifetime = 6.0
-	_jets.local_coords = true
-	_jets.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_jets.emission_sphere_radius = body.radius * 0.8
-	_jets.direction = Vector3.UP
-	_jets.spread = 25.0
-	_jets.initial_velocity_min = 12.0
-	_jets.initial_velocity_max = 30.0
-	_jets.scale_amount_min = 0.6
-	_jets.scale_amount_max = 2.0
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.15, 1.0])
-	g.colors = PackedColorArray([Color(0.7, 0.9, 1.0, 0.0), Color(0.7, 0.9, 1.0, 0.35), Color(0.7, 0.9, 1.0, 0.0)])
-	_jets.color_ramp = g
-	_jets.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_jets)
-
 ## The Lantern's place (world space), each frame from Reach: the clouds lit
-## from it, the tails and jets turned from it.
+## from it, the tails turned from it.
 func light(star: Vector3) -> void:
 	var at := global_position
 	var from_star := (at - star)
@@ -251,6 +218,3 @@ func light(star: Vector3) -> void:
 			b = b * Basis(Vector3.RIGHT, -PI / 2.0)
 			t.global_transform = Transform3D(b.scaled(Vector3(1.0, len / length, 1.0)), at + dir * len * 0.5)
 			_tail_mats[i].set_shader_parameter("strength", 0.25 + 0.75 * k)
-		if _jets:
-			_jets.global_basis = Site.upright(-away, away.cross(Vector3.UP)).scaled(_jets.global_basis.get_scale())
-			_jets.emitting = k > 0.25

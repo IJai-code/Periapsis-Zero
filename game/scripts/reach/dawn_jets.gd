@@ -14,11 +14,17 @@ extends Node3D
 ## once a loop, so the dawn line always has a few going: from space, a
 ## line of fountains along the edge of the light. Ashfall's wreck gets its
 ## own, two of them, seen from the hull at its sunrise (12:23 of the loop).
+##
+## The Wanderer's are a comet's: the gas leaves faster than the comet can
+## hold it (it escapes at about 16 m/s), so its jets do not fall back but
+## stream away in straight widening columns, all through its sunlit side,
+## and only while it is near the Lantern; out past the inner worlds the
+## ice is too cold to stir.
 
-## [vents, seed, launch speed m/s, grain size m, tint]
+## [vents, seed, launch speed m/s, grain size m, tint, escapes]
 const KINDS := {
-	"ashfall": [22, 41, 19.0, 0.5, Color(0.56, 0.5, 0.44)],
-	"wanderer": [10, 7, 9.0, 0.55, Color(0.82, 0.88, 0.96)],
+	"ashfall": [22, 41, 19.0, 0.5, Color(0.56, 0.5, 0.44), false],
+	"wanderer": [12, 7, 34.0, 0.45, Color(0.82, 0.88, 0.96), true],
 }
 ## Grains in the air at once from one vent at its height. (420 grains of a
 ## metre and a half read as a handful of glitter, not a spray of dust,
@@ -32,6 +38,7 @@ var _mat: ShaderMaterial
 var _vents: Array = []   # [CPUParticles3D, up, starts at (deg), lasts (deg), speed, phase, haze, haze material]
 var _t := 0.0
 var active := 0
+var _escapes := false
 
 static func make(world_key: String) -> DawnJets:
 	var j := DawnJets.new()
@@ -43,6 +50,7 @@ func _ready() -> void:
 	reach = get_tree().get_first_node_in_group("reach_root")
 	_body = reach.system.bodies[key]
 	var spec: Array = KINDS[key]
+	_escapes = spec[5]
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://shaders/reach/dust_grain.gdshader")
 	_mat.set_shader_parameter("tint", spec[4])
@@ -67,7 +75,13 @@ func _ready() -> void:
 		if ok:
 			dirs.append(d)
 	for d in dirs:
-		_vent(d, rng.randf_range(0.5, 3.5), rng.randf_range(14.0, 24.0), float(spec[2]) * rng.randf_range(0.8, 1.15), float(spec[3]), rng)
+		# A comet's go on through its whole morning; Ashfall's are spent
+		# once the ground under the crust has warmed through.
+		# (Drawn in this order: Ashfall's vents are where its check found
+		# the dawn line never empty.)
+		var starts := rng.randf_range(0.5, 3.5)
+		var lasts := rng.randf_range(14.0, 24.0) * (3.1 if _escapes else 1.0)
+		_vent(d, starts, lasts, float(spec[2]) * rng.randf_range(0.8, 1.15), float(spec[3]), rng)
 	# The wreck's two, toward its sunrise, firing as the Lantern clears the
 	# hull. (Placed off its far side they came 130 s after the sunrise
 	# there, 2026-12-19: the light reaches the ground to the east first.)
@@ -109,13 +123,14 @@ func _vent(d: Vector3, starts: float, lasts: float, speed: float, size: float, r
 	p.mesh = q
 	p.local_coords = true
 	p.amount = GRAINS
-	# A grain's flight up and back down.
-	p.lifetime = 2.0 * speed / g
+	# A grain's flight up and back down; or, where it escapes, as far out
+	# as it can still be seen (about 300 m).
+	p.lifetime = 300.0 / speed if _escapes else 2.0 * speed / g
 	p.preprocess = 0.0
 	p.explosiveness = 0.0
 	p.randomness = 0.6
 	p.direction = Vector3.UP
-	p.spread = 16.0
+	p.spread = 7.0 if _escapes else 16.0
 	p.gravity = Vector3(0, -g, 0)
 	p.initial_velocity_min = speed * 0.7
 	p.initial_velocity_max = speed
@@ -129,16 +144,21 @@ func _vent(d: Vector3, starts: float, lasts: float, speed: float, size: float, r
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The whole fountain, for culling: up to its top and out to its ring.
 	p.visibility_aabb = AABB(Vector3(-speed * speed / g * 0.5, -2.0, -speed * speed / g * 0.5), Vector3(speed * speed / g, speed * speed / g * 0.6 + 4.0, speed * speed / g))
+	if _escapes:
+		p.visibility_aabb = AABB(Vector3(-60, -2, -60), Vector3(120, 310, 120))
 	p.transform = Transform3D(Site.upright(d, d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT)), d * (_body.radius + h - 0.3))
 	p.name = "Vent%d" % _vents.size()
 	add_child(p)
 	# The dust too fine to see grain by grain: a lit fan over the vent, as
 	# high as the grains go and as wide as they spread.
-	var top := speed * speed / (2.0 * g)
+	var top := 270.0 if _escapes else speed * speed / (2.0 * g)
 	var hm := ShaderMaterial.new()
 	hm.shader = load("res://shaders/reach/jet_haze.gdshader")
 	hm.set_shader_parameter("tint", _mat.get_shader_parameter("tint"))
 	hm.set_shader_parameter("world_r", _body.radius)
+	hm.set_shader_parameter("falls", 0.0 if _escapes else 1.0)
+	# A comet's jet is mostly gas: far less dust in it to light.
+	hm.set_shader_parameter("gain", 0.4 if _escapes else 0.9)
 	var haze := MeshInstance3D.new()
 	var hq := QuadMesh.new()
 	hq.size = Vector2.ONE
@@ -147,9 +167,20 @@ func _vent(d: Vector3, starts: float, lasts: float, speed: float, size: float, r
 	haze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	haze.extra_cull_margin = top * 1.2
 	haze.visible = false
-	haze.transform = Transform3D(p.transform.basis.scaled_local(Vector3(top * 0.9, top * 1.15, 1.0)), p.transform.origin)
+	var wide := 0.32 if _escapes else 0.9
+	var tall := 1.0 if _escapes else 1.15
+	haze.transform = Transform3D(p.transform.basis.scaled_local(Vector3(top * wide, top * tall, 1.0)), p.transform.origin)
 	add_child(haze)
 	_vents.append([p, d, starts, lasts, speed, rng.randf() * TAU, haze, hm])
+
+## How warm the world is for its vents (0 to 1): always for Ashfall; for
+## a comet, only inside the inner worlds (6 km of the Lantern, waking fully
+## by 2.5 km: the last few minutes of the loop, round its periapsis).
+func warmth() -> float:
+	if not _escapes:
+		return 1.0
+	var r: float = reach.system.world(key).distance_to(reach.system.world("lantern"))
+	return smoothstep(6000.0, 2500.0, r)
 
 ## How hard a vent blows with the sun `e` degrees over its horizon.
 static func strength(e: float, starts: float, lasts: float) -> float:
@@ -169,11 +200,12 @@ func _process(dt: float) -> void:
 	var sun: Vector3 = (planet.global_basis.inverse() * (reach.system.world("lantern") - planet.global_position)).normalized()
 	_mat.set_shader_parameter("sun_dir", planet.global_basis * sun)
 	_mat.set_shader_parameter("world_center", planet.global_position)
+	var warm := warmth()
 	active = 0
 	for v: Array in _vents:
 		var p: CPUParticles3D = v[0]
 		var e := rad_to_deg(asin(clampf((v[1] as Vector3).dot(sun), -1.0, 1.0)))
-		var s := 0.0 if far else strength(e, v[2], v[3])
+		var s := 0.0 if far else strength(e, v[2], v[3]) * warm
 		# A vent breathes: its push wavers over a few seconds.
 		s *= 0.8 + 0.2 * sin(Time.get_ticks_msec() * 0.0009 + v[5])
 		var on := s > 0.04

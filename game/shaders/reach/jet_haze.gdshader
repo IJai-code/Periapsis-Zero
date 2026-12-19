@@ -1,7 +1,8 @@
 // The part of a dawn jet too fine to see grain by grain (DawnJets): a
 // soft fan of lit dust standing over the vent, narrow at the vent and
 // opening upward as the grains spread, thinning with height as they fall
-// back. An upright card turned to face you round the vent's own up.
+// back; or, for a comet's (falls 0), a straight column streaming away,
+// widening and fading as it goes. An upright card turned to face you round the vent's own up.
 // Lit only where it is out of its world's shadow, brightest looking
 // toward the sun (dust throws light forward). Added light: sunlit dust
 // against an airless sky.
@@ -15,6 +16,8 @@ uniform float world_r = 170.0;
 // How hard the vent is blowing (0 to 1).
 uniform float strength = 0.0;
 uniform float gain = 0.9;
+// 1: a fountain whose grains come back down. 0: a jet that escapes.
+uniform float falls = 1.0;
 
 varying float lit_lo;
 varying float lit_hi;
@@ -51,9 +54,11 @@ void fragment() {
 	float x = UV.x * 2.0 - 1.0;
 	// Opening upward: a cone of spread, rounded over at the top where the
 	// grains turn back.
-	float half_w = mix(0.05, 0.9, pow(y, 0.7));
+	float half_w = mix(mix(0.04, 0.95, y), mix(0.05, 0.9, pow(y, 0.7)), falls);
 	float across = exp(-pow(x / max(half_w, 0.02), 2.0) * 2.2);
-	float along = smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.45, 1.0, y)) * mix(1.0, 0.35, y);
+	float fountain = smoothstep(0.0, 0.05, y) * (1.0 - smoothstep(0.45, 1.0, y)) * mix(1.0, 0.35, y);
+	float stream = smoothstep(0.0, 0.02, y) * pow(1.0 - y, 1.6);
+	float along = mix(stream, fountain, falls);
 	// Denser at the middle, where the column is: thinner where fewer go.
 	float dense = across * along / max(half_w * 2.4, 0.3);
 	float lit = mix(lit_lo, lit_hi, y);

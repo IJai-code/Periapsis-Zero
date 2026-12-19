@@ -742,6 +742,7 @@ func _build_sites(backdrop := false) -> void:
 		await get_tree().process_frame
 	(planets["phantom"] as Planet).add_site(PhantomSite.make(system.bodies["phantom"]))
 	(planets["wanderer"] as Planet).add_site(WandererSite.make(system.bodies["wanderer"]))
+	(planets["wanderer"] as Planet).add_child(DawnJets.make("wanderer"))
 	Flow.step("phantom+wanderer sites")
 	if chunk:
 		await get_tree().process_frame
@@ -2626,7 +2627,18 @@ func _jet_test() -> void:
 		if rise >= 0.0 and wreck_at < 0.0 and DawnJets.strength(e2, last[2], last[3]) > 0.3:
 			wreck_at = t
 		t += 10.0
-	Report.line("JETTEST vents %d, at once %d to %d, stray %d, wreck's fire at %d s, sunrise there at %d s, empty %d of %d" % [jets._vents.size(), least, most, stray, int(wreck_at), int(rise), empty, int(ReachSystem.LOOP / 10.0)])
+	# The Wanderer's: asleep out past the inner worlds, awake at periapsis.
+	var cj: DawnJets = (planets["wanderer"] as Planet).get_node_or_null("DawnJets")
+	var quiet := -1.0
+	var awake := -1.0
+	if cj:
+		system.t = 600.0
+		system.place()
+		quiet = cj.warmth()
+		system.t = 1230.0
+		system.place()
+		awake = cj.warmth()
+	Report.line("JETTEST vents %d, at once %d to %d, stray %d, wreck's fire at %d s, sunrise there at %d s, empty %d of %d, comet %.2f at 10:00 and %.2f at 20:30" % [jets._vents.size(), least, most, stray, int(wreck_at), int(rise), empty, int(ReachSystem.LOOP / 10.0), quiet, awake])
 	Report.finish(get_tree())
 
 func _meteor_test() -> void:
@@ -4116,7 +4128,8 @@ func _place_view() -> void:
 		var d0 := vup.rotated(vup.cross(side).normalized(), m / b.radius)
 		var eye := d0 * (b.radius + Worlds.height(key, d0, b.radius) + 2.0)
 		_view_cam.global_position = system.world(key) + eye
-		_view_cam.look_at(system.world(key) + vent + vup * 18.0, eye.normalized())
+		# A comet's go up out of sight: look up its column.
+		_view_cam.look_at(system.world(key) + vent + vup * (30.0 if jets._escapes else 18.0), eye.normalized())
 		return
 	if parts.size() > 2 and parts[1] == "wreckjet":
 		# view:ashfall:wreckjet:<loop s>: from off the Aster's flank,
