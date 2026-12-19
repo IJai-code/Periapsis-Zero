@@ -20,6 +20,13 @@ uniform float scan_sat = 1.0;
 uniform float frost = 0.0;
 // Glowing veins (Ashfall's lava, the Phantom's light): thin bright lines
 // along the ridges of a scan sampled large, more of them in the low ground.
+// A photograph of the same ground from the air (Hearthstone: grass broken
+// by stone, 15 m across), laid under the close scan: patches of moss, bare
+// stone and soil at the scale a person walks between, so the ground never
+// repeats one tile. Its colour against its own mean tints the close scan.
+uniform sampler2D macro_map : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float macro_scale = 0.0667;
+uniform float macro_mix = 0.0;
 uniform vec3 vein_color : source_color = vec3(1.0, 0.35, 0.08);
 uniform float vein_amount = 0.0;
 
@@ -74,6 +81,11 @@ vec3 surface_albedo(float dist) {
 		vec3 mean_g = textureLod(ground_map, vec2(0.5), 12.0).rgb;
 		vec3 mean_r = textureLod(rock_map, vec2(0.5), 12.0).rgb;
 		vec3 gg = mix(mean_g, g, fade) * scan_gain;
+		if (macro_mix > 0.0) {
+			vec3 am = tri(macro_map, lpos * macro_scale, w);
+			vec3 mean_a = textureLod(macro_map, vec2(0.5), 12.0).rgb;
+			gg *= mix(vec3(1.0), clamp(am / max(mean_a, vec3(0.03)), vec3(0.45), vec3(1.7)), macro_mix);
+		}
 		gg = mix(vec3(dot(gg, vec3(0.3, 0.55, 0.15))), gg, scan_sat);
 		vec3 own = mix(gg, mix(mean_r, r, fade), tint.a);
 		// Patches: the ground scan large, so moss and gravel come in drifts.

@@ -54,7 +54,7 @@ func _ready() -> void:
 	# art/ground): its own ground and its own rock, the scans' colour used as
 	# it is, far off their mean, so no world is a flat painted colour.
 	# [ground, rock, frost]
-	var scans := {"hearthstone": ["lawn", "lichen_rock", 0.0], "verdance": ["jungle", "jungle_rock", 0.0],
+	var scans := {"hearthstone": ["grass_ground", "lichen_rock", 0.0], "verdance": ["jungle", "jungle_rock", 0.0],
 		"ashfall": ["ash_ground", "basalt", 0.0], "phantom": ["ash_ground", "basalt", 0.25],
 		"wanderer": ["comet_ice", "basalt", 0.6]}
 	if scans.has(body.key):
@@ -64,11 +64,16 @@ func _ready() -> void:
 			m.set_shader_parameter("rock_map", load("res://art/ground/%s.jpg" % sc[1]))
 			m.set_shader_parameter("scan_color", 1.0)
 			m.set_shader_parameter("frost", sc[2])
-			# A lawn photographed close: its blades at their own size.
-			if sc[0] == "lawn":
-				m.set_shader_parameter("detail_scale", 0.42)
-				m.set_shader_parameter("scan_gain", 0.62)
-				m.set_shader_parameter("scan_sat", 0.85)
+			# Hearthstone: cold grassland at its own size (Poly Haven's
+			# grass_ground, 2.5 m a tile), over the same kind of ground seen
+			# from the air (aerial_grass_rock, 15 m), both CC0.
+			if sc[0] == "grass_ground":
+				m.set_shader_parameter("detail_scale", 0.4)
+				m.set_shader_parameter("scan_gain", 0.88)
+				m.set_shader_parameter("scan_sat", 0.95)
+				m.set_shader_parameter("macro_map", load("res://art/ground/grass_aerial.jpg"))
+				m.set_shader_parameter("macro_scale", 1.0 / 15.0)
+				m.set_shader_parameter("macro_mix", 0.75)
 	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4], "phantom": [Color(0.72, 0.48, 1.0), 0.75]}
 	if vein.has(body.key):
 		for m: ShaderMaterial in [_near_mat, _far_mat]:

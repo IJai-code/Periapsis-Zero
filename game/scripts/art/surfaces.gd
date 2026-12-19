@@ -254,21 +254,38 @@ static func _dome_glass() -> StandardMaterial3D:
 static func _path_dirt() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	var sh := Shader.new()
+	# Trodden earth (Poly Haven's stony_dirt_path, CC0, 2.17 m a tile),
+	# mapped from three sides so a path over a rise does not stretch; its
+	# edge ragged where the grass reaches in, wandering with the soil's own
+	# pattern rather than ruled straight.
 	sh.code = """shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_disabled;
-uniform sampler2D ground : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 wpos;
-void vertex() { wpos = VERTEX; }
+varying vec3 wnrm;
+void vertex() { wpos = VERTEX; wnrm = NORMAL; }
+vec3 tri(vec3 p, vec3 w) {
+	return texture(dirt, p.zy).rgb * w.x + texture(dirt, p.xz).rgb * w.y + texture(dirt, p.xy).rgb * w.z;
+}
 void fragment() {
-	vec3 g = texture(ground, wpos.xz * 0.18 + wpos.y * 0.05).rgb;
-	vec3 dirt = mix(vec3(0.42, 0.33, 0.24), vec3(0.55, 0.45, 0.32), g.r);
-	ALBEDO = dirt * (0.85 + 0.3 * g.g);
-	ROUGHNESS = 0.95;
-	float edge = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x);
-	ALPHA = edge;
+	vec3 w = pow(abs(normalize(wnrm)), vec3(4.0));
+	w /= (w.x + w.y + w.z);
+	vec3 d = tri(wpos / 2.17, w);
+	float big = dot(tri(wpos / 2.17 * 0.21 + vec3(0.37), w), vec3(0.333));
+	float fine = dot(d, vec3(0.333));
+	float across = abs(UV.x - 0.5) * 2.0;
+	// Pebbles and clods break the edge up at the scale of a boot; the
+	// soil's large pattern makes it wander.
+	float worn = 1.0 - smoothstep(0.4, 0.8, across + (big - 0.42) * 1.1 + (fine - 0.3) * 0.9);
+	// Dry, packed and dusty on top (the scan is damp soil).
+	vec3 dry = mix(vec3(dot(d, vec3(0.3, 0.55, 0.15))), d, 0.7) * vec3(1.32, 1.24, 1.12);
+	ALBEDO = dry;
+	ROUGHNESS = 0.93;
+	SPECULAR = 0.2;
+	ALPHA = worn;
 }"""
 	m.shader = sh
-	m.set_shader_parameter("ground", _tex("Ground037", "Color"))
+	m.set_shader_parameter("dirt", load("res://art/ground/stony_path.jpg"))
 	return m
 
 ## Leaves painted in Blender: their own colours, a soft sheen.

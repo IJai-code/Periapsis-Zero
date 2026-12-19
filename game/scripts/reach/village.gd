@@ -195,6 +195,13 @@ func _build() -> void:
 		await Grass.field(self, center, 64.0 if not backdrop else 40.0, 9000 if not backdrop else 2600, clear, 11, true)
 	else:
 		Grass.field(self, center, 64.0 if not backdrop else 40.0, 9000 if not backdrop else 2600, clear, 11)
+	# Where people walk between the houses, the grass thick (a tuft every
+	# few hand-spans), not a lawn with clumps on it. Not behind the title.
+	if not backdrop:
+		if chunk:
+			await Grass.field(self, center, 28.0, 12000, clear, 12, true)
+		else:
+			Grass.field(self, center, 28.0, 12000, clear, 12)
 	# Everything above is placed and never moves again: draw the repeated
 	# pieces (lamps, cliffs, benches, houses of a kind) as a handful of
 	# multimeshes rather than a hundred submissions.

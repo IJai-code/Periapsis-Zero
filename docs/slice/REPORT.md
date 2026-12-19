@@ -202,6 +202,13 @@ This is unchanged so far, and it's what nearly froze your Mac. A returning visit
 
 The cost is the later pack: 61 MB more to stream. Block-compressing every texture that isn't in the first download was tried first. It added 130 MB to the stream and raised the heap to 531 MB, because most of those textures are never drawn in the Reach. Matched shots (Vex's camp, the hold) look the same; frame times are unchanged (60 fps, worst 16 ms).
 
+**Hearth's ground and grass (2026-12-19).**
+- **Ground:** the ground was one close-up photograph of a mown lawn, tiled every 2.4 m across the crater. It's now Poly Haven's `grass_ground` (cold grassland, 2.5 m a tile). Under it lies `aerial_grass_rock`, the same kind of ground photographed from the air (15 m), which tints the close scan. The crater now has patches of moss, bare stone and soil at the scale you walk between. It costs the same three texture reads as the large-scale pass it replaced.
+- **Grass:** a second, denser field within 28 m of the fire, 12,000 more tufts (7,800 in the browser), so the village sits in a meadow rather than on a lawn with clumps. Lower quality tiers drop it like the rest of the detail.
+- **Paths:** the footpaths are trodden earth from Poly Haven's `stony_dirt_path`, mapped from three sides, their edges ragged where pebbles and grass meet.
+- **Measured:** Hearth wake view, Chrome on this M4 Air: 60 fps, worst frame 16 ms, no stutters, 327 draws (was 323), 920k triangles (was 875k). The first download is unchanged at 47.6 MB.
+- All three scans are CC0 (polyhaven.com).
+
 ## What was played
 
 I haven't played the slice by hand from start to finish. These ran from a clean save:
