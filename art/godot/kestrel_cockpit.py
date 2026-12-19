@@ -719,6 +719,35 @@ def game(p):
 
 for label, panel, (uu, vv, ww, hh) in (('main', centre, SCREEN_MAIN), ('status', left, SCREEN_STATUS), ('nav', right, SCREEN_NAV)):
     print('SCREEN', label, 'at', game(panel.at(uu, vv, 0.026)), 'normal', game(panel.normal()), 'size', (ww, hh))
+# --- Ambient occlusion --------------------------------------------------------------------------
+# The cockpit is lit live (the Lantern swings through the canopy as she turns),
+# so only the occlusion is baked, the darkening into every corner, under the
+# glareshield, round each key and switch, that live light cannot give: on a
+# second UV set ('lm'), all of it packed into one 1K map (bake_kit.ao_map),
+# beside the scans as kestrel/cockpit_ao.png. KestrelSkin lays it on the
+# scans. The moving needle, the screens (the game draws over them) and the
+# lit print are not baked; the dial's glass is hidden from the rays.
+import bake_kit as K  # noqa: E402
+K.scene = bpy.context.scene
+NOT_BAKED = ('dial_needle', 'screen_main', 'screen_status', 'screen_nav', 'screen_log', 'alarm_lamp')
+for o in K.scene.objects:
+    if o.type == 'MESH' and o.data.materials and o.data.materials[0] and o.data.materials[0].name == 'glass':
+        o.hide_render = True
+baked = [o for o in K.prepare_meshes() if o.name not in NOT_BAKED and not o.hide_render]
+for o in baked:
+    o['unwrap'] = True
+AO_OUT = os.path.join(os.path.dirname(os.path.abspath(OUT)), 'kestrel', 'cockpit_ao.png')
+K.ao_map(baked, 'cockpit_ao', 1024, 128, AO_OUT, distance=0.35)
+for o in K.scene.objects:
+    o.hide_render = False
+for ob in baked:
+    for slot in ob.material_slots:
+        if slot.material and slot.material.node_tree:
+            for name in ('LM', 'LMUV'):
+                n = slot.material.node_tree.nodes.get(name)
+                if n:
+                    slot.material.node_tree.nodes.remove(n)
+print('cockpit: occlusion', AO_OUT, len(baked), 'parts')
 kit.export(OUT)
 print('cockpit: model', OUT, 'atlas items', len(items))
 

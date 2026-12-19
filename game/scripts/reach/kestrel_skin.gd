@@ -29,6 +29,9 @@ const SKIN := {
 }
 
 static var _made := {}
+## The cockpit's baked occlusion (art/godot/kestrel_cockpit.py), on the
+## second UV set of every part that has one.
+const AO := "res://art/kestrel/cockpit_ao.png"
 
 static func apply(root: Node) -> void:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
@@ -43,11 +46,13 @@ static func apply(root: Node) -> void:
 				key = "cockpit_" + key
 			if not SKIN.has(key):
 				continue
-			if not _made.has(key):
-				_made[key] = _material(SKIN[key])
-			mi.set_surface_override_material(i, _made[key])
+			var ao: bool = mi.mesh.surface_get_format(i) & Mesh.ARRAY_FORMAT_TEX_UV2 and ResourceLoader.exists(AO)
+			var made := key + ("/ao" if ao else "")
+			if not _made.has(made):
+				_made[made] = _material(SKIN[key], ao)
+			mi.set_surface_override_material(i, _made[made])
 
-static func _material(spec: Array) -> StandardMaterial3D:
+static func _material(spec: Array, ao := false) -> StandardMaterial3D:
 	var id: String = spec[0]
 	var m := StandardMaterial3D.new()
 	m.resource_name = "kestrel_" + id
@@ -63,4 +68,11 @@ static func _material(spec: Array) -> StandardMaterial3D:
 	m.uv1_triplanar_sharpness = 2.0
 	m.uv1_scale = Vector3.ONE * float(spec[3])
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if ao:
+		m.ao_enabled = true
+		m.ao_texture = load(AO)
+		m.ao_on_uv2 = true
+		# Mostly the sky's light it takes away; a little of the sun's and
+		# the lamps', as a corner shades a direct light too.
+		m.ao_light_affect = 0.4
 	return m

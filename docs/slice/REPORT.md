@@ -268,6 +268,9 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
   - No shader compiles after loading, in either place.
 - **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
 
+**The Kestrel's cockpit, shaded into its corners (2026-12-19, night).** The cockpit is lit live: the Lantern swings through the canopy as she turns, plus the two cabin lamps. Live light gave no darkening where parts meet, so the panels and bezels looked pasted on. Its occlusion is now baked in Cycles (`art/godot/kestrel_cockpit.py`, with `bake_kit.ao_map`): the darkening into every corner, under the glareshield, and round each key, switch and bezel, on a second UV set in one 1K map. `KestrelSkin` lays it under the scans: it takes most of the sky's light there and a little of the direct light. The moving needle and the screens aren't baked, and the dial's glass is hidden from the rays. `after/cockpit-occlusion-before-after.jpg` shows the lower panel before (top) and after (bottom).
+- **Measured:** 205 to 212 fps uncapped in the seat against 206 to 214 without: no measurable cost. No new compile when boarding. The lift-off and cockpit-wake checks pass.
+
 **Renn's cove, carved (2026-12-19, night).** The wall behind Renn's camp, the first ground you stand on at Verdance, was 104 boulders stacked in four rings, and it read as big faceted blocks. It's now one carved wall of dark, wet sandstone, built with the method used for Hearth's valley cliffs (`art/godot/reach_sites.py`). It has rounded buttresses between gullies, beds stepping back in worn ledges, joints, black streaks under the ledges, algae either side of the falls, and moss and the jungle floor over the top. The cove steps down to the ground at both ends. In its middle the falls come over a lip 12.6 m up, through a gorge worn smooth, in front of a back wall the spray has undercut, into the pool. The water, pool, spray and roar were moved to the new lip. `after/renn-cove-before-after.jpg` shows the same evening view before (left) and after (right); `after/renn-cove-rain.jpg` shows it in the midday shower.
 - **Measured:** 293 to 305 fps uncapped against 306 to 318 for the old wall, from the same view: about 0.13 ms a frame, for 26 000 more triangles and four more draws. Its material is the valley cliffs', already warmed at load. The Verdance landing and the full story run pass.
 
@@ -360,7 +363,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
 
 ## Still unfinished, looking at it honestly
 
-- **The Kestrel.** The windscreen is now two panes and a centre post, with glass that catches the light (above). The rest of the cockpit has scanned materials but its old shape and lighting. The canopy's inside was painted almost black (0.15), so from the seat it was a featureless curve. It's now a mid-grey painted metal, which reads as a surface (`after/cockpit-headliner-40s.png`, against `after/cockpit-90s.png`). The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
+- **The Kestrel.** The windscreen is now two panes and a centre post, with glass that catches the light, and the cockpit has baked occlusion (above). The rest of the cockpit has scanned materials but its old shape. The canopy's inside was painted almost black (0.15), so from the seat it was a featureless curve. It's now a mid-grey painted metal, which reads as a surface (`after/cockpit-headliner-40s.png`, against `after/cockpit-90s.png`). The exterior already wore scanned paint, heat tile and steel from an earlier pass; its shape is unchanged.
 - **First-sight stutter.** Seeing the crater from above for the first time stuttered once (133 ms). I looked for its cause:
   - `--unwarmed` lists any material in the live scene the warm-up never compiled: none through a two-minute launch;
   - `--longframes` (also `?longframes` on the web) logs frames over 50 ms: none after load, headless;
@@ -401,6 +404,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - The Wanderer: `wanderer-before-after.jpg` (before left, after right).
 - After the rain on Verdance, after only: `verdance-bow.jpg`.
 - Renn's cove: `renn-cove-before-after.jpg` (before left, after right) and `renn-cove-rain.jpg`.
+- The cockpit's occlusion: `cockpit-occlusion-before-after.jpg` (before top, after bottom).
 - The Kestrel's windscreen: `windscreen-before-after.jpg` (before top, after bottom) and `windscreen-sun.jpg`.
 
 ## Next production step
