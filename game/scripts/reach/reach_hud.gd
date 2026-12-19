@@ -41,6 +41,10 @@ var _hint_t := 0.0
 var _paint_t := 0.0
 var _help: Button
 var season: SeasonToast
+## A scene playing out (the waking): everything but the words and the
+## fades leaves the screen to the world, and comes back after.
+var cinema := false
+var _chrome: Control
 
 func _ready() -> void:
 	layer = 6
@@ -57,13 +61,17 @@ func _ready() -> void:
 	_visor.material = _visor_mat
 	_visor.visible = false
 	root.add_child(_visor)
+	_chrome = Control.new()
+	_chrome.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chrome.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_chrome)
 	_draw = Control.new()
 	_draw.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_draw.draw.connect(_paint)
-	root.add_child(_draw)
+	_chrome.add_child(_draw)
 	season = SeasonToast.new()
-	root.add_child(season)
+	_chrome.add_child(season)
 	# What E would do: a key, and the words.
 	_prompt_box = HBoxContainer.new()
 	_prompt_box.set_anchors_preset(Control.PRESET_CENTER)
@@ -73,7 +81,7 @@ func _ready() -> void:
 	_prompt_box.add_theme_constant_override("separation", 10)
 	_prompt_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_prompt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_prompt_box)
+	_chrome.add_child(_prompt_box)
 	var cap := PanelContainer.new()
 	cap.add_theme_stylebox_override("panel", ReachStyle.keycap())
 	_prompt_box.add_child(cap)
@@ -97,7 +105,7 @@ func _ready() -> void:
 	_card.offset_top = 214
 	_card.offset_right = 400
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_card)
+	_chrome.add_child(_card)
 	var ch := HBoxContainer.new()
 	ch.add_theme_constant_override("separation", 12)
 	_card.add_child(ch)
@@ -116,7 +124,7 @@ func _ready() -> void:
 	_plaque.custom_minimum_size = Vector2(540, 0)
 	_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plaque.visible = false
-	root.add_child(_plaque)
+	_chrome.add_child(_plaque)
 	var pv := VBoxContainer.new()
 	pv.add_theme_constant_override("separation", 8)
 	_plaque.add_child(pv)
@@ -141,7 +149,7 @@ func _ready() -> void:
 	_goal.add_theme_stylebox_override("panel", gs)
 	_goal.position = Vector2(26, 24)
 	_goal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_goal)
+	_chrome.add_child(_goal)
 	var gv := VBoxContainer.new()
 	gv.add_theme_constant_override("separation", 1)
 	_goal.add_child(gv)
@@ -181,7 +189,7 @@ func _ready() -> void:
 	_help.offset_right = -24
 	_help.offset_top = 22
 	_help.pressed.connect(func(): Hud.pause(true))
-	root.add_child(_help)
+	_chrome.add_child(_help)
 	var hk := PanelContainer.new()
 	hk.add_theme_stylebox_override("panel", ReachStyle.keycap())
 	var hkl := ReachStyle.label("H", 12, ReachStyle.CHARCOAL, true)
@@ -192,7 +200,7 @@ func _ready() -> void:
 	hk.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	hk.offset_right = -132
 	hk.offset_top = 27
-	root.add_child(hk)
+	_chrome.add_child(hk)
 	# Arriving somewhere: its name, large, at the top.
 	_place = VBoxContainer.new()
 	_place.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -201,7 +209,7 @@ func _ready() -> void:
 	_place.alignment = BoxContainer.ALIGNMENT_CENTER
 	_place.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place.modulate.a = 0.0
-	root.add_child(_place)
+	_chrome.add_child(_place)
 	_place_sub = ReachStyle.label("", 12, ReachStyle.EMBER, true)
 	_place_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place.add_child(_place_sub)
@@ -224,7 +232,7 @@ func _ready() -> void:
 	_race.offset_top = 64
 	_race.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shadow(_race)
-	root.add_child(_race)
+	_chrome.add_child(_race)
 	# Near the Nadir: the loop's clock racing, and by how much (dilation).
 	_slow = ReachStyle.title("", 26, Color("#ffd9a0"))
 	_slow.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -233,7 +241,7 @@ func _ready() -> void:
 	_slow.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shadow(_slow)
 	_slow.visible = false
-	root.add_child(_slow)
+	_chrome.add_child(_slow)
 	# The last photograph, top right (P).
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel", ReachStyle.panel(4))
@@ -243,7 +251,7 @@ func _ready() -> void:
 	frame.offset_top = 24
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.visible = false
-	root.add_child(frame)
+	_chrome.add_child(frame)
 	var v := VBoxContainer.new()
 	frame.add_child(v)
 	_photo = TextureRect.new()
@@ -262,7 +270,7 @@ func _ready() -> void:
 	_hint.add_theme_constant_override("separation", 8)
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.modulate.a = 0.0
-	root.add_child(_hint)
+	_chrome.add_child(_hint)
 	_flash = ColorRect.new()
 	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -483,7 +491,16 @@ func underwater(on: bool) -> void:
 	if _under:
 		_under.visible = on
 
+## Into a scene at once (no fade out: it is hidden before the first frame).
+func cinema_now() -> void:
+	cinema = true
+	if _chrome:
+		_chrome.modulate.a = 0.0
+		_chrome.visible = false
+
 func _process(dt: float) -> void:
+	_chrome.modulate.a = move_toward(_chrome.modulate.a, 0.0 if cinema else 1.0, dt * (4.0 if cinema else 1.2))
+	_chrome.visible = _chrome.modulate.a > 0.001
 	_card_t -= dt
 	var show := clampf(_card_t * 2.0, 0.0, 1.0)
 	_card.modulate.a = show

@@ -249,6 +249,32 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Two stalls found and fixed:** a 135 ms frame on the impact (Mara's caption's letters being made the first time they're drawn), and another on the stone's first frame (its materials compiling). Both are now prepared behind the shut eyelids.
 - **A real bug fixed:** the storm's warm-up drew full-size smoke puffs in front of the camera, which hung in the sky as grey blobs. It also affected the 8:00 storm.
 
+**The opening's stone, remade (2026-12-19, later).** You called the first stone the least real thing in the game. `after/opening-meteor.jpg` shows what it was: a lit ball on a cone, then a flat orange dome. `after/opening-impact.jpg` shows what it is now, four frames from the final build: the stone coming in beside the tower, the fire burst at the landing, the dust cap rolling up behind the well, and the column standing over the village.
+- **The cloud is a fluid simulation.** `art/godot/impact_flipbook.py` runs a Mantaflow fire-and-smoke ground burst in Blender, renders 64 frames of it in Cycles, and packs them into one 8 × 8 sheet (2048², lossless; block compression broke thin dust into coloured speckle). It plays once on a camera-facing card, slower for bigger stones. The dust takes the light of the hour it lands in. The fire keeps its own light.
+- **The stone itself:**
+  - a white-hot head stretched along its motion, with a green rim and an orange glare;
+  - sparks shed behind it;
+  - a short glowing wake that fades within a second;
+  - a smoke train that drifts with the wind and hangs for about 25 s.
+- **What it leaves:**
+  - glowing rocks thrown out of the hole, which arc under Hearthstone's own gravity and cool from orange to black as they fall;
+  - a scorched, cracked bed of embers;
+  - the starstone.
+- **The waking was rewritten.** It used to stop dead at each pose. Now one smooth path runs through them. The stone lands where you can see it (the landing spot is checked for line of sight from a sitting eye). Your head turns to it and holds on the rising cloud for about four seconds, then you sit up to the fire. The boom and the jolt arrive at the speed of sound, and the HUD stays hidden until you are standing.
+- **Measured** in Chrome on this Mac (Apple M4, Metal through ANGLE, 1280×720), on the final build:
+  - 60 fps through the whole waking;
+  - over three landings, one frame of 34 ms, all others 16–17 ms;
+  - VRAM 325 MB, up from 309 MB (the lossless sheet).
+  - The sheet streams with the Reach's part of the download, not the first one.
+- **What the 40–67 ms frames were.** I traced them in Chrome (WebGL shader compiles hooked):
+  - The glare's material was compiled again at every landing: the warm-up's copy had been freed, and its shader with it. The warm-up's materials are now kept.
+  - The stone's moving point light reached materials no point light had touched, and each compiled a lit copy of its shader there and then (17 as one stone came down by the rim). The falling, flash and crater lights are gone. The head, glare, ember bed and screen flash carry the light instead.
+  - The giant planet's light first switches on at dawn, during the waking. It is a second sunlight, so every visible material compiled its lit variant then. The load's warm-up now runs with both suns on.
+  - The stones' materials are now warmed both in the fire's light and out of all light.
+  - The crater's rock is built while the world loads; on the first landing, building it cost 40 ms of script.
+  - After all of that, the waking compiles 2 shaders instead of 17 or more.
+- **Checks:** the first morning, the falling stones, the core loop and sleeping by the fire all pass.
+
 **People (2026-12-19).** Skin was the models' stock material: one hard edge where light met shadow, which reads as plastic up close. It now has wrapped light (the browser's stand-in for light scattering under skin, so a shadow on a cheek is a soft blush), a faint sheen at the silhouette, and a dull, broken highlight. Eyes are wet and glossy, with a sclera that no longer glows. See `after/mara-skin-before-after.jpg` (old left, new right). The faces are still Quaternius's stylised base characters (CC0). Realistic people need scanned or sculpted heads, and that is the largest gap left.
 
 **Real people (2026-12-19, later).** The Reach's and Home's people are now photographed humans: Microsoft's Rocketbox avatars (MIT, 2020), whose skin, faces, hair and clothes are photo textures on 80-bone rigs with the ARKit face shapes. See `after/people-before-after.jpg`: Mara before (Quaternius's stylised base character) and after.
@@ -330,6 +356,7 @@ The before shots are in `docs/slice/before/` and the after shots in `docs/slice/
 The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - `liftcar-25s`: the Slope's lift car before and after the bake fix.
 - The Last House, after only: `lasthouse-opening-22s`, `lasthouse-room-25s`, `lasthouse-hall-25s`, `lasthouse-cellar-25s` and `lasthouse-goodbye-13s`.
+- The opening's stone: `opening-meteor.jpg` (before) and `opening-impact.jpg` (after).
 
 ## Next production step
 

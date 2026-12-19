@@ -111,19 +111,25 @@ func morning(first: bool) -> void:
 	await get_tree().process_frame
 	var stand_eye := ex.camera.global_transform
 	var stand_look := -stand_eye.basis.z
-	# Held on the tower and the sky while the lids open, then the turn to the
-	# fire: the view is not the campfire until you have sat up to it.
-	# (Held on the sky a little longer since 2026-12-19: long enough to see
-	# the first stone come down.)
+	# Held on the tower and the sky while the lids open and the first stone
+	# comes down beside it; the head turns a little after it to the cloud,
+	# then you sit up to the fire, find Mara, and stand. One smooth path
+	# through the poses (it stopped dead at each before 2026-12-19).
+	var land_at := lie_at + up_sky.rotated(_up, 0.36) * 60.0
+	var to_land := (land_at - lie_at).normalized()
+	var watch := (up_sky * 0.55 + (to_land - _up * to_land.dot(_up)).normalized() * 0.45 + _up * 0.08).normalized()
 	_keys = [
-		[0.00, _pose(lie_at, up_sky, 0.0)],
-		[0.42, _pose(lie_at, up_sky, 0.10)],
-		[0.55, _pose(sit_at, to_fire, -0.05)],
-		[0.67, _pose(sit_at, to_fire, 0.02)],
-		[0.77, _pose(sit_at, to_mara, 0.0)],
-		[0.93, _pose(stand_at + _up * 1.62, stand_look, 0.0)],
-		[1.00, stand_eye],
+		[0.00, lie_at, up_sky, 0.0],
+		[0.15, lie_at, up_sky, 0.02],
+		[0.25, lie_at + _up * 0.35, watch, 0.06],
+		[0.50, lie_at + _up * 0.45, watch, 0.04],
+		[0.62, sit_at, to_fire, -0.04],
+		[0.70, sit_at, to_fire, 0.0],
+		[0.80, sit_at + _up * 0.05, to_mara, 0.0],
+		[0.93, stand_at + _up * 1.62, stand_look, 0.0],
+		[1.00, stand_eye.origin, stand_look, 0.0],
 	]
+	_final = stand_eye
 	# The camera you wake through.
 	cam = Camera3D.new()
 	cam.fov = 72.0
@@ -148,11 +154,13 @@ func morning(first: bool) -> void:
 	_set_lid(1.0)
 	_overlay.visible = true
 	# The morning's black is the eyelids, not the HUD's fade: give the fade
-	# back so the first thing that opens is the sky.
+	# back so the first thing that opens is the sky. Nothing of the HUD's
+	# over it but words until you are on your feet.
 	if reach.hud:
 		reach.hud.fade_to(Color(0, 0, 0, 0), 0.5)
+		reach.hud.cinema_now()
 	# The music of waking, quiet under the fire.
-	var total := 9.2 if first else 8.2
+	var total := 14.5 if first else 13.0
 	var tw := create_tween()
 	tw.tween_property(self, "p", 1.0, total).set_trans(Tween.TRANS_LINEAR)
 	var fe := create_tween()
@@ -186,21 +194,36 @@ func _herald(fire: Transform3D, pad: Vector3, sky: Vector3) -> void:
 	if not storm._warmed:
 		storm._warm()
 	if reach.hud:
-		reach.hud.caption(MARA_UP, 0.2)
+		reach.hud.caption(MARA_UP, 0.05)
 	await get_tree().create_timer(0.2).timeout
 	if _done or not is_instance_valid(storm):
 		return
-	var land := storm.herald(eye, ahead, 95.0, 2.4, 2.4)
+	var dist := 95.0
+	var land := storm.herald(eye, ahead, dist, 2.4, 3.6)
+	# The head turns after it, to where it really comes down.
+	if storm.last_herald != Vector3.ZERO and _keys.size() > 3:
+		var lie: Vector3 = (_keys[0] as Array)[1]
+		var to := storm.last_herald + _up * 14.0 - lie
+		var sky_dir: Vector3 = (_keys[0] as Array)[2]
+		var w := (sky_dir * 0.35 + to.normalized() * 0.65).normalized()
+		(_keys[2] as Array)[2] = w
+		(_keys[3] as Array)[2] = (w + to.normalized() * 0.15).normalized()
 	await get_tree().create_timer(land).timeout
-	_shake = 1.0
+	# The light is at once; the sound and the ground's jump come after it,
+	# at the speed of sound (a sixth of a second at fifty metres).
 	if reach.hud:
-		reach.hud.flash(Color(1.0, 0.74, 0.46), 0.35, 0.03, 0.6)
+		reach.hud.flash(Color(1.0, 0.93, 0.84), 0.16, 0.02, 0.35)
+	var heard := eye.distance_to(storm.last_herald) if storm.last_herald != Vector3.ZERO else dist
+	await get_tree().create_timer(heard / 343.0).timeout
+	_shake = 1.0
+	await get_tree().create_timer(0.9).timeout
+	if reach.hud and not _done:
 		reach.hud.caption(MARA_UP, 4.5)
-	await get_tree().create_timer(1.3).timeout
+	await get_tree().create_timer(1.2).timeout
 	if _done or not is_instance_valid(storm):
 		return
 	storm.herald(eye, sky.rotated(_up, -0.7), 320.0, 2.2, 1.3)
-	await get_tree().create_timer(1.1).timeout
+	await get_tree().create_timer(1.6).timeout
 	if _done or not is_instance_valid(storm):
 		return
 	storm.herald(eye, -pad.rotated(_up, 0.9), 260.0, 2.0, 1.2)
@@ -222,6 +245,8 @@ func _hand_over() -> void:
 		return
 	_done = true
 	_set_lid(0.0)
+	if reach.hud:
+		reach.hud.cinema = false
 	if is_instance_valid(cam):
 		cam.queue_free()
 	var ex: Explorer = reach.player
@@ -242,22 +267,54 @@ func _pose(at: Vector3, look: Vector3, roll: float) -> Transform3D:
 	return Transform3D(b, at)
 
 ## The path, with breathing: still while lying, more as you sit and stand.
+## Keys are [when, where, looking, roll]; between them a Hermite curve
+## through each (the pace carries through a key, it does not stop there
+## unless the next pose is the same), and the last is the player's own eye.
+var _final := Transform3D.IDENTITY
 func _at(q: float) -> Transform3D:
 	if _keys.is_empty():
 		return Transform3D.IDENTITY
+	if q >= 1.0 and _final != Transform3D.IDENTITY:
+		return _final
+	var n := _keys.size()
 	var i := 0
-	while i < _keys.size() - 2 and q > float((_keys[i + 1] as Array)[0]):
+	while i < n - 2 and q > float((_keys[i + 1] as Array)[0]):
 		i += 1
-	var a: Array = _keys[i]
-	var b: Array = _keys[i + 1]
-	var span := float(b[0]) - float(a[0])
-	var k := 0.0 if span <= 0.0 else clampf((q - float(a[0])) / span, 0.0, 1.0)
-	k = k * k * (3.0 - 2.0 * k)
-	var xf: Transform3D = (a[1] as Transform3D).interpolate_with(b[1], k)
+	var k0: Array = _keys[maxi(i - 1, 0)]
+	var k1: Array = _keys[i]
+	var k2: Array = _keys[i + 1]
+	var k3: Array = _keys[mini(i + 2, n - 1)]
+	var t1 := float(k1[0])
+	var t2 := float(k2[0])
+	var span := maxf(t2 - t1, 0.0001)
+	var u := clampf((q - t1) / span, 0.0, 1.0)
+	var pos := _hermite(k0, k1, k2, k3, 1, u, span)
+	var look := (_hermite(k0, k1, k2, k3, 2, u, span) as Vector3).normalized()
+	var roll := lerpf(float(k1[3]), float(k2[3]), u * u * (3.0 - 2.0 * u))
+	var xf := _pose(pos, look, roll)
+	# The last stretch eases into the player's own camera exactly.
+	if i == n - 2 and _final != Transform3D.IDENTITY:
+		xf = xf.interpolate_with(_final, smoothstep(0.6, 1.0, u))
 	var sway := sin(_t * 1.7) * 0.004 + sin(_t * 0.61) * 0.002
 	var lift := sin(_t * 1.7) * (0.003 + q * 0.004)
 	xf.origin += _up * lift + xf.basis.x * sway
 	return xf
+
+func _hermite(k0: Array, k1: Array, k2: Array, k3: Array, f: int, u: float, span: float) -> Vector3:
+	var p0: Vector3 = k0[f]
+	var p1: Vector3 = k1[f]
+	var p2: Vector3 = k2[f]
+	var p3: Vector3 = k3[f]
+	var m1 := (p2 - p0) / maxf(float(k2[0]) - float(k0[0]), 0.0001) * span
+	var m2 := (p3 - p1) / maxf(float(k3[0]) - float(k1[0]), 0.0001) * span
+	# A pose held (the same as the one before or after) is a stop.
+	if p1.is_equal_approx(p0):
+		m1 = Vector3.ZERO
+	if p2.is_equal_approx(p3):
+		m2 = Vector3.ZERO
+	var u2 := u * u
+	var u3 := u2 * u
+	return (2.0 * u3 - 3.0 * u2 + 1.0) * p1 + (u3 - 2.0 * u2 + u) * m1 + (-2.0 * u3 + 3.0 * u2) * p2 + (u3 - u2) * m2
 
 func _process(dt: float) -> void:
 	_t += dt

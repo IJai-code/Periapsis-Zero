@@ -261,10 +261,15 @@ func _next_goal() -> String:
 		return "Walk under your ship and press E at the hatch to climb in"
 	return "Walk to the lift at the foot of the tower and press E to ride up to your ship"
 
+## Both suns on, whatever the hour, while shaders are being warmed (see
+## _giantshine).
+var warming := false
+
 ## A few frames from the tower, behind the black of the morning, so every
 ## material the lift-off will show (the valley, the sky, the air of the
 ## other worlds, the dust on the deck) is compiled before it matters.
 func _prewarm() -> void:
+	warming = true
 	var t_warm := Time.get_ticks_msec()
 	var v: Village = (planets["hearthstone"] as Planet).sites[0]
 	var xf := v.ship_rest
@@ -320,6 +325,7 @@ func _prewarm() -> void:
 	for key in planets:
 		(planets[key] as Planet).prepare()
 	ship.rehearse(false)
+	warming = false
 	# Its own timer may have freed it already: the load can outlast its life
 	# on a slow machine, and in a release build touching it then kills the
 	# engine outright (the page sits frozen on a full bar).
@@ -921,7 +927,7 @@ func _process(_dt: float) -> void:
 		var up := (cam.global_position - system.ruling().node.position).normalized()
 		lit = smoothstep(-0.1, 0.06, up.dot(-dir))
 	sun.light_energy = 1.6 * power * lit
-	sun.visible = lit > 0.001
+	sun.visible = lit > 0.001 or warming
 	# The world under your feet is lit every frame (it is what you are
 	# standing on). The others are seen from far off, where the Lantern's
 	# direction drifts by a degree over minutes: ten times a second is
@@ -1030,7 +1036,10 @@ func _giantshine(cam: Camera3D) -> void:
 	var to_sun := (system.world("lantern") - cam.global_position).normalized()
 	var lit := clampf((1.0 - to_sun.dot(giant_dir)) * 0.5, 0.0, 1.0)
 	giantshine.light_energy = 0.6 * lit * lit
-	giantshine.visible = giantshine.light_energy > 0.01
+	# (On through the warm-up whatever the hour: a second sunlight is
+	# another pass with its own shaders, and switched on first at dawn it
+	# compiled seventeen of them in half a second of the waking, 2026-12-19.)
+	giantshine.visible = giantshine.light_energy > 0.01 or warming
 	if giantshine.visible:
 		var up := Vector3.UP if absf(giant_dir.y) < 0.95 else Vector3.RIGHT
 		giantshine.global_transform = Transform3D(Basis.looking_at(-giant_dir, up), Vector3.ZERO)
@@ -1229,6 +1238,24 @@ func _start_player() -> void:
 		elif beat == "ashpit":
 			# On Ashfall, a few steps from a pit of sinking ash, looking at it.
 			_beat_ashpit.call_deferred()
+		elif beat.begins_with("impactview:"):
+			# Standing, facing past the launch tower (turned <radians>), a
+			# stone landing <metres> off: impactview:<metres>[:<turn>].
+			var q2 := beat.split(":")
+			get_tree().create_timer(1.0).timeout.connect(func():
+				for w in get_tree().get_nodes_in_group("wake"):
+					w.skip()
+				var st: MeteorStorm = (planets["hearthstone"] as Planet).find_children("*", "MeteorStorm", false, false)[0]
+				st._warm()
+				var v: Village = (planets["hearthstone"] as Planet).sites[0]
+				var c: Vector3 = (planets["hearthstone"] as Node3D).global_position
+				var eye := player.camera.global_position
+				var up := (eye - c).normalized()
+				var to := v.tower.global_position - eye
+				to = (to - up * to.dot(up)).normalized().rotated(up, float(q2[2]) if q2.size() > 2 else 0.4)
+				player.place(Transform3D(player.global_basis, player.global_position), to)
+				var at := st._ground((eye + to * float(q2[1]) - c).normalized())
+				get_tree().create_timer(2.0).timeout.connect(func(): st._impact(at, (at - c).normalized(), 2.4)))
 		elif beat == "ground":
 			# Looking at the ground at your feet, for judging it close up.
 			player._pitch = -1.0
@@ -2436,7 +2463,9 @@ func _wake_test() -> void:
 	var star_off: int = off.call(star)
 	var ship_off: int = off.call(ship_at)
 	var fire_off: int = off.call(fire_at)
-	await get_tree().create_timer(9.4).timeout
+	# (The first morning is 14.5 s since 2026-12-19: it holds on the first
+	# stone's cloud before you sit up.)
+	await get_tree().create_timer(14.2).timeout
 	var handed := player.enabled and not is_instance_valid(w)
 	var stood := player.global_position.distance_to(campfire.global_position)
 	Report.line("WAKETEST star %d ship %d fire %d at %.0f s, star above %.1f blocked %s, handed %s, stood %.1f m from the fire" % [star_off, ship_off, fire_off, began, star_up, blocked, handed, stood])
