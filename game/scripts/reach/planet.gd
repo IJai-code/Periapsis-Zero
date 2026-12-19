@@ -87,7 +87,9 @@ func _ready() -> void:
 				m.set_shader_parameter("macro_map", load("res://art/ground/grass_aerial.jpg"))
 				m.set_shader_parameter("macro_scale", 1.0 / 15.0)
 				m.set_shader_parameter("macro_mix", 0.75)
-	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4], "phantom": [Color(0.72, 0.48, 1.0), 0.75]}
+	# Ashfall's are lava. The Phantom had glowing violet ones too: cold,
+	# airless rock has nothing to glow with (2026-12-19).
+	var vein := {"ashfall": [Color(1.0, 0.36, 0.08), 1.4]}
 	if vein.has(body.key):
 		for m: ShaderMaterial in [_near_mat, _far_mat]:
 			m.set_shader_parameter("vein_color", vein[body.key][0])

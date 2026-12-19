@@ -988,6 +988,24 @@ func _process(_dt: float) -> void:
 		var r := system.ruling().radius
 		var shade := smoothstep(-r * 0.05, r * 0.05, behind) * (1.0 - smoothstep(r * 0.97, r * 1.04, off_line))
 		lit = maxf(lit, 1.0 - shade)
+	# How much of the Lantern's disc the world you are on (or near) hides,
+	# from the two spheres as the camera sees them; and whether there is
+	# air over you to drown the corona when it is hidden.
+	if lantern and cam:
+		var seen := 1.0
+		var bare := 0.0
+		var rb := system.ruling()
+		if rb and rb.key != "lantern":
+			var rc := cam.global_position - rb.node.position
+			var dist := maxf(rc.length(), rb.radius)
+			var ts := star - cam.global_position
+			var rho := asin(clampf(ReachSystem.STAR_RADIUS / maxf(ts.length(), ReachSystem.STAR_RADIUS), 0.0, 1.0))
+			var alpha := asin(clampf(rb.radius / dist, 0.0, 1.0))
+			var theta := acos(clampf(ts.normalized().dot(-rc.normalized()), -1.0, 1.0))
+			seen = smoothstep(alpha - rho, alpha + rho, theta)
+			bare = 1.0 if rb.atmo <= 0.0 or dist > rb.radius + rb.atmo else 0.0
+		lantern.seen = seen
+		lantern.bare = bare
 	var through := _sunlight(cam, dir)
 	sun.light_color = Color(through.r, through.g, through.b)
 	sun.light_energy = 1.6 * power * lit * through.a
@@ -4295,10 +4313,28 @@ func _place_view() -> void:
 			system.running = false
 		system.switch(key)
 		system.place()
+		# <bearing> may be "sun" (toward the Lantern, or "sun<degrees>" from
+		# it), and <place> may end
+		# in ~<metres>: stand that far back from it along the ground (less
+		# than 0: that far ahead).
 		var pll: Planet = planets[key]
-		var xf := pll.global_transform * Worlds.place(b, parts[2])
+		var pn := parts[2].get_slice("~", 0)
+		var back := float(parts[2].get_slice("~", 1)) if "~" in parts[2] else 0.0
+		var xf := pll.global_transform * Worlds.place(b, pn)
 		var upl := xf.basis.y.normalized()
-		var ahead := (-xf.basis.z).normalized().rotated(upl, deg_to_rad(float(parts[3])))
+		var ahead := (-xf.basis.z).normalized()
+		if parts[3].begins_with("sun"):
+			var ts := system.world("lantern") - xf.origin
+			ahead = (ts - upl * ts.dot(upl)).normalized().rotated(upl, deg_to_rad(float(parts[3].trim_prefix("sun"))))
+		else:
+			ahead = ahead.rotated(upl, deg_to_rad(float(parts[3])))
+		if back != 0.0:
+			var c := pll.global_position
+			var dl := (xf.origin - c).normalized().rotated(upl.cross(ahead).normalized(), -back / b.radius)
+			var local := pll.global_transform.basis.inverse() * dl
+			upl = dl
+			ahead = (ahead - upl * ahead.dot(upl)).normalized()
+			xf.origin = c + dl * (b.radius + Worlds.height(key, local.normalized(), b.radius))
 		_view_cam.fov = 70.0
 		_view_cam.global_position = xf.origin + upl * 1.7
 		_view_cam.look_at(_view_cam.global_position + ahead + upl * tan(deg_to_rad(float(parts[4]))), upl)

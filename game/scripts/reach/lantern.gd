@@ -8,6 +8,12 @@ var sphere: MeshInstance3D
 var corona: MeshInstance3D
 var _mat: ShaderMaterial
 var _cor_mat: ShaderMaterial
+## How much of the disc is in view from the camera (Reach sets it), and
+## whether there is air over the camera to drown the corona (0) or none (1).
+var seen := 1.0
+var bare := 0.0
+var _seen_set := 1.0
+var _bare_set := 0.0
 var heat := 0.0
 var flicker := 0.0
 var collapse := 0.0
@@ -98,4 +104,9 @@ func _process(dt: float) -> void:
 	_mat.set_shader_parameter("flicker", flicker)
 	_mat.set_shader_parameter("power", 1.0 + collapse * 4.0)
 	_cor_mat.set_shader_parameter("power", power * (1.0 + collapse * 3.0))
+	if absf(seen - _seen_set) > 0.002 or absf(bare - _bare_set) > 0.002:
+		_seen_set = seen
+		_bare_set = bare
+		_cor_mat.set_shader_parameter("glare", seen)
+		_cor_mat.set_shader_parameter("streamers", bare * (1.0 - seen))
 	_cor_mat.set_shader_parameter("color", Color(1.0, 0.7, 0.4).lerp(Color(0.6, 0.85, 1.0), collapse))

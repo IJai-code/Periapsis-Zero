@@ -24,12 +24,20 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 p = lpos * 9.0;
-	float cells = noise(p + TIME * 0.15) * 0.6 + noise(p * 2.3 - TIME * 0.22) * 0.4;
-	float centre = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 hot = mix(vec3(1.0, 0.82, 0.55), vec3(1.0, 0.42, 0.18), heat);
-	vec3 cool = mix(vec3(1.0, 0.45, 0.15), vec3(0.6, 0.12, 0.05), heat);
-	vec3 c = mix(cool, hot, smoothstep(0.35, 0.75, cells)) * (0.65 + 0.6 * pow(centre, 0.6));
+	// Limb darkening: toward the edge of the disc you see higher, cooler
+	// gas, so the edge is darker, and darker in blue than in red (the
+	// linear law I = 1 - u (1 - mu), u per channel after Neckel and Labs'
+	// solar measurements: about 45% of the centre at the edge in red, 20%
+	// in violet). The cells are the big convection pattern, faint (a few
+	// per cent), with bright faculae showing toward the limb as on the Sun.
+	// It was four times over white with no limb: a flat disc (2026-12-19).
+	vec3 p = lpos * 14.0;
+	float cells = noise(p + TIME * 0.06) * 0.6 + noise(p * 2.7 - TIME * 0.09) * 0.4;
+	float mu = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 limb = 1.0 - vec3(0.56, 0.7, 0.84) * (1.0 - mu);
+	vec3 hot = mix(vec3(1.0, 0.86, 0.66), vec3(1.0, 0.42, 0.18), heat);
+	float mottle = 1.0 + (cells - 0.5) * 0.08 + smoothstep(0.6, 0.85, cells) * 0.18 * (1.0 - mu);
+	vec3 c = hot * limb * mottle * 0.55;
 	// A dying star stutters slowly (a strobe would be hard to look at).
 	float fl = 1.0 - flicker * 0.3 * (0.5 + 0.5 * sin(TIME * 2.4) * sin(TIME * 0.9 + 1.0));
 	ALBEDO = c * 4.0 * power * fl;

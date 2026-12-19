@@ -51,8 +51,9 @@ func _ready() -> void:
 		"ashfall":
 			for k in 3:
 				_plume(k)
-		"phantom":
-			_aura(body.radius * 1.16, Color(0.62, 0.42, 1.0), 1.1, 0.35)
+		# The Phantom has no air and no glow round it: a shell of violet
+		# light here filled its black sky with a purple dome (2026-12-19).
+		# Its violet is in its stone and crystals.
 		"wanderer":
 			# The coma: its gas glows a soft green-cyan in sunlight, as in
 			# comets' photographs; three nuclei wide here.
