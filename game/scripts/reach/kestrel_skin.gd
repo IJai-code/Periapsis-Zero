@@ -18,6 +18,9 @@ const SKIN := {
 	"floor": ["DiamondPlate008C", Color(0.5, 0.5, 0.5), 0.8, 1.6],
 	"grate": ["DiamondPlate008C", Color(0.35, 0.35, 0.35), 0.8, 2.2],
 	"padding": ["Fabric030", Color(0.32, 0.3, 0.28), 0.0, 2.6],
+	# The roof's quilted lining: the same cloth in the light grey of an
+	# aircraft's headliner, so its pillows read in the light from the canopy.
+	"headliner": ["Fabric030", Color(0.62, 0.61, 0.58), 0.0, 3.2],
 	"harness": ["Fabric030", Color(0.5, 0.36, 0.18), 0.0, 4.0],
 	"rubber": ["Rubber004", Color(0.25, 0.25, 0.25), 0.0, 3.0],
 	"cable": ["Rubber004", Color(0.2, 0.2, 0.2), 0.0, 5.0],

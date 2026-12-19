@@ -59,7 +59,8 @@ func _ready() -> void:
 		return m
 	var named := {"screen_main": glow.call(Color(0.04, 0.1, 0.16), 1.0), "screen_status": glow.call(Color(0.03, 0.12, 0.06), 1.0),
 		"screen_nav": glow.call(Color(0.02, 0.06, 0.1), 1.0), "screen_log": glow.call(Color(0.06, 0.3, 0.14), 1.4),
-		"cabin_lamp": glow.call(Color(1.0, 0.7, 0.4), 2.4), "alarm_lamp": glow.call(Color(0.5, 0.06, 0.04), 1.0)}
+		"cabin_lamp": glow.call(Color(1.0, 0.7, 0.4), 2.4), "alarm_lamp": glow.call(Color(0.5, 0.06, 0.04), 1.0),
+		"dome_lamp": glow.call(Color(1.0, 0.86, 0.66), 0.8)}
 	for key in named:
 		var smi := cockpit.find_child(key, true, false) as MeshInstance3D
 		if smi:

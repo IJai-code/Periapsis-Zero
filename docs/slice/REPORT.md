@@ -209,6 +209,13 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Measured:** Hearth wake view, Chrome on this M4 Air: 60 fps, worst frame 16 ms, no stutters, 327 draws (was 323), 920k triangles (was 875k). The first download is unchanged at 47.6 MB.
 - All three scans are CC0 (polyhaven.com).
 
+**The Kestrel's ceiling (2026-12-19).** Before, the roof over the seat was the canopy's bare painted inside. It's now furnished the way real cockpits are (`after/cockpit-ceiling-40s.png`, against `after/cockpit-headliner-40s.png`). All of it is built in `art/godot/kestrel_cockpit.py` and read off the hull's own arch:
+- **Frames:** three bows across the roof, the widest framing the windscreen.
+- **Headliner:** a quilted lining between the frames, in a light grey scanned fabric (Fabric030, ambientCG, CC0).
+- **Overhead console:** printed into the same atlas as the dashboard. It has exterior-light switches, cabin temperature and fan knobs, two rows of circuit breakers (one popped), and guarded fire switches with their annunciators.
+- **Also:** two warm dome lights and a grab handle each side.
+- **Measured:** the seat view in Chrome on the M4 Air runs at 60 fps, worst frame 16 ms, no stutters, 189 draws. Nothing new to download: the model and atlas are the same files, rebuilt.
+
 ## What was played
 
 I haven't played the slice by hand from start to finish. These ran from a clean save:

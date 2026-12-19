@@ -484,6 +484,168 @@ for sx in (-1, 1):
 kit.box(m('harness'), (0, SEAT_Y + 0.18, 0.7), (0.46, 0.012, 0.05))
 kit.cylinder(m('metal'), (0, SEAT_Y + 0.19, 0.66), (0, SEAT_Y + 0.2, 0.74), 0.035, 16)
 
+# --- The ceiling: bows, quilted headliner, the overhead console ---------------------------------
+# The canopy's shell is the hull's (ships.py: `hood_at`, `arch`, 45 mm
+# thick); its inside is plain painted metal. A real cockpit's roof is
+# furnished: frames you can see, padding between them where heads go, and
+# the switches nobody needs in a hurry overhead. Everything here sits
+# inside the shell, read off the same arch.
+
+HOOD = [(0.85, 0.74, 0.84, 1.6), (1.4, 0.8, 0.84, 1.74), (2.4, 0.82, 0.85, 1.8), (3.6, 0.82, 0.86, 1.8),
+        (4.3, 0.8, 0.87, 1.75), (4.9, 0.74, 0.89, 1.54), (5.45, 0.6, 0.9, 1.24), (5.9, 0.42, 0.9, 1.0)]
+SHELL = 0.045
+
+
+def hood_at(y):
+    for a, b in zip(HOOD, HOOD[1:]):
+        if a[0] <= y <= b[0]:
+            t = (y - a[0]) / (b[0] - a[0])
+            return tuple(p + (q - p) * t for p, q in zip(a[1:], b[1:]))
+    return HOOD[-1][1:]
+
+
+def _arch(y, th):
+    hw, zb, za = hood_at(y)
+    e = 2.0 / 2.6
+    th = min(max(th, 0.0), 90.0)
+    return hw * math.cos(math.radians(th)) ** e, zb + (za - zb) * math.sin(math.radians(th)) ** e
+
+
+def roof(y, t, inset):
+    """A point `inset` metres inside the canopy's outer skin. t runs round
+    the arch from the right sill (0) over the crown (90) to the left (180)."""
+    side = 1.0 if t <= 90.0 else -1.0
+    th = t if t <= 90.0 else 180.0 - t
+    a, b = max(th - 0.5, 0.0), min(th + 0.5, 90.0)
+    x0, z0 = _arch(y, a)
+    x1, z1 = _arch(y, b)
+    x, z = _arch(y, th)
+    tx, tz = x1 - x0, z1 - z0
+    ln = math.hypot(tx, tz) or 1.0
+    nx, nz = -tz / ln, tx / ln               # inward
+    return V((side * (x + nx * inset), y, z + nz * inset))
+
+
+def bow(bm, y, t0, t1, width, depth, step=3.0):
+    """A frame across the roof at station y: a rectangular section swept
+    round the arch, its back on the shell."""
+    ts = [t0 + (t1 - t0) * k / max(1, round(abs(t1 - t0) / step)) for k in range(round(abs(t1 - t0) / step) + 1)]
+    rings = []
+    for t in ts:
+        ring = []
+        for dy, inset in ((-width / 2, SHELL - 0.004), (width / 2, SHELL - 0.004), (width / 2, SHELL + depth), (-width / 2, SHELL + depth)):
+            ring.append(bm.verts.new(roof(y + dy, t, inset)))
+        rings.append(ring)
+    new = []
+    for a, b in zip(rings, rings[1:]):
+        for i in range(4):
+            j = (i + 1) % 4
+            new.append(bm.faces.new((a[i], a[j], b[j], b[i])))
+    new.append(bm.faces.new(rings[0][::-1]))
+    new.append(bm.faces.new(rings[-1]))
+    bmesh.ops.recalc_face_normals(bm, faces=new)
+
+
+# The bows: one where the side windows begin and the overhead pane ends,
+# one over the pilot's head where the windows' post is, and the
+# windscreen's own arch, wider.
+bow(m('beam'), 3.0, 37.0, 143.0, 0.05, 0.04)
+bow(m('beam'), 3.4, 2.0, 178.0, 0.06, 0.045)
+bow(m('beam'), 4.2, 2.0, 178.0, 0.15, 0.05)
+# A keel along the crown between them, the console's spine.
+kit.box(m('beam'), (roof(3.2, 90.0, SHELL + 0.012).x, 3.2, roof(3.2, 90.0, SHELL + 0.012).z), (0.07, 0.42, 0.028))
+
+# The headliner: quilted pads between the frames, over the crown from the
+# top of one side window to the other. Pillowed squares about 11 cm across,
+# sewn down at their seams.
+pad = m('headliner')
+Y0, Y1, T0, T1 = 3.03, 4.12, 37.0, 143.0
+NY, NT = 44, 64
+CELL_Y, CELL_T = 4, 6
+grid = []
+for iy in range(NY + 1):
+    y = Y0 + (Y1 - Y0) * iy / NY
+    row = []
+    for it in range(NT + 1):
+        t = T0 + (T1 - T0) * it / NT
+        fy = (iy % CELL_Y) / CELL_Y
+        ft = (it % CELL_T) / CELL_T
+        puff = (math.sin(math.pi * fy) * math.sin(math.pi * ft)) ** 0.45
+        # Rolled edges where the pad meets the frames and the windows.
+        edge = min(iy / 2.0, (NY - iy) / 2.0, it / 2.0, (NT - it) / 2.0, 1.0)
+        row.append(pad.verts.new(roof(y, t, SHELL + 0.004 + 0.03 * puff * edge)))
+    grid.append(row)
+for iy in range(NY):
+    for it in range(NT):
+        pad.faces.new((grid[iy][it], grid[iy][it + 1], grid[iy + 1][it + 1], grid[iy + 1][it]))
+# Piping along the pads' sides, over the side windows' tops.
+for t in (T0, T1):
+    a, b = roof(Y0, t, SHELL + 0.01), roof(Y1, t, SHELL + 0.01)
+    kit.cylinder(m('headliner'), a, b, 0.012, 8)
+
+# The overhead console: a printed panel on the crown, in front of the
+# pilot's head and behind the windscreen's arch, parallel to the roof.
+OH_Y, OH_W, OH_H, OH_D = 3.84, 0.3, 0.6, 0.055
+crown_f, crown_b = roof(OH_Y + OH_H / 2, 90.0, SHELL), roof(OH_Y - OH_H / 2, 90.0, SHELL)
+slope = math.degrees(math.atan2(crown_b.z - crown_f.z, OH_H))
+oh_c = V((0.0, OH_Y, (crown_f.z + crown_b.z) / 2 - OH_D - 0.004))
+overhead = Face(oh_c, rx(90.0 - slope), OH_W, OH_H)
+overhead.plate(5)
+overhead.quad(0.0)
+kit.box(m('cockpit_paint'), overhead.at(0, 0, -OH_D / 2 - 0.001), (OH_W + 0.01, OH_D, OH_H + 0.01), overhead.rot)
+for u, v, w, h in ((0, OH_H / 2 - 0.006, OH_W, 0.012), (0, -OH_H / 2 + 0.006, OH_W, 0.012),
+                   (OH_W / 2 - 0.006, 0, 0.012, OH_H), (-OH_W / 2 + 0.006, 0, 0.012, OH_H)):
+    kit.box(m('anodized'), overhead.at(u, v, 0.004), (w, 0.008, h), overhead.rot)
+# (v runs toward the pilot's head, u to the right: read with the head
+# tipped back, the panel's top is the end nearest.)
+overhead.text(0, 0.272, 'OVERHEAD', 0.0078, INK_DIM)
+overhead.box_outline(0, 0.205, 0.27, 0.1)
+overhead.text(0, 0.243, 'EXTERIOR LIGHTS', 0.0068)
+for i, s in enumerate(('NAV', 'STROBE', 'FLOOD', 'LAND')):
+    toggle(overhead, -0.099 + i * 0.066, 0.19, s)
+overhead.box_outline(0, 0.075, 0.27, 0.13)
+overhead.text(0, 0.128, 'CABIN', 0.0068)
+knob(overhead, -0.075, 0.075, 0.013, 'TEMP', ticks=9, labels=['C', '', '', '', 'H'])
+knob(overhead, 0.0, 0.075, 0.013, 'FAN', ticks=5, labels=['0', '', '3'])
+toggle(overhead, 0.075, 0.07, 'DOME')
+overhead.box_outline(0, -0.065, 0.27, 0.12)
+overhead.text(0, -0.017, 'CIRCUIT BREAKERS', 0.0068)
+for r_, row in enumerate((('AVNX', 'NAV', 'COMM', 'SCOPE', 'LOG'), ('RCS', 'GEAR', 'HEAT', 'O2', 'PUMP'))):
+    for c_, s in enumerate(row):
+        u, v = -0.104 + c_ * 0.052, -0.05 - r_ * 0.045
+        at = overhead.at(u, v, 0.0)
+        n = overhead.normal()
+        kit.cylinder(m('metal_dark'), at, at + n * 0.004, 0.0085, 12)
+        kit.cylinder(m('anodized'), at + n * 0.004, at + n * (0.014 if (r_, c_) != (1, 3) else 0.022), 0.0055, 10)
+        overhead.text(u, v + 0.015, s, 0.0055, INK_DIM)
+        overhead.text(u, v - 0.0145, '5' if r_ == 0 else '10', 0.005, INK_DIM)
+overhead.box_outline(0, -0.215, 0.27, 0.13)
+overhead.text(0, -0.162, 'FIRE', 0.0068, RED)
+toggle(overhead, -0.06, -0.225, 'ENG', guard=True)
+toggle(overhead, 0.0, -0.225, 'BAY', guard=True)
+annunciator(overhead, 0.08, -0.205, 0.06, 0.026, 'EXT\nARMED', AMBER)
+annunciator(overhead, 0.08, -0.245, 0.06, 0.026, 'BTL\nLOW', AMBER)
+
+# Two dome lights in the roof either side of the console's back end, and a
+# map light on a stalk by each.
+dome = []
+for sx in (-1, 1):
+    at = roof(3.56, 90.0 + sx * 18.0, SHELL)
+    inward = (roof(3.56, 90.0 + sx * 18.0, SHELL + 0.1) - at).normalized()
+    kit.cylinder(m('metal_dark'), at, at + inward * 0.018, 0.05, 20)
+    dome.append((at + inward * 0.018, at + inward * 0.026))
+own('dome_lamp', 'lamp', lambda bm: [kit.cylinder(bm, a, b, 0.04, 20) for a, b in dome])
+
+# Grab handles on the roof either side, where a hand goes climbing in.
+for sx in (-1, 1):
+    t = 90.0 + sx * 34.0
+    ends = [roof(y, t, SHELL) for y in (3.12, 3.32)]
+    inward = (roof(3.22, t, SHELL + 0.1) - roof(3.22, t, SHELL)).normalized()
+    for e in ends:
+        kit.cylinder(m('anodized'), e, e + inward * 0.05, 0.009, 10)
+        kit.cylinder(m('metal_dark'), e, e + inward * 0.006, 0.02, 12)
+    kit.cylinder(m('rubber'), ends[0] + inward * 0.05, ends[1] + inward * 0.05, 0.014, 12)
+
 # --- Behind the seat: the well, the ladder, the back wall ----------------------------------------
 # The hatch (made by the game, hinged at y 1.0, 1.6 m long) opens into a
 # shaft from the belly (z -0.5) up to the floor; a striped rim round it.
@@ -531,7 +693,7 @@ for name, bm in mats.items():
     for mod in list(o.modifiers):
         o.modifiers.remove(mod)
     for p in o.data.polygons:
-        p.use_smooth = name in ('padding', 'rubber', 'extinguisher', 'cable', 'loom_ember', 'loom_ion', 'pipe_steel', 'metal')
+        p.use_smooth = name in ('padding', 'headliner', 'rubber', 'extinguisher', 'cable', 'loom_ember', 'loom_ion', 'pipe_steel', 'metal')
 
 # The needle: its own object, origin at the dial's centre, turning about its
 # local +Z (the dial's face normal).
