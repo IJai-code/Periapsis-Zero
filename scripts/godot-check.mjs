@@ -345,6 +345,14 @@ const checks = [
     const ok = Boolean(m) && v[0] > 0.95 && v[2] < 0.33 && v[3] < 0.8 && v[6] > 0.33 && v[6] < 0.75 && v[10] > 0.7 && v[14] > 0.8 && v[15] === 1
     return [ok, m ? m[0] : (out.match(/SUNTEST[^\n]*/) ?? ['no result'])[0]]
   }],
+  ['the Reach: on Verdance the back of a shower breaks into sunlight, and a bow stands opposite the Lantern, morning and evening', async () => {
+    const out = await run('reach', ['--bowtest'], /BOWTEST/, 200000)
+    const m = out.match(/BOWTEST.*seen (\d+), mid-shower ([\d.]+)/)
+    // Two showers a loop clear with the Lantern low enough at one of Verdance's places for the bow to stand above the ground,
+    // each for half a minute or more; under the full cloud of a shower there is none.
+    const ok = Boolean(m) && Number(m[1]) >= 2 && Number(m[2]) === 0
+    return [ok, (out.match(/BOWTEST[^\n]*/) ?? ['no result'])[0]]
+  }],
   ['the Reach: Ashfall\'s dawn throws dust up in jets along the edge of the light, the wreck\'s two at its sunrise; the Wanderer\'s wake near the Lantern', async () => {
     const out = await run('reach', ['--jettest'], /JETTEST/, 200000)
     const m = out.match(/JETTEST vents (\d+), at once (\d+) to (\d+), stray (\d+), wreck's fire at (-?\d+) s, sunrise there at (-?\d+) s, empty (\d+) of (\d+), comet ([\d.-]+) at 10:00 and ([\d.-]+) at 20:30/)

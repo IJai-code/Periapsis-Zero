@@ -268,6 +268,11 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
   - No shader compiles after loading, in either place.
 - **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
 
+**After the rain on Verdance, a bow (2026-12-19, night).** Verdance's showers ended under cloud that lingered for a minute after the rain, so the Lantern never shone on falling rain. Now the back of a shower breaks first, as real showers do: the cloud opens over the last of the rain, and for about a minute a bow stands opposite the Lantern. `after/verdance-bow.jpg` shows the morning bow over the pillar city (left) and the evening sunshower coming on (right).
+- **The physics.** The angles come from water's measured refractive index: the primary bow at 40.7 to 42.5 degrees from the point opposite the sun, and the reversed secondary at 50.1 to 53.4 degrees, with the darker band between. The Lantern is 6.4 degrees across from Verdance, twelve times our Sun, which blurs the colours into a broad pale arc with a copper rim. That is what a rainbow under a sun that big would really look like. The profile is worked out offline (`art/godot/rainbow_profile.py`) and drawn on a shell 220 m round the camera, so near ground hides it. From the air, with no ground within the shell, it would show as a full circle, as pilots see.
+- **When.** Verdance has one long day a loop. Two of its three showers now clear with the Lantern low: the morning one at 4:30 (33 to 41 degrees at Renn's camp, 11 to 18 at the pillar city) and the evening one at 19:10 (3 to 10 at the camp, 21 to 27 at the pillars). The midday shower clears under a high sun, with no bow, as in the tropics.
+- **Measured:** 303 to 309 fps uncapped with the bow, 300 to 314 without (noise), one draw call. Watching one come up mid-play, 24 to 62 s: no shader compiles, worst frame 16 ms. A new check passes, and so does the full story run, which reads the weather.
+
 **The Wanderer, a real comet (2026-12-19, night).** The Wanderer looked like a pale rock in a glass bubble, and the light near the Lantern was full of orange teardrops. `after/wanderer-before-after.jpg` shows it before (left) and after (right), from 400 m at its closest pass.
 - **The crust.** A real comet's nucleus is one of the darkest things in the solar system: 67P, which Rosetta mapped, reflects about 6% of the light. The Wanderer's ground is now dark ash and basalt scans, grey-tinted; its ice shows only where jets break the crust.
 - **The coma.** The bubble was a lit rim round the body. It's now a coma: gas and dust that thin out with distance from the nucleus, drawn from each sight line's true distance from the centre, so it has no edge. It's faint over the nucleus and fades as you come within it, and it grows only as the Wanderer nears the Lantern.
@@ -391,6 +396,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - Dawn on the airless worlds, after only: `dawn-jets.jpg`.
 - A low sun through air: `low-sun-before-after.jpg`.
 - The Wanderer: `wanderer-before-after.jpg` (before left, after right).
+- After the rain on Verdance, after only: `verdance-bow.jpg`.
 - The Kestrel's windscreen: `windscreen-before-after.jpg` (before top, after bottom) and `windscreen-sun.jpg`.
 
 ## Next production step

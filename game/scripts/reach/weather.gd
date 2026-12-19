@@ -11,11 +11,13 @@ extends Node3D
 ## Each world's fronts: [starts, ends, strength 0..1], in loop seconds.
 const FRONTS := {
 	"hearthstone": [[400.0, 560.0, 0.65], [1010.0, 1260.0, 1.0]],
-	"verdance": [[90.0, 330.0, 0.85], [560.0, 800.0, 1.0], [1000.0, 1240.0, 0.75]],
+	"verdance": [[70.0, 270.0, 0.85], [560.0, 800.0, 1.0], [920.0, 1150.0, 0.75]],
 }
 ## Cloud gathers this long before the rain and lingers after it.
 const LEAD := 70.0
 const STREAKS := 2400
+## The bow's brightness at its peak, in sunlight's own units.
+const BOW_GAIN := 0.6
 
 var reach: Node
 ## A front held overhead whatever the hour (capture beats): its strength, or -1.
@@ -41,6 +43,7 @@ var _under := false
 var _next_strike := 14.0
 var _thunder_in := -1.0
 var _wet_on := ""
+var _bow: Rainbow
 
 ## How overcast a world is at a moment of the loop.
 static func cloud_at(key: String, t: float) -> float:
@@ -48,8 +51,17 @@ static func cloud_at(key: String, t: float) -> float:
 		return lerpf(0.75, 1.0, held) if FRONTS.has(key) else 0.0
 	var c := 0.0
 	for f: Array in FRONTS.get(key, []):
-		c = maxf(c, smoothstep(f[0] - LEAD, f[0], t) * (1.0 - smoothstep(f[1], f[1] + LEAD, t)) * lerpf(0.75, 1.0, f[2]))
+		# The back of a shower breaks first: the cloud opens over the last
+		# of the rain, which falls through sunlight (and makes the bow).
+		c = maxf(c, smoothstep(f[0] - LEAD, f[0], t) * (1.0 - smoothstep(f[1] - 50.0, f[1] + 15.0, t)) * lerpf(0.75, 1.0, f[2]))
 	return c
+
+## How strong the bow is: the Lantern through the break, on the rain still
+## falling and on the curtain moving off downwind (as it was 70 s ago).
+static func bow_at(key: String, t: float) -> float:
+	if held >= 0.0:
+		return 0.0
+	return (1.0 - cloud_at(key, t)) * maxf(rain_at(key, t), rain_at(key, t - 70.0))
 
 ## How hard it rains there then.
 static func rain_at(key: String, t: float) -> float:
@@ -92,6 +104,8 @@ func _ready() -> void:
 	_thunder.stream = _thunder_stream()
 	add_child(_thunder)
 	_make_puffs()
+	_bow = Rainbow.make()
+	add_child(_bow)
 	if "--steps" in OS.get_cmdline_user_args():
 		print("WEATHER sounds made in %d ms" % ((Time.get_ticks_usec() - t0) / 1000))
 
@@ -118,6 +132,12 @@ func step(cam: Camera3D, dt: float) -> void:
 	var under: bool = reach.player != null and reach.player.underwater
 	var c := cloud_at(b.key, sys.t)
 	cloud = c * low
+	# The bow takes the sunlight before the cloud dims it (bow_at has the
+	# break in it already).
+	if cam:
+		var sun: DirectionalLight3D = reach.sun
+		var bow := 0.0 if under or not sun.visible else bow_at(b.key, sys.t) * low * sun.light_energy / 1.6
+		_bow.show_at(cam.global_position, sun.global_basis.z, sun.light_color, bow * BOW_GAIN)
 	rain = rain_at(b.key, sys.t) * low
 	# The ground takes a while to wet and far longer to dry.
 	if _wet_on != b.key:

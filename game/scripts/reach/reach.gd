@@ -182,6 +182,8 @@ func _ready() -> void:
 		_jet_test()
 	if "--suntest" in args:
 		_sun_test()
+	if "--bowtest" in args:
+		_bow_test()
 	var gt := args.find("--groundtest")
 	if gt >= 0 and gt + 1 < args.size():
 		_ground_test(args[gt + 1])
@@ -2704,6 +2706,45 @@ func _jet_test() -> void:
 ## The Lantern's light at the village through a loop: its colour with the
 ## sun 1 to 4 degrees up (orange), 8 to 12 (golden) and over 35 (white),
 ## and from 2 km up, out of the air (white).
+## Debug (--bowtest): through one loop, every shower's bow on Verdance and
+## how high the Lantern stands at each of its places while it is up (the
+## bow shows with the sun from 0 to 42 degrees).
+func _bow_test() -> void:
+	await get_tree().create_timer(1.0).timeout
+	system.running = false
+	var pl: Planet = planets["verdance"]
+	var b: ReachBody = system.bodies["verdance"]
+	var out := "BOWTEST"
+	var seen := 0
+	for f: Array in Weather.FRONTS["verdance"]:
+		var lo := {}
+		var hi := {}
+		var secs := 0.0
+		var t := float(f[1]) - 120.0
+		while t < float(f[1]) + 120.0:
+			if Weather.bow_at("verdance", t) >= 0.5:
+				secs += 2.0
+				system.t = t
+				system.place()
+				var dir := (pl.global_position - system.world("lantern")).normalized()
+				for k in ["renn", "pillars", "pod"]:
+					var at := pl.global_transform * Worlds.place(b, k).origin
+					var e := rad_to_deg(asin(clampf((at - pl.global_position).normalized().dot(-dir), -1.0, 1.0)))
+					lo[k] = minf(lo.get(k, 90.0), e)
+					hi[k] = maxf(hi.get(k, -90.0), e)
+			t += 2.0
+		out += " | ends %d: %d s" % [int(f[1]), int(secs)]
+		var any := false
+		for k in ["renn", "pillars", "pod"]:
+			if lo.has(k):
+				out += " %s %d..%d" % [k, int(lo[k]), int(hi[k])]
+				any = any or (lo[k] > 2.0 and hi[k] < 38.0)
+		if any and secs >= 30.0:
+			seen += 1
+	out += " | seen %d, mid-shower %.2f" % [seen, Weather.bow_at("verdance", 680.0)]
+	Report.line(out)
+	Report.finish(get_tree())
+
 func _sun_test() -> void:
 	await get_tree().create_timer(1.0).timeout
 	system.running = false
@@ -4244,6 +4285,24 @@ func _place_view() -> void:
 		var eye := at * (b.radius + Worlds.height(key, at, b.radius) + 1.7)
 		_view_cam.global_position = system.world(key) + eye
 		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
+		return
+	if parts.size() > 3 and parts[1] == "bow":
+		# view:<body>:bow:<place>:<loop s>[:run]: standing at a named place,
+		# looking away from the Lantern, framed for the rainbow (with run,
+		# the clock goes on: to see one come and go).
+		system.t = float(parts[3])
+		system.running = parts.size() > 4 and parts[4] == "run"
+		system.switch(key)
+		system.place()
+		var plb: Planet = planets[key]
+		var at := plb.global_transform * Worlds.place(b, parts[2]).origin
+		var upb := (at - plb.global_position).normalized()
+		var away := (at - system.world("lantern")).normalized()
+		var flat := (away - upb * away.dot(upb)).normalized()
+		var e := rad_to_deg(asin(clampf(upb.dot(-away), -1.0, 1.0)))
+		_view_cam.fov = 75.0
+		_view_cam.global_position = at + upb * 1.7
+		_view_cam.look_at(_view_cam.global_position + flat + upb * tan(deg_to_rad(clampf((42.0 - e) * 0.5, 4.0, 30.0))), upb)
 		return
 	if parts.size() > 2 and parts[1] == "dawn":
 		# view:<body>:dawn:<loop s>[:<metres>[:<degrees>]]: from space over
