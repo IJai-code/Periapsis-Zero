@@ -14,10 +14,13 @@
  * A game event can be put on the same clock with
  * JavaScriptBridge.eval("performance.mark('landing')"): marks are printed
  * too, and each compile says how long after the last one it came.
+ * PZ_TRACE_DUMP=<dir> also writes each one's full source there
+ * (<time>.frag), for when the names are not enough to say whose it is.
+ *
  * (Written finding the opening's stalls, 2026-12-19.)
  */
 import { createServer } from 'node:http'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 import { launch, wait } from './lib/chrome.mjs'
 
@@ -47,7 +50,7 @@ try {
     P.compileShader = function (sh) { window.pzSh.push([performance.now(), sh.__src]); return cs.call(this, sh) };
   ` })
   const start = Date.now()
-  await page.goto(`http://127.0.0.1:${server.address().port}/index.html#${chapter}`, 500)
+  await page.goto(`http://127.0.0.1:${server.address().port}/index.html${process.env.PZ_TRACE_QUERY ? `?${process.env.PZ_TRACE_QUERY}` : ""}#${chapter}`, 500)
   await wait(Number(until) * 1000 - (Date.now() - start))
   const got = await page.evaluate(`(() => JSON.stringify({
     marks: performance.getEntriesByType('mark').map((m) => [m.name, m.startTime]),
@@ -63,6 +66,7 @@ try {
     const last = marks.filter(([, mt]) => mt <= t).pop()
     const since = last ? `  ${Math.round(t - last[1])} ms after ${last[0]}` : ''
     console.log(`${(t / 1000).toFixed(2)} s${since}  ${defs.join(' ')}  | ${mats.join(' ')}`)
+    if (process.env.PZ_TRACE_DUMP) writeFileSync(join(process.env.PZ_TRACE_DUMP, `${(t / 1000).toFixed(3)}.frag`), src)
   }
   console.log(`${sh.length} fragment shaders compiled between ${from} and ${until} s`)
 } finally {

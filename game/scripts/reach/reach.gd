@@ -305,6 +305,13 @@ func _prewarm() -> void:
 	var fup := fire.basis.y
 	views.append([fire.origin + fire.basis.x * 4.0 + fire.basis.z * 3.0 + fup * 1.7, fire.origin + fup * 1.0, fup])
 	views.append([fire.origin - fire.basis.x * 4.0 - fire.basis.z * 3.0 + fup * 1.7, fire.origin + fup * 1.0, fup])
+	# From the seat, all round: a pilot looks about before lifting off, and
+	# what is beside and behind her (the deck's lamps and rails, the race's
+	# rings) compiled at the first turn of the head (seven shaders at
+	# once, 2026-12-19).
+	var eye := ship.cam.global_position if ship.cam else xf.origin + up * 1.2
+	for d: Vector3 in [fwd, side, -side, -fwd, (side - fwd).normalized(), (-side - fwd).normalized()]:
+		views.append([eye, eye + d * 60.0 + up * 4.0, up])
 	# The materials first, a few a frame, with nothing else in view (the
 	# camera out over the crater, looking up at the empty sky): the first
 	# view of the whole village used to compile every one of them in a
@@ -312,6 +319,9 @@ func _prewarm() -> void:
 	# browser calls that page unresponsive).
 	var sky_up := (xf.origin - system.world("hearthstone")).normalized()
 	cam.global_transform = Transform3D(Basis.looking_at(sky_up, sky_up.cross(Vector3.RIGHT).normalized() if absf(sky_up.x) < 0.9 else sky_up.cross(Vector3.UP).normalized()), xf.origin + sky_up * 400.0)
+	var course := v.get_node_or_null("RimRun") as RimRun
+	if course:
+		course.rehearsing = true
 	await get_tree().process_frame
 	Flow.step("prewarm: setup")
 	await _material_zoo(cam)
@@ -332,7 +342,11 @@ func _prewarm() -> void:
 	for key in planets:
 		(planets[key] as Planet).prepare()
 	ship.rehearse(false)
+	if course:
+		course.rehearsing = false
 	warming = false
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("window.pzWarm = '%d views in %d ms'" % [views.size(), Time.get_ticks_msec() - t_warm], true)
 	# Its own timer may have freed it already: the load can outlast its life
 	# on a slow machine, and in a release build touching it then kills the
 	# engine outright (the page sits frozen on a full bar).

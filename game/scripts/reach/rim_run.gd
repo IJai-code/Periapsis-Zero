@@ -136,6 +136,10 @@ func _ready() -> void:
 	_paint()
 	_show_course(false)
 
+## Shown through the load's warm-up, whoever is where, so the first look
+## round from the seat does not compile them (seven shaders in one frame).
+var rehearsing := false
+
 ## The rings, their numbers and the beam: drawn from the seat, hidden on
 ## foot, so waking in the village is not a sky full of hoops.
 func _show_course(on: bool) -> void:
@@ -166,7 +170,7 @@ func _process(dt: float) -> void:
 	_share_t = maxf(_share_t - dt, 0.0)
 	var ship: ReachShip = reach.ship
 	var flying: bool = ship != null and ship.piloted and not ship.landed and reach.system.ref == body.key
-	_show_course((ship != null and ship.piloted and reach.system.ref == body.key) or _running)
+	_show_course(rehearsing or (ship != null and ship.piloted and reach.system.ref == body.key) or _running)
 	# A new morning: Isa will call again.
 	if reach.system.t < _last_t - 5.0:
 		_called = false
