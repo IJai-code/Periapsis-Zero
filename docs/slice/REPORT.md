@@ -308,7 +308,12 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
   - The bed under them was a flat orange disc. It is now coals: dark char with the fire in its cracks, thinning into the ash (`shaders/ember_bed.gdshader`). See `after/campfire-before-after.jpg`.
   - The flame itself is still slightly grainy.
 - **Ground and grass.** Hearth's ground is now scanned grass with a grass-field layer from above, and the paths are stony scans (2026-12-19). The grass blades themselves and the other worlds' ground are the old ones.
-- **People and animation.** The Reach's and Home's people are photographed Rocketbox avatars since 2026-12-19. The Prologue and the Last House still use their MakeHuman builds, and the animation library is unchanged.
+- **People and animation (2026-12-19).** Everyone is a photographed Rocketbox avatar now: the Reach, Home, and since this pass the Prologue and the Last House too.
+  - The pilot's kneel (down on one knee at Wren's height) is carried over from the old body: the same pose, retargeted onto the new rig. Measured: the right knee on the floor, the head at 1.08 m.
+  - The animation library was made for a broad, stylised body, so on a real one the arms stood off the sides and the hands were claws. Every clip now brings the arms in 9° and keeps half the fingers' curl.
+  - The web download drops the last two MakeHuman bodies.
+  - See `after/wren-door-before-after.jpg` and `after/prologue-pilot.jpg`.
+  - Still to do: the clips themselves are the same library's (idle, walk, talk...), not motion-captured for these bodies.
 - **The music** is now recorded instruments, but they're a General MIDI SoundFont's: good, not a session orchestra. The song is two sixteen-bar sections now, 83 s round; a longer piece would want a third.
 - **Loading.** Straight to the Reach: 35.5 s cold on this Mac, 15.1 s warm, 12.8 s on a return visit. About 26 s of the cold load is the browser compiling about 90 shaders. A weak PC compiles about two thirds of them in the warm-up's budget and the rest during play. Two single frames of about 4 s in the final views can make a slow browser call the page unresponsive.
 - **The Last House** is built from Begin through Wren's door. The roof, the hatch climb and the pad aren't built. Its window shows the night and the giant high up, so at eye level the glass is mostly black.

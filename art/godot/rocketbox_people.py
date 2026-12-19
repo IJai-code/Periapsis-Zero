@@ -13,13 +13,14 @@ art/godot/rocketbox_fetch.sh). Writes game/art/people/r-<name>.gltf (+ .bin)
 and its textures, at 1K, in rtex/.
 """
 import glob
+import math
 import os
 import subprocess
 import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector as V
+from mathutils import Matrix, Quaternion, Vector as V
 
 args = sys.argv[sys.argv.index('--') + 1:]
 SRC, QSRC, OUT = args[0], args[1], args[2]
@@ -35,6 +36,14 @@ PEOPLE = {
     'isa': 'Female_Adult_04', 'renn': 'Medical_Female_03', 'vex': 'Pilot_Female_02',
     'pilot': 'Male_Adult_11', 'wren': 'Female_Child_01',
 }
+
+# How far the library's arms are brought in to a real body's sides
+# (degrees), and how much of its fingers' curl is kept.
+ADDUCT = 9.0
+FINGER_CURL = 0.5
+
+# Who kneels, and the MakeHuman body their kneel is taken from.
+KNEELS = {'pilot': os.path.join(os.path.dirname(OUT), 'person-pilot.glb')}
 
 # Game name <- library animation (as art/godot/crew_people.py).
 ANIMS = {
@@ -109,7 +118,7 @@ def _align(arm, inv_names):
     return dirs
 
 
-def retarget(src, tgt, action, name):
+def retarget(src, tgt, action, name, smap=None, ships='DEF-hips'):
     """Bake `action` (on the library's rig `src`) onto `tgt`, bone by bone:
     each mapped bone takes the source bone's turn from its rest in the
     world, applied to its own rest turned to point the way the source's
@@ -121,11 +130,12 @@ def retarget(src, tgt, action, name):
     if hasattr(src.animation_data, 'action_slot') and action.slots:
         src.animation_data.action_slot = action.slots[0]
     f0, f1 = (int(round(x)) for x in action.frame_range)
-    inv_map = {v: k for k, v in MAP.items()}
+    smap = smap or MAP
+    inv_map = {v: k for k, v in smap.items()}
     sw, tw = src.matrix_world, tgt.matrix_world
     srest = {b.name: sw @ b.matrix_local for b in src.data.bones}
     trest = {b.name: tw @ b.matrix_local for b in tgt.data.bones}
-    sdir = _align(src, lambda n: MAP.get(n))
+    sdir = _align(src, lambda n: smap.get(n))
     tdir = _align(tgt, lambda n: n if n in inv_map else None)
     # The turn lining each target bone up with its source, by bone.
     turn = {}
@@ -149,7 +159,21 @@ def retarget(src, tgt, action, name):
     for n, m in trest.items():
         loc = Matrix.Translation(m.translation)
         aligned[n] = loc @ turn[n] @ m.to_3x3().to_4x4()
-    hs = srest['DEF-hips'].translation.z
+    # The library was made for a broad, stylised body: on a real one its
+    # arms stand off the sides and its hands are claws. Each arm (and all
+    # that hangs from it) is swung in toward the body about the front-back
+    # axis, and the fingers keep only part of their curl.
+    arm_side = {}
+    for b in order:
+        if b.name in ('upperarm_l', 'upperarm_r') or (b.parent and b.parent.name in arm_side):
+            if b.name.startswith('upperarm_'):
+                side = 1.0 if trest[b.name].translation.x > 0 else -1.0
+            else:
+                side = arm_side[b.parent.name]
+            arm_side[b.name] = side
+    swing = {sd: Matrix.Rotation(math.radians(ADDUCT) * sd, 4, 'Y') for sd in (1.0, -1.0)} if smap is MAP else {}
+    fingers = {n for n in arm_side if n.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky')} if smap is MAP else set()
+    hs = srest[ships].translation.z
     ht = trest['pelvis'].translation.z
     k = ht / hs if hs > 1e-4 else 1.0
     keys = {}
@@ -169,8 +193,14 @@ def retarget(src, tgt, action, name):
                 sname = inv_map[b.name]
                 want = spose[sname] @ (srest[sname].inverted() @ aligned[b.name])
                 want = Matrix.Translation(want.translation) @ want.to_3x3().normalized().to_4x4()
+                if b.name in arm_side and swing:
+                    want = Matrix.Translation(want.translation) @ swing[arm_side[b.name]] @ want.to_3x3().to_4x4()
                 basis = rel.inverted() @ parent_pose.inverted() @ want
                 loc, rot, _ = basis.decompose()
+                if b.name in fingers:
+                    rot = Quaternion().slerp(rot, FINGER_CURL)
+                    # (and the bone's children follow from this one)
+                    basis = rot.to_matrix().to_4x4()
                 if b.name == 'pelvis':
                     hips.append((f, loc * k, rot))
                     basis = Matrix.Translation(loc * k) @ rot.to_matrix().to_4x4()
@@ -369,6 +399,23 @@ def build(name, avatar):
         keep.append(retarget(src, arm, act, game))
     for o in lib:
         bpy.data.objects.remove(o, do_unlink=True)
+    # The Prologue's kneel, down on one knee at a child's height (posed
+    # in art/godot/people.py on the MakeHuman pilot, whose rig already
+    # has the game's bone names): only the pilot kneels.
+    if name in KNEELS and os.path.exists(KNEELS[name]):
+        mh = gltf(KNEELS[name])
+        msrc = next(o for o in mh if o.type == 'ARMATURE')
+        ident = {g: g for g in set(BIP.values()) if g in msrc.data.bones}
+        for clip in ('kneel', 'kneel_talk'):
+            act = next((a for n, a in bpy.data.actions.items()
+                        if (n == clip or n.startswith(clip + '_')) and not (clip == 'kneel' and n.startswith('kneel_talk'))), None)
+            if act is None:
+                print('MISSING', clip)
+                continue
+            act.name = 'mh_' + clip
+            keep.append(retarget(msrc, arm, act, clip, ident, 'pelvis'))
+        for o in mh:
+            bpy.data.objects.remove(o, do_unlink=True)
     for a in list(bpy.data.actions):
         if a not in keep:
             bpy.data.actions.remove(a)

@@ -74,7 +74,9 @@ func _ready() -> void:
 	# bodies have so far.)
 	var path := hd if not scan and Flow.high_quality() and ResourceLoader.exists(hd) and not "--nohd" in OS.get_cmdline_user_args() else "res://art/person-%s.glb" % who
 	var rb := "res://art/people/r-%s.gltf" % ("wren" if who == "wren" else QUAT.get(who, [who])[0])
-	if not scan and QUAT.has(who) and ResourceLoader.exists(rb) and not "--quaternius" in OS.get_cmdline_user_args():
+	# Rocketbox's photographed people everywhere since 2026-12-19, the
+	# Prologue's too (`scan`): the pilot's body carries the kneel clips.
+	if QUAT.has(who) and ResourceLoader.exists(rb) and not "--quaternius" in OS.get_cmdline_user_args() and not "--makehuman" in OS.get_cmdline_user_args():
 		path = rb
 		_rb = true
 	elif not scan and QUAT.has(who) and ResourceLoader.exists("res://art/people/q-%s.gltf" % QUAT[who][0]):
