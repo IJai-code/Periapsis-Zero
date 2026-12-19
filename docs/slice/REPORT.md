@@ -216,6 +216,15 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
 - **Also:** two warm dome lights and a grab handle each side.
 - **Measured:** the seat view in Chrome on the M4 Air runs at 60 fps, worst frame 16 ms, no stutters, 189 draws. Nothing new to download: the model and atlas are the same files, rebuilt.
 
+**The music (2026-12-19).** The Reach's song is still made in code (`art/audio/reach_music.py`): original, no samples, no AI. It used to be sine waves in a dry room, so the flute was three sines, the choir an organ, the music box two tones. Now each part is built the way the instrument makes its sound:
+- **Choir:** every harmonic of the note, shaped by a vowel's resonances ("oo" to "ah"), three voices a note, each with its own vibrato, a few cents apart.
+- **Flute:** breath noise rung round the note by the tube, a chiff as each note starts, each note landing from just under its pitch.
+- **Harmonica:** free reeds with every harmonic, brightest where cupped hands ring, two reeds a note beating like a tremolo harmonica.
+- **Music box and chimes:** steel tines ringing at their true overtones (6.27 and 17.55 times the note), and bells with a hum, tierce and nominal.
+- **Rooms:** every part is played into a room (a comb-and-allpass reverb). The loops' rooms wrap, so they stay seamless. The score heard in no particular place (the film, launch theme, waking chime, end of a loop) is now stereo.
+- **Measured:** loudness matched to the old mix within 0.5 LUFS (EBU R128), so nothing in the game got louder or quieter. No clipped samples; loop seams as clean as before; loops still exactly 41.74 s, so the parts stay in step. First download unchanged at 47.6 MB; the later download grew 1.6 MB. The whole score takes 64 s to make.
+- **Honestly:** this is better synthesis, not recorded musicians. Real players, or licensed recordings, would be the next step.
+
 ## What was played
 
 I haven't played the slice by hand from start to finish. These ran from a clean save:
