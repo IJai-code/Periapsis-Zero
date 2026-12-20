@@ -254,7 +254,9 @@ def common(g):
 
 def paint(g, base=(0.8, 0.8, 0.79), anti_glare=False):
     grime, streak, wear = common(g)
-    c = g.mix(g.rgb(base), g.vc, 0.55, 'MULTIPLY')
+    # Panel to panel the paint differs a little (batches, touch-ups), not
+    # light and dark: at 0.55 she read as a checkerboard.
+    c = g.mix(g.rgb(base), g.vc, 0.18, 'MULTIPLY')
     var = g.ramp(g.lum(g.scan('Plastic013A', 'Color', 0.9)), 0.15, 0.75, 0.9, 1.06, smooth=False)
     c = g.mix(c, var, 1.0, 'MULTIPLY')
     c = g.mix(c, g.rgb((0.4, 0.35, 0.29)), g.math('MULTIPLY', grime, 0.8), 'MULTIPLY')

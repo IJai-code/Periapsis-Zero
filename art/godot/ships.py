@@ -152,6 +152,42 @@ def _ss(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def _surface_normals(o, src, sharp=30.0):
+    """Shade the panels as one skin: each panel was inset and sunk on its
+    own and so shaded flat, and under a low sun the hull read as a
+    checkerboard of tiles. Carry the smooth surface's normals (`src`, the
+    skin before panelize; split where it folds more than `sharp` degrees)
+    onto every corner, and bake them into the mesh."""
+    for e in src.edges:
+        if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(sharp):
+            e.smooth = False
+    me = bpy.data.meshes.new(o.name + '_surface')
+    src.normal_update()
+    src.to_mesh(me)
+    src.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    proxy = bpy.data.objects.new(me.name, me)
+    bpy.context.collection.objects.link(proxy)
+    proxy.matrix_world = o.matrix_world
+    m = o.modifiers.new('surface', 'DATA_TRANSFER')
+    m.object = proxy
+    m.use_object_transform = True
+    m.use_loop_data = True
+    m.data_types_loops = {'CUSTOM_NORMAL'}
+    m.loop_mapping = 'POLYINTERP_NEAREST'
+    dg = bpy.context.evaluated_depsgraph_get()
+    baked = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
+    old = o.data
+    o.modifiers.clear()
+    o.data = baked
+    name = old.name
+    bpy.data.meshes.remove(old)
+    baked.name = name
+    bpy.data.objects.remove(proxy)
+    bpy.data.meshes.remove(me)
+
+
 def _weather(o, rng, scorch_z=None):
     """A flown ship's paint, in the vertex colours (Surfaces multiplies them
     in): each panel a slightly different white, re-entry scorch rising
@@ -226,6 +262,7 @@ def kestrel():
         join.append(e)
         taken.update((f0.index, f1.index))
     bmesh.ops.dissolve_edges(bm, edges=join, use_verts=False)
+    skin = bm.copy()
     kit.panelize(bm, inset=0.008, depth=-0.005, seam=1, paint=livery,
                  skip=lambda f: f.normal.z < -0.3 or f.calc_center_median().y > 10.2)
     for f in bm.faces:
@@ -233,6 +270,7 @@ def kestrel():
             f.material_index = 2
     fus = kit.part('fuselage', bm, ['paint_grey', 'hull_seam', 'heat_tile', 'rcc', 'paint_dark', 'mli_silver'], parent=ship)
     _weather(fus, rng, chine_z)
+    _surface_normals(fus, skin)
     surf = kit.Surface([fus])
 
     # The cabin: a raised hood over the cockpit with framed panes. Built on
@@ -334,8 +372,10 @@ def kestrel():
     bm = bmesh.new()
     kit.loft(bm, [kit.ring_y(kit.chamfer_rect(w, h, 0.12, z), y) for y, w, h, z in
                   [(1.0, 1.18, 0.5, 1.06), (0.2, 1.24, 0.54, 1.08), (-4.6, 1.2, 0.5, 1.06), (-5.9, 0.9, 0.36, 0.98), (-6.5, 0.6, 0.2, 0.92)]])
+    skin = bm.copy()
     kit.panelize(bm, inset=0.008, depth=-0.004, seam=1)
     spine = kit.part('spine', bm, ['paint_grey', 'hull_seam'], parent=fus)
+    _surface_normals(spine, skin)
     bm = bmesh.new()
     kit.loft(bm, [kit.ring_y(kit.chamfer_rect(w, h, 0.07, z), y) for y, w, h, z in
                   [(-0.35, 0.6, 0.1, 1.36), (-0.55, 0.86, 0.22, 1.4), (-3.25, 0.86, 0.22, 1.4), (-3.45, 0.6, 0.1, 1.36)]])
