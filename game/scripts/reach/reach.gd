@@ -3347,15 +3347,27 @@ func _launch_test() -> void:
 	var fx := 0
 	var t := 0.0
 	var peak := 0.0
-	while t < 3.5:
+	var trace := PackedStringArray()
+	var next := 0.0
+	var up0 := ship.global_position.normalized()
+	while t < (9.0 if "--trace" in OS.get_cmdline_user_args() else 3.5):
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
 		fx = maxi(fx, get_tree().get_nodes_in_group("launch_fx").size())
 		peak = maxf(peak, ship.global_position.length() - y0)
+		if "--trace" in OS.get_cmdline_user_args() and t >= next:
+			next += 0.25 if t < 4.0 else 1.0
+			var v := ship.linear_velocity
+			var nose := -ship.global_basis.z
+			trace.append("t %.2f h %.1f up %.1f fwd %.1f pitch %.0f felt %s room %s" % [t, ship.global_position.length() - y0, v.dot(up0), (v - up0 * v.dot(up0)).length(), rad_to_deg(asin(clampf(nose.dot(up0), -1, 1))), ship._felt.snapped(Vector3.ONE * 0.1), ship._kick_room])
+	for l in trace:
+		Report.line("TRACE " + l)
 	var climb := ship.linear_velocity.dot(ship.global_position.normalized())
-	await get_tree().create_timer(2.0).timeout
+	var flying := ship.linear_velocity.length()
+	# Let go, she glides on (the kick throws her forward) and comes to rest.
+	await get_tree().create_timer(8.0).timeout
 	var held := ship.linear_velocity.length()
-	Report.line("LAUNCHTEST dust %d, rose %.1f m in 3 s, climbing %.1f m/s, then held at %.2f m/s, gear up %s, airborne %s" % [fx, peak, climb, held, ship._gear_k < 0.5, not ship.landed])
+	Report.line("LAUNCHTEST dust %d, rose %.1f m in 3 s, climbing %.1f m/s, flying %.1f m/s, then held at %.2f m/s, gear up %s, airborne %s, hull %d" % [fx, peak, climb, flying, held, ship._gear_k < 0.5, not ship.landed, int(ship.integrity)])
 	Report.finish(get_tree())
 
 ## She lifts off the deck, is let go, and sets down again: the grit thrown
@@ -4334,6 +4346,28 @@ func _place_view() -> void:
 		var eye := at * (b.radius + Worlds.height(key, at, b.radius) + 1.7)
 		_view_cam.global_position = system.world(key) + eye
 		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
+		return
+	if parts.size() > 3 and parts[1] == "kestrel":
+		# view:<body>:kestrel:<t>:<bearing>[:<metres>[:<pitch>]]: the Kestrel
+		# on her deck at Hearth, seen from <bearing> degrees off her nose.
+		system.t = float(parts[2]); system.running = false
+		system.switch("hearthstone"); system.place()
+		var kv: Village = (planets["hearthstone"] as Planet).sites[0]
+		# (A view starts no player, so no ship: one for the picture.)
+		var ks := ReachShip.new()
+		ks.system = system
+		add_child(ks)
+		ks.reset_to(kv.global_transform * kv.ship_rest)
+		ks.freeze = true
+		var kx := kv.global_transform * kv.ship_rest
+		var kup := kx.basis.y.normalized()
+		var nose := (-kx.basis.z).normalized()
+		var dist := float(parts[4]) if parts.size() > 4 else 22.0
+		var pitch := deg_to_rad(float(parts[5]) if parts.size() > 5 else 12.0)
+		var dir := nose.rotated(kup, deg_to_rad(float(parts[3])))
+		_view_cam.fov = 40.0
+		_view_cam.global_position = kx.origin + (dir * cos(pitch) + kup * sin(pitch)) * dist
+		_view_cam.look_at(kx.origin + kup * 0.4, kup)
 		return
 	if parts.size() > 2 and parts[1] == "bridge":
 		# view:ashfall:bridge:<loop s>[:<bearing>]: inside the Aster's bridge,

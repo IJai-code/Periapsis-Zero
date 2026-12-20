@@ -137,6 +137,29 @@ var _cast: PhysicsShapeQueryParameters3D
 var _in_water := false
 ## Free look in the seat (right mouse held): the head turns, not the ship.
 var _look := Vector2.ZERO
+
+## The launch kick: seconds since her engines lit on the ground (-1: none).
+## Off the deck she is thrown up hard, over a crest and away forward, like
+## a ride leaving its station; the stick stays the pilot's all the way
+## (2026-12-19: the lift had been Space held, straight up at a lift's pace,
+## and a stop dead when it was let go).
+var _kick := -1.0
+const KICK_TIME := 3.8
+## How hard the belly jets push in the kick (0 to 1).
+var _surge := 0.0
+## Whether there is room ahead of her nose to be thrown forward into.
+var _kick_room := false
+## Her acceleration in her own axes (m/s^2), eased: the seat feels it.
+var _felt := Vector3.ZERO
+var _fov_kick := 0.0
+var _wind: AudioStreamPlayer
+var _chase_pos := Vector3.INF
+## Fast and with nothing pressed she carves rather than stopping: the
+## speed she lets go of at most, a second (m/s^2).
+const GLIDE_BRAKE := 6.0
+## Up to this height over a world the assist keeps her wings level (and
+## banks them into turns); right down near the ground her nose too.
+const LEVEL_ALT := 600.0
 ## A head turn held for looking at things (test beats): the look stays.
 var look_held := false
 
@@ -547,6 +570,24 @@ func _physics_process(dt: float) -> void:
 		if t.y > 0.0 and _can_lift() and not _lit:
 			autopilot = false
 			_ignite()
+		var kick_pitch := 0.0
+		if _kick >= 0.0:
+			_kick += dt
+			if _kick > KICK_TIME or system.ruling().key == "lantern" or not assist:
+				_kick = -1.0
+				_surge = 0.0
+			else:
+				var k := _kick
+				# Up hard off the deck: the belly jets at full...
+				_surge = smoothstep(0.1, 0.3, k) * (1.0 - smoothstep(1.0, 1.6, k))
+				t.y = maxf(t.y, 1.0 - smoothstep(1.2, 2.8, k))
+				# ...then the main engine as she clears it (not if held back,
+				# and only into open air), the climb tipping over into speed.
+				if t.z <= 0.0 and _kick_room:
+					t.z = minf(t.z, -smoothstep(0.75, 1.3, k) * (1.0 - smoothstep(3.1, KICK_TIME, k)))
+				# The nose up into the climb, then down over the crest so the
+				# valley swings up into the glass (the drop), then level.
+				kick_pitch = 0.42 * (smoothstep(0.6, 0.9, k) - smoothstep(1.3, 1.6, k)) - 0.5 * (smoothstep(1.9, 2.15, k) - smoothstep(2.55, 2.8, k)) + 0.24 * (smoothstep(3.0, 3.2, k) - smoothstep(3.45, 3.65, k))
 		var roll := Input.get_action_strength("roll_left") - Input.get_action_strength("roll_right")
 		# Any hand on the controls takes her back from the autopilot.
 		if autopilot and (hands or _stick.length() > 0.25 or roll != 0.0):
@@ -566,7 +607,12 @@ func _physics_process(dt: float) -> void:
 			# attitude thrusters reach it at a fixed angular acceleration and
 			# bring her to rest the same way: weight, not a cursor.
 			var inv := global_basis.inverse()
-			var want := Vector3(-_stick.y, -_stick.x, roll * 1.2)
+			var want := Vector3(-_stick.y + kick_pitch, -_stick.x, roll * 1.2)
+			if assist and near_key != "" and altitude < LEVEL_ALT:
+				# Near a world she turns about its up, not her own, so a
+				# banked turn stays level, and _level banks her into it.
+				var upw := (global_position - system.world(near_key)).normalized()
+				want = Vector3(want.x, 0.0, want.z) + inv * (upw * -_stick.x)
 			if assist and roll == 0.0:
 				want += inv * _level(dt)
 			var lav := inv * angular_velocity
@@ -590,7 +636,9 @@ func _physics_process(dt: float) -> void:
 		# What the engines are doing, for the plumes, the sound and the seat.
 		_thrust = Vector3(acc.x / SIDE, acc.y / SIDE, acc.z / (MAIN if acc.z < 0.0 else SIDE)).limit_length(1.0)
 		force += global_basis * acc * mass
-		if acc.length() > 0.01:
+		if _surge > 0.0:
+			force += -g.normalized() * mass * 13.0 * _surge
+		if acc.length() > 0.01 or _surge > 0.0:
 			sleeping = false
 	# Air: a drag toward the frame's body (it carries its air with it).
 	var b := system.ruling()
@@ -614,6 +662,9 @@ func _physics_process(dt: float) -> void:
 			_in_water = false
 	apply_central_force(force)
 	_impacts()
+	if dt > 0.0:
+		var a_local := global_basis.inverse() * ((linear_velocity - _last_v) / dt)
+		_felt = _felt.lerp(a_local.limit_length(40.0), 1.0 - exp(-dt / 0.12))
 	_last_v = linear_velocity
 	_landed_state()
 
@@ -817,14 +868,16 @@ func _assist(acc: Vector3, t: Vector3, g: Vector3, _roll: float, _dt: float) -> 
 			# (a stop at 6 m/s^2 in the height left, the last 25 m at a
 			# walk): asked for more, the two took turns, and over a small
 			# world (the Wanderer) she bobbed, pushed back up each time.
-			var want_up := 12.0 if t.y > 0.0 else -_sink_pace()
+			var want_up := (12.0 + 14.0 * _surge) if t.y > 0.0 else -_sink_pace()
 			if settle:
 				want_up = -1.2
 			aw += up * (want_up - v_up) * 2.5
 		if t.x == 0.0 and t.z == 0.0:
 			aw -= _across(aw, up)
 		aw -= g
-		if t.x == 0.0 and t.z == 0.0:
+		if t.x == 0.0 and t.z == 0.0 and t.y == 0.0 and not settle:
+			aw -= _glide(v_rel, g, k)
+		elif t.x == 0.0 and t.z == 0.0:
 			# Not steered across the world: no push across from her own
 			# tilt, and every bit of drift across taken out. (This used to
 			# read "across" off the push it had just worked out; once a
@@ -868,6 +921,25 @@ func _assist(acc: Vector3, t: Vector3, g: Vector3, _roll: float, _dt: float) -> 
 		assist_doing = "BRAKING"
 	return _clamp_acc(out)
 
+## Nothing pressed near a world. Slow, she stops where she is, as ever.
+## Fast and clear of the ground she carves instead: her way bent round to
+## her nose, a share of gravity along it (a dive gains speed, a climb
+## bleeds it), her speed let go of gently. A turn at speed swings like a
+## ride on its rails. (Subtracted from her push: the pull she is given.)
+func _glide(v_rel: Vector3, g: Vector3, k: float) -> Vector3:
+	var stop := v_rel * k
+	var carve := smoothstep(3.0, 12.0, v_rel.length()) * smoothstep(15.0, 35.0, altitude)
+	if carve <= 0.0 or _danger > 0.2:
+		return stop
+	var fwd := -global_basis.z.normalized()
+	var along := v_rel.dot(fwd)
+	var across := v_rel - fwd * along
+	var bleed := fwd * signf(along) * minf(absf(along) * k, GLIDE_BRAKE)
+	var glide := across * k * 1.3 + bleed - fwd * g.dot(fwd) * 0.6
+	if carve > 0.5:
+		assist_doing = "GLIDE"
+	return stop.lerp(glide, carve)
+
 ## What her thrusters can do on each axis.
 func _clamp_acc(a: Vector3) -> Vector3:
 	var k := tune()
@@ -881,12 +953,17 @@ static func tune() -> float:
 ## Low over a world, her wings brought level (and right down near the
 ## ground, her nose too), so she sets down on her feet.
 func _level(_dt: float) -> Vector3:
-	if near_key == "" or altitude > 140.0:
+	if near_key == "" or altitude > LEVEL_ALT:
 		return Vector3.ZERO
 	var up := (global_position - system.world(near_key)).normalized()
+	var fwd := -global_basis.z.normalized()
+	# Turning, the up she levels to leans into the turn: banked as far as
+	# the turn asked for (29 degrees at the most), back level as it ends.
+	var bank := clampf(_stick.x * 0.32, -0.5, 0.5)
+	if absf(bank) > 0.001 and absf(fwd.dot(up)) < 0.95:
+		up = up.rotated(fwd, bank)
 	var err := global_basis.y.cross(up)
-	if altitude > 30.0:
-		var fwd := -global_basis.z
+	if altitude > 30.0 or _kick >= 0.0:
 		err = fwd * err.dot(fwd)
 	return err * 1.4
 
@@ -1060,8 +1137,15 @@ func _ignite() -> void:
 		root.hud.flash(Color(1.0, 0.72, 0.42), 0.22, 0.04, 0.5)
 	_knock = 0.9
 	_shake = 0.75
-	cam.fov = FOV + 6.0
-	create_tween().tween_property(cam, "fov", FOV, 2.2).set_trans(Tween.TRANS_SINE)
+	_fov_kick = 7.0
+	_kick = 0.0
+	# Thrown forward only into open air: a ray along her nose from over the
+	# deck, out past where the kick takes her.
+	var fwd := -global_basis.z.normalized()
+	var from := global_position + up * 18.0
+	var q := PhysicsRayQueryParameters3D.create(from, from + fwd * 170.0 + up * 30.0)
+	q.exclude = [get_rid()]
+	_kick_room = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 	# Flying has its own music: the pilot's space track (Flow's, the one
 	# the earlier chapters fly to), looping, faded in at every lift-off and
 	# out when you step down. Not the village's banjo tune, which belongs
@@ -1235,7 +1319,17 @@ func _process(dt: float) -> void:
 		var amp := (_shake * _shake + _knock * _knock * 0.6) * Flow.shake()
 		var push := clampf(_thrust.length(), 0.0, 1.0)
 		_sway_t += dt * (1.0 + push * 1.5)
-		_seat = _seat.lerp(Vector3(-_thrust.x, -_thrust.y, -_thrust.z) * 0.035, minf(1.0, dt * 2.5))
+		# Her acceleration pushes the pilot back into the seat (forward),
+		# down into it (a pull-up) or up off it (over a crest): eased, a few
+		# centimetres at the most.
+		var felt := (-_felt * 0.0032).limit_length(0.075)
+		_seat = _seat.lerp(Vector3(-_thrust.x, -_thrust.y, -_thrust.z) * 0.02 + felt, minf(1.0, dt * 4.0))
+		# Speed widens the view near a world (the ground streaming past at
+		# the edges), and so does a shove forward.
+		_fov_kick = move_toward(_fov_kick, 0.0, dt * 3.5)
+		var gv := linear_velocity - (system.world_vel(near_key) if near_key != "" else linear_velocity)
+		var low := 1.0 - smoothstep(300.0, 1500.0, altitude) if near_key != "" else 0.0
+		cam.fov = FOV + _fov_kick + 9.0 * smoothstep(15.0, 140.0, gv.length()) * low + clampf(-_felt.z * 0.14, 0.0, 4.0)
 		var sway := Vector3(sin(_sway_t * 2.3), sin(_sway_t * 3.1 + 1.0), 0.0) * 0.0025 * push
 		cam.position = EYE + _seat + sway + Vector3(sin(_shake_t * 23.0), cos(_shake_t * 19.0), sin(_shake_t * 17.0)) * 0.012 * amp
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not look_held:
@@ -1251,12 +1345,50 @@ func _process(dt: float) -> void:
 			rum = -4.0
 	_rumble.volume_db = lerpf(_rumble.volume_db, rum, minf(1.0, dt * 6.0))
 	_rumble.pitch_scale = 0.52 if launching else 0.8 + _thrust.length() * 0.5
+	_wind_step(dt)
 	if _view_chase and piloted:
 		var at := get_global_transform_interpolated()
 		var up := at.basis.y
-		chase.global_position = at.origin + at.basis.z * 16.0 + up * 4.5
+		var want_at := at.origin + at.basis.z * 16.0 + up * 4.5
+		# On a short spring: she pulls ahead of it as she speeds up and
+		# swings out from it in a turn, a few metres at the most.
+		if _chase_pos == Vector3.INF or _chase_pos.distance_to(want_at) > 40.0:
+			_chase_pos = want_at
+		_chase_pos = _chase_pos.lerp(want_at, 1.0 - exp(-dt / 0.1))
+		_chase_pos = want_at + (_chase_pos - want_at).limit_length(5.0)
+		chase.global_position = _chase_pos
 		chase.look_at(at.origin - at.basis.z * 10.0, up)
 	_board.prompt = "Climb into your ship" if not piloted and not _moving else ""
+
+## Air rushing past the hull: nothing below 20 m/s or out of the air,
+## a roar by 150. (Filtered noise made once, looping.)
+func _wind_step(dt: float) -> void:
+	if not piloted:
+		if _wind and _wind.playing:
+			_wind.stop()
+		return
+	var b := system.ruling()
+	var air := 0.0
+	var spd := 0.0
+	if b.atmo > 0.0 and b.key != "lantern":
+		var r := (global_position - system.world(b.key)).length()
+		air = 1.0 - smoothstep(b.radius, b.atmo, r)
+		spd = (linear_velocity - system.world_vel(b.key)).length()
+	var k := air * smoothstep(20.0, 150.0, spd)
+	if k <= 0.01 and (_wind == null or not _wind.playing):
+		return
+	if _wind == null:
+		_wind = AudioStreamPlayer.new()
+		_wind.stream = Sfx.wind_stream()
+		_wind.volume_db = -60.0
+		add_child(_wind)
+	if not _wind.playing:
+		_wind.play()
+	var want := linear_to_db(maxf(k, 0.001)) - 9.0 + Flow.sfx_db()
+	_wind.volume_db = lerpf(_wind.volume_db, want, minf(1.0, dt * 4.0))
+	_wind.pitch_scale = 0.7 + 0.5 * k
+	if k <= 0.01 and _wind.volume_db < -50.0:
+		_wind.stop()
 
 func _cameras() -> void:
 	if not piloted:
@@ -1589,6 +1721,11 @@ func reset_to(xf: Transform3D) -> void:
 		_theme_player.stop()
 	_lit = false
 	_auto_lift = 0.0
+	_kick = -1.0
+	_surge = 0.0
+	_felt = Vector3.ZERO
+	_fov_kick = 0.0
+	_chase_pos = Vector3.INF
 	_gear_k = 1.0
 	if _legs.size() > 0:
 		_gear_pose()
@@ -1644,6 +1781,8 @@ func frame_shift(dp: Vector3, dv: Vector3) -> void:
 	linear_velocity += dv
 	# The frame's velocity changed, not hers: no impact in that.
 	_last_v += dv
+	if _chase_pos != Vector3.INF:
+		_chase_pos += dp
 	reset_physics_interpolation()
 
 ## The frame is about to leave `from`: parked there, she stays with it.

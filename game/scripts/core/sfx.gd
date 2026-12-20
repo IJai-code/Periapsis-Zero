@@ -98,6 +98,45 @@ func hum_stream() -> AudioStreamWAV:
 	s.loop_end = n
 	return s
 
+## Three seconds of air over a hull, looping cleanly: noise through two
+## low passes (a roar, not a hiss) with a slow swell, cross-faded at the
+## loop's ends.
+var _wind_s: AudioStreamWAV
+func wind_stream() -> AudioStreamWAV:
+	if _wind_s:
+		return _wind_s
+	var seconds := 3.0
+	var n := int(seconds * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	var a := 0.0
+	var b := 0.0
+	var c := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		a += (randf() * 2.0 - 1.0 - a) * 0.09
+		b += (a - b) * 0.12
+		c += (randf() * 2.0 - 1.0 - c) * 0.35
+		raw[i] = (b * 5.0 + c * 0.12) * (0.8 + 0.2 * sin(TAU * t / seconds * 2.0))
+	var fade := int(0.25 * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in n:
+		var v := raw[i]
+		if i < fade:
+			var w := float(i) / fade
+			v = v * w + raw[n - fade + i] * (1.0 - w)
+		data.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 22000.0))
+	var s := AudioStreamWAV.new()
+	s.format = AudioStreamWAV.FORMAT_16_BITS
+	s.mix_rate = RATE
+	s.data = data
+	s.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	s.loop_begin = 0
+	s.loop_end = n - fade
+	_wind_s = s
+	return s
+
 func play(name: String, volume_db := 0.0, pitch := 1.0) -> void:
 	if not _streams.has(name):
 		return
