@@ -268,6 +268,14 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
   - No shader compiles after loading, in either place.
 - **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
 
+**Ashfall's ash pits, as fumarole ground (2026-12-19, night).** The pits that swallow a walker who stands still were drawn as glowing spirals of embers: from any distance, rings of orange neon. A real thing behaves as they do: hot gas rising through loose ash fluidises it, so it flows like quicksand and drains to a hollow, as on fumarole fields. They're now drawn that way (`after/ash-pit-before-after.jpg`, before left, after right, by day above and at night below; `after/ash-pit.jpg` close to):
+- **A funnel.** The ground's normal bends toward the middle, steepest part way down (fine ash stands at about 30 degrees), so a low sun lights the near wall and leaves the far wall in black airless shadow.
+- **The fines.** The ash the gas sorts out is paler than the scoria round it, in streaks sliding slowly down, and keeps a third of the scan's grain.
+- **The cracks.** Broken, wandering arcs where the ground has slumped toward the hole (ring faults).
+- **The heat.** A dark throat with the dull red of rock at about 600 °C at its bottom, and in the crack nearest it. At night that's how you see a pit coming, as the spiral was, and the flashlight shows the rest close to.
+- **The grains.** The dust was grey squares rising slowly, as if in air. It's now grains thrown up where the gas bursts through, each on a short arc back down (Ashfall pulls 4.5 m/s², so up to about 60 cm), lit by the sun with the dawn jets' own grain material, so there's no new shader.
+- **Measured** at a pit filling a fifth of the screen, uncapped: 236 to 241 fps against 247 to 251 before, about 0.17 ms for the cracks and 70 grains instead of 18 squares. No compiles there. The ash pit and Keeper checks pass (the Keeper still hauls you out).
+
 **Sunrise on the airless worlds, and the Phantom made real (2026-12-19, night).** You asked for each world's star rise to be an event, and for nothing that isn't physically plausible. `after/airless-sunrise.jpg` shows the new event and `after/phantom-before-after.jpg` the Phantom before (left) and after (right).
 - **The corona.** With no air to brighten the sky, the star's pearly outer atmosphere stands above the horizon in streamers before the disc rises and after it sets, as Apollo crews drew it from lunar orbit. It now does on Ashfall, the Phantom and the Wanderer, and from space whenever a world eclipses the Lantern. Each frame, the game works out how much of the disc the world you're on hides, from the two spheres as the camera sees them. The halo fades as the disc goes, and the corona takes over where there's no air over you. On Hearthstone and Verdance the twilight sky drowns it, as it should. Top left is the Phantom's shrine against the corona of a star that has just set. Top right is Ashfall at 640 s: the star a sliver behind the horizon, its corona up, and a neighbouring world crossing in front with its air lit as a blue ring.
 - **The glare no longer shines through things.** It was drawn over everything, so it shone through the shrine's walls and up through the ground at night. It's now depth-tested at the star, so a hill, a wall or a world in front hides it as it hides the star.
@@ -377,7 +385,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
   - the same cockpit run in the browser again: worst frame 16 ms, 0 hitches.
 
   So it was most likely a one-time compile that macOS has since cached. A player whose machine hasn't compiled it yet may still see it once.
-- **Ashfall.** The wreck, Vex's camp, the night lighting and the clue are new. The ground, the drones and the bridge interior are the old ones.
+- **Ashfall.** The wreck, Vex's camp, the night lighting, the clue and the ash pits are new. The ground, the drones and the bridge interior are the old ones.
 - **The campfire (2026-12-19).**
   - The logs are cut from Poly Haven's scanned dead tree trunk (CC0) by `_scan_log` in `art/godot/hearth_valley.py`: slabs between two saw cuts, the cuts capped as end grain, about 1,400 triangles each, still charred toward their tops.
   - The bed under them was a flat orange disc. It is now coals: dark char with the fire in its cracks, thinning into the ash (`shaders/ember_bed.gdshader`). See `after/campfire-before-after.jpg`.
@@ -413,6 +421,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - Renn's cove: `renn-cove-before-after.jpg` (before left, after right) and `renn-cove-rain.jpg`.
 - The cockpit's occlusion: `cockpit-occlusion-before-after.jpg` (before top, after bottom).
 - The Phantom: `phantom-before-after.jpg` (before left, after right). Sunrise on the airless worlds, after only: `airless-sunrise.jpg`.
+- Ashfall's ash pits: `ash-pit-before-after.jpg` (before left, after right; day above, night below) and `ash-pit.jpg`.
 - The Kestrel's windscreen: `windscreen-before-after.jpg` (before top, after bottom) and `windscreen-sun.jpg`.
 
 ## Next production step

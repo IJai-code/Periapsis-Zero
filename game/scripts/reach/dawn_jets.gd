@@ -30,6 +30,9 @@ const KINDS := {
 ## metre and a half read as a handful of glitter, not a spray of dust,
 ## 2026-12-19: more and finer, and a haze for what is finer still.)
 const GRAINS := 900
+## Each world's grain material (lit here), for other grains on it to share
+## (AshSink's).
+static var grain_mats := {}
 
 var key := ""
 var reach: Node
@@ -55,6 +58,9 @@ func _ready() -> void:
 	_mat.shader = load("res://shaders/reach/dust_grain.gdshader")
 	_mat.set_shader_parameter("tint", spec[4])
 	_mat.set_shader_parameter("world_r", _body.radius)
+	grain_mats[key] = _mat
+	if key == "ashfall":
+		AshSink.lend(_mat)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = spec[1]
 	var keep_off: Array[Vector3] = []

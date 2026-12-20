@@ -57,15 +57,46 @@ void fragment() {
 			vec3 t1 = normalize(cross(n0, abs(n0.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 			vec3 t2 = cross(n0, t1);
 			float a = atan(dot(to, t2), dot(to, t1));
-			// A slow spiral of dark ash drawn in to a hollow, embers on its arms.
-			float sp = sin(a * 3.0 + log(max(r, 0.02)) * 9.0 + TIME * 1.5);
-			float edge = 1.0 - smoothstep(0.8, 1.0, r);
-			vec3 ash = mix(vec3(0.05, 0.045, 0.045), vec3(0.17, 0.15, 0.14), 0.5 + 0.5 * sp);
-			ash = mix(ash, vec3(0.015), 1.0 - smoothstep(0.0, 0.35, r));
-			ALBEDO = mix(ALBEDO, ash, edge);
+			float edge = 1.0 - smoothstep(0.82, 1.0, r);
+			// Gas rising through loose ash fluidises it: it flows like
+			// quicksand and drains to a hollow, as on fumarole fields. Drawn
+			// as a funnel (the ground's normal bent toward the middle,
+			// steepest part way down, where fine ash stands at about 30°),
+			// the fines the gas sorts out paler than the scoria round it in
+			// streaks sliding down, broken arcs where the ground has slumped
+			// toward the hole (ring faults), and a dark throat with the dull
+			// red of heat at its bottom. It was a glowing spiral of embers,
+			// rings of neon from a distance (2026-12-19).
+			float slope = sin(r * 3.14159) * 0.6 * edge;
+			vec3 flat_to = to - n0 * dot(to, n0);
+			vec3 inward = -flat_to / max(length(flat_to), 1e-4);
+			vec3 inward_v = normalize((VIEW_MATRIX * (MODEL_MATRIX * vec4(inward, 0.0))).xyz);
+			NORMAL = normalize(NORMAL + inward_v * slope);
+			float streak = 0.5 + 0.5 * sin(a * 19.0 + sin(a * 7.0 + r * 5.0) * 1.5);
+			float slide = 0.5 + 0.5 * sin((r + TIME * 0.015) * 40.0 + a * 3.0);
+			vec3 c = vec3(0.27, 0.25, 0.23) * (0.82 + 0.18 * streak) * (0.93 + 0.07 * slide);
+			float arcs = 0.0;
+			float hot = 0.0;
+			for (int k = 0; k < 3; k++) {
+				float fk = float(k);
+				float rk = 0.42 + 0.18 * fk + 0.04 * sin(a * 2.0 + fk * 2.1) + 0.025 * sin(a * 5.0 + fk * 1.3) + 0.012 * sin(a * 11.0 + fk);
+				float gate = smoothstep(0.15, 0.55, sin(a * (2.0 + fk) + fk * 1.7 + 0.6));
+				float line = (1.0 - smoothstep(0.0, 0.014, abs(r - rk))) * gate;
+				arcs = max(arcs, line);
+				// The gas leaks hottest through the cracks nearest the throat.
+				hot = max(hot, line * max(1.0 - fk * 0.75, 0.0));
+			}
+			c = mix(c, vec3(0.03), arcs * 0.7);
+			c = mix(c, vec3(0.012), 1.0 - smoothstep(0.08, 0.3, r));
+			// A third of the scan's own grain kept in the fines.
+			ALBEDO = mix(ALBEDO, mix(c, ALBEDO * 1.3, 0.33), edge);
 			ROUGHNESS = mix(ROUGHNESS, 1.0, edge);
-			float arms = smoothstep(0.75, 1.0, sp) * (1.0 - smoothstep(0.4, 0.95, r));
-			EMISSION += vec3(1.0, 0.33, 0.07) * edge * ((1.0 - smoothstep(0.0, 0.35, r)) * (0.9 + 0.5 * sin(TIME * 1.7)) + arms * 0.5);
+			float boil = 0.75 + 0.25 * sin(TIME * 0.9 + a * 2.0) * sin(TIME * 1.37 - r * 9.0);
+			// Dull red, the colour of rock at about 600 °C: the throat, and
+			// the cracks the gas leaks through. Enough to see a pit by at
+			// night, as the spiral was; not lit paint.
+			float throat = 1.0 - smoothstep(0.0, 0.3, r);
+			EMISSION += vec3(1.0, 0.28, 0.05) * (throat * throat * 1.1 * boil + hot * 0.4 * (0.8 + 0.2 * boil));
 		}
 	}
 }

@@ -4304,6 +4304,22 @@ func _place_view() -> void:
 		_view_cam.global_position = system.world(key) + eye
 		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
 		return
+	if parts.size() > 3 and parts[1] == "pit":
+		# view:ashfall:pit:<index>:<loop s>: at an ash pit's edge on the
+		# side away from the Lantern, looking down into it.
+		system.t = float(parts[3])
+		system.running = false
+		system.switch(key)
+		system.place()
+		var ash: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+		var pit: AshSink = ash.sinks[clampi(int(parts[2]), 0, ash.sinks.size() - 1)]
+		var pu := system.up_at(pit.global_position)
+		var tsun := system.world("lantern") - pit.global_position
+		var away := -(tsun - pu * tsun.dot(pu)).normalized()
+		_view_cam.fov = 70.0
+		_view_cam.global_position = pit.global_position + away * (pit.radius + 2.5) + pu * 1.7
+		_view_cam.look_at(pit.global_position + pu * 0.3, pu)
+		return
 	if parts.size() > 5 and parts[1] == "look":
 		# view:<body>:look:<place>:<bearing>:<pitch>[:<loop s>]: standing at
 		# a named place, turned <bearing> degrees from its own forward and
