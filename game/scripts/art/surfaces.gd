@@ -406,6 +406,13 @@ static func _pbr(id: String, scale: float, tint: Color, paint := false) -> Shade
 	m.set_shader_parameter("detail", 0.0 if Flow.lite() else 1.0)
 	return m
 
+## Fine grey ash drifted into a wreck (Ashfall's ground scan, Rock044).
+static var _ash: ShaderMaterial
+static func ash_drift() -> ShaderMaterial:
+	if not _ash:
+		_ash = _pbr("Rock044", 1.6, Color(0.42, 0.4, 0.38))
+	return _ash
+
 ## Multi-layer insulation: crinkled foil (ambientCG Foil002, CC0), metal,
 ## its colour from the outer film (Kapton gold or aluminised).
 static func _foil(c: Color) -> ShaderMaterial:

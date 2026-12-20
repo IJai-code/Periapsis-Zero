@@ -127,6 +127,11 @@ const checks = [
     const m = out.match(/SEASONTEST tier (\d+) owned (\S+) week (\d+)\/(\d+) painted (\w+) paused (\w+) parked (\w+) running (\w+)/)
     return [Boolean(m) && m[1] === '5' && m[2] === 'hearth,ember,pine/campfire,copper/traveller,rememberer' && m[3] === m[4] && m[5] === 'true' && m[6] === 'true' && m[7] === 'true' && m[8] === 'true', m ? m[0] : 'no result']
   }],
+  ['the Reach: on foot from the ash outside the Aster\'s bridge, in at its hatch and onto the deck', async () => {
+    const out = await run('reach', ['--hatchtest'], /HATCHTEST/)
+    const m = out.match(/HATCHTEST sill ([\d.-]+) m over the ground, walker at x ([\d.-]+), ([\d.-]+) m over the deck, inside (\w+)/)
+    return [!!m && m[4] === 'true' && Math.abs(Number(m[3])) < 0.3, m ? m[0] : 'no HATCHTEST line']
+  }],
   ['the Reach: Ashfall ash pits pull a still walker under and let go outside; a called drone hunts', async () => {
     const out = await run('reach', ['--ashtest'], /ASHTEST/)
     const m = out.match(/ASHTEST pits (\d+), pull ([\d.]+), sank ([\d.]+) m in 3 s standing, out ([\d.]+), drones (\d+), hunter closed (\d+) to (\d+) m/)

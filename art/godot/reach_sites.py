@@ -674,8 +674,12 @@ def bridge_shell():
     outside it, 0.3 thick, torn ragged at the aft end."""
     m = Mats()
     g = 0.3
-    aft = [(-5.2 - g, -g), (5.2 + g, -g), (5.2 + g, 2.6 + g * 0.5), (4.2 + g * 0.5, 3.5 + g), (-4.2 - g * 0.5, 3.5 + g), (-5.2 - g, 2.6 + g * 0.5)]
-    fwd = [(-4.6 - g, -g), (4.6 + g, -g), (4.6 + g, 2.2 + g * 0.5), (3.8 + g * 0.5, 2.9 + g), (-3.8 - g * 0.5, 2.9 + g), (-4.6 - g, 2.2 + g * 0.5)]
+    # Her belly goes down into the ash (skirt 0.9 m under the deck): the
+    # game lifts the set clear of the ground inside, and the hull it sits
+    # in must still meet the ground outside (2026-12-19).
+    k = 0.9
+    aft = [(-5.2 - g, -k), (5.2 + g, -k), (5.2 + g, 2.6 + g * 0.5), (4.2 + g * 0.5, 3.5 + g), (-4.2 - g * 0.5, 3.5 + g), (-5.2 - g, 2.6 + g * 0.5)]
+    fwd = [(-4.6 - g, -k), (4.6 + g, -k), (4.6 + g, 2.2 + g * 0.5), (3.8 + g * 0.5, 2.9 + g), (-3.8 - g * 0.5, 2.9 + g), (-4.6 - g, 2.2 + g * 0.5)]
     bm = m('paint_dark')
     kit.loft(bm, [kit.ring_y(aft, -g), kit.ring_y(aft, 7.4), kit.ring_y(fwd, 9.0)], cap_start=True, cap_end=False)
     kit.doorway(bm, 0, 5.2 + g, 1, (3.1, 4.3), (0.0, 2.1))
@@ -689,8 +693,8 @@ def bridge_shell():
     kit.box(m('paint_dark'), (5.2 + g / 2, 3.7, -g / 2), (g + 0.02, 1.3, g))
     # Ribs round her, a band of her livery, scorching, and the torn plates aft.
     for y in (1.5, 3.0, 5.6, 7.2):
-        rib = [(-5.2 - g - 0.1, -g), (-5.2 - g - 0.1, 2.6 + g * 0.5 + 0.05), (-4.2 - g * 0.5 - 0.05, 3.5 + g + 0.1),
-               (4.2 + g * 0.5 + 0.05, 3.5 + g + 0.1), (5.2 + g + 0.1, 2.6 + g * 0.5 + 0.05), (5.2 + g + 0.1, -g)]
+        rib = [(-5.2 - g - 0.1, -k), (-5.2 - g - 0.1, 2.6 + g * 0.5 + 0.05), (-4.2 - g * 0.5 - 0.05, 3.5 + g + 0.1),
+               (4.2 + g * 0.5 + 0.05, 3.5 + g + 0.1), (5.2 + g + 0.1, 2.6 + g * 0.5 + 0.05), (5.2 + g + 0.1, -k)]
         for a, b in zip(rib, rib[1:]):
             if y == 3.0 and a[0] > 5 and b[0] > 5:
                 continue

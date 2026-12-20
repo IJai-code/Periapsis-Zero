@@ -202,14 +202,70 @@ func _process(dt: float) -> void:
 	for i in _fires.size():
 		_fires[i].light_energy = 2.0 + sin(_t * 9.0 + i * 2.1) * 0.35 + sin(_t * 23.0 + i) * 0.2
 
+## The wreck has no power: her light strips and screens are dead (the set
+## is shared with the Aster alive, sets/aster_bridge.gd), and the crash is
+## in her: ceiling panels down, cables hanging plumb (no air to sway them),
+## ash blown in through the torn aft end. Only the emergency lamp and the
+## Lantern through the window light her.
+func _dead(room: Node3D) -> void:
+	for n in ["ceiling_lights"]:
+		var mi := room.find_child(n, true, false) as MeshInstance3D
+		if mi:
+			mi.material_override = Surfaces.get_material("panel")
+	for n in ["screens", "plot_glass"]:
+		var mi := room.find_child(n, true, false) as MeshInstance3D
+		if mi:
+			mi.material_override = Surfaces.get_material("canopy")
+	var wall := Surfaces.get_material("wall")
+	# [size, position, rotation (degrees)] in the room's own space.
+	for p: Array in [[Vector3(1.3, 0.03, 0.62), Vector3(-2.6, 0.12, -3.3), Vector3(4.0, 28.0, 9.0)],
+			[Vector3(1.3, 0.03, 0.62), Vector3(2.9, 1.25, -5.6), Vector3(0.0, -12.0, 58.0)],
+			[Vector3(0.9, 0.03, 0.62), Vector3(1.1, 0.06, -1.9), Vector3(-3.0, 71.0, 2.0)]]:
+		var mi := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = p[0]
+		mi.mesh = bx
+		mi.material_override = wall
+		mi.position = p[1]
+		mi.rotation_degrees = p[2]
+		room.add_child(mi)
+	var rubber := Surfaces.get_material("rubber")
+	for c: Vector3 in [Vector3(-1.8, 1.3, -4.1), Vector3(-1.5, 1.0, -4.3), Vector3(2.2, 1.6, -2.6), Vector3(0.6, 0.9, -6.8)]:
+		var mi := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.012
+		cy.bottom_radius = 0.012
+		cy.height = c.y
+		cy.radial_segments = 6
+		cy.rings = 1
+		mi.mesh = cy
+		mi.material_override = rubber
+		mi.position = Vector3(c.x, 3.25 - c.y * 0.5, c.z)
+		room.add_child(mi)
+	var drift := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radial_segments = 24
+	sp.rings = 10
+	drift.mesh = sp
+	drift.material_override = Surfaces.ash_drift()
+	drift.position = Vector3(0.4, -0.02, -0.5)
+	drift.scale = Vector3(3.4, 0.28, 1.5)
+	drift.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	room.add_child(drift)
+
 func _bridge(away: Vector3, along: Vector3) -> void:
 	var g := _off(away, 4.0, along, 34.0)
 	# The hatch (her starboard side, +X) faces back toward the crater.
 	var b := Site.upright(g.basis.y, along.rotated(g.basis.y, 0.5))
-	var xf := Transform3D(b.rotated(b.z, 0.06), g.origin - g.basis.y * 0.15)
+	# A little rolled where she came down, and high enough that the ground
+	# never comes up through her deck: rolled 0.06 rad and sunk, the ash
+	# stood up to 37 cm over the floor inside her (measured round the room,
+	# 2026-12-19). Her hull's skirt goes down into the ash (site-bridge_shell).
+	var xf := Transform3D(b.rotated(b.z, 0.02), g.origin + g.basis.y * 0.13)
 	var room: Node3D = load("res://art/aster_bridge.glb").instantiate()
 	Surfaces.remove_named(room, "doors")
 	Surfaces.apply(room)
+	_dead(room)
 	add_child(room)
 	room.transform = xf
 	bridge_xf = xf

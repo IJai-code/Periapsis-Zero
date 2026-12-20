@@ -268,6 +268,9 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
   - No shader compiles after loading, in either place.
 - **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
 
+**The Aster's bridge, a dead wreck (2026-12-19, night).** Inside the wreck where the recorder lies, the ash came up through the deck: the set was rolled 0.06 rad and sunk, and the ground stood up to 37 cm over the floor (measured on a grid round the room). It's now rolled 0.02 rad and lifted 28 cm, and the same grid puts the ground 10 to 55 cm under the deck everywhere. The hull's skirt now goes 0.9 m down into the ash, so she still meets the ground outside. The light strips and screens were lit, in a ship with no power. They're dead now (the set is shared with the living Aster, so only the wreck's copy changes). The crash is in her too: ceiling panels down, cables hanging plumb (no air to sway them), ash blown in through the torn aft end. Only the red emergency lamp and the Lantern through the window light her. `after/bridge-before-after.jpg`: before left, after right.
+- A new check walks in from the ash outside, up over the hatch's sill (49 cm), and onto the deck: it passes. So do story by teleport (it collects the recorder) and the ash pit check. Measured scene cost at the same view: 179 draws against 172 (the panels, cables and drift). I didn't get to an uncapped frame-rate comparison here.
+
 **Rook's drones, rebuilt as hoppers (2026-12-19, night).** The drones over Ashfall were squashed balls with four fins and a glowing eye. Ashfall has no air, so a machine that flies there can only do it on thrusters. They're now built like real landers and free-flyers (`art/godot/reach_sites.py`, `drone()`, 2,528 triangles):
 - an octagonal bus in black Kapton insulation (the same crinkled foil scan as the Aster's gold, as a black polymer film, not a metal), four propellant tanks bulging at its corners, a main engine bell under it and thruster quads round it;
 - a searchlight on a yoke and a short gun at the front, a mast with a dish and the red nav light, a whip antenna and a white radiator at the back.
@@ -392,7 +395,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
   - the same cockpit run in the browser again: worst frame 16 ms, 0 hitches.
 
   So it was most likely a one-time compile that macOS has since cached. A player whose machine hasn't compiled it yet may still see it once.
-- **Ashfall.** The wreck, Vex's camp, the night lighting, the clue, the ash pits and the drones are new. The ground and the bridge interior are the old ones.
+- **Ashfall.** The wreck, Vex's camp, the night lighting, the clue, the ash pits and the drones are new, and the bridge is a dead wreck now. The ground, the bridge's own shape and its hull outside are the old ones.
 - **The campfire (2026-12-19).**
   - The logs are cut from Poly Haven's scanned dead tree trunk (CC0) by `_scan_log` in `art/godot/hearth_valley.py`: slabs between two saw cuts, the cuts capped as end grain, about 1,400 triangles each, still charred toward their tops.
   - The bed under them was a flat orange disc. It is now coals: dark char with the fire in its cracks, thinning into the ash (`shaders/ember_bed.gdshader`). See `after/campfire-before-after.jpg`.
@@ -430,6 +433,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - The Phantom: `phantom-before-after.jpg` (before left, after right). Sunrise on the airless worlds, after only: `airless-sunrise.jpg`.
 - Ashfall's ash pits: `ash-pit-before-after.jpg` (before left, after right; day above, night below) and `ash-pit.jpg`.
 - Rook's drones: `drone-before-after.jpg` (before left, after right).
+- The Aster's bridge: `bridge-before-after.jpg` (before left, after right).
 - The Kestrel's windscreen: `windscreen-before-after.jpg` (before top, after bottom) and `windscreen-sun.jpg`.
 
 ## Next production step

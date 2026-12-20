@@ -215,6 +215,8 @@ func _ready() -> void:
 		_keeper_test.call_deferred()
 	if "--ashtest" in args:
 		_ash_test.call_deferred()
+	if "--hatchtest" in args:
+		_hatch_test.call_deferred()
 	if "--helptest" in args:
 		_help_test()
 	if "--nadirtest" in args:
@@ -237,7 +239,7 @@ func _ready() -> void:
 ## camera and the player themselves, so the morning cinematic is skipped.
 static func _testing(args: PackedStringArray) -> bool:
 	for a in args:
-		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--jettest", "--suntest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
+		if a in ["--reachwalk", "--reachfly", "--maptest", "--storytest", "--talktest", "--logtest", "--firetest", "--burntest", "--npctest", "--leavetest", "--mapui", "--walltest", "--lifttest", "--jumptest", "--launchtest", "--landtest", "--skytest", "--aptest", "--reftest", "--swimtest", "--walltestfly", "--proftest", "--arrivetest", "--phantomtest", "--stairtest", "--zerogtest", "--wandertest", "--groundtest", "--racetest", "--meteortest", "--jettest", "--suntest", "--drawcount", "--cockpitwaketest", "--corelooptest", "--hometest", "--waketest", "--seasontest", "--helptest", "--ashtest", "--hatchtest", "--keepertest", "--nadirtest", "--nadirland", "--filmreplay"]:
 			return true
 	return false
 
@@ -3105,6 +3107,35 @@ func _keeper_test() -> void:
 
 ## Ashfall's dangers: the ash pulls a still walker under and lets go of
 ## one who gets out; a drone that is called comes after you.
+## On foot from the ground outside the Aster's bridge, in at its hatch:
+## the deck sits clear of the ash inside (the set was lifted, 2026-12-19),
+## so the sill is a step up, which the walker must still climb.
+func _hatch_test() -> void:
+	HollowDrone.calm = true
+	await get_tree().create_timer(3.0).timeout
+	await _go("ashfall")
+	var ash: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+	var bx: Transform3D = ash.global_transform * ash.bridge_xf
+	var up := bx.basis.y.normalized()
+	var inward := -bx.basis.x.normalized()
+	var start := bx * Vector3(7.6, 0.0, -3.7)
+	var pl: Planet = planets["ashfall"]
+	var lp := (pl.global_transform.affine_inverse() * start).normalized()
+	var abody: ReachBody = system.bodies["ashfall"]
+	var ground: Vector3 = pl.global_transform * (lp * (abody.radius + Worlds.height("ashfall", lp, abody.radius)))
+	player.place(Transform3D(Site.upright(up, -inward), ground + up * 0.6), inward)
+	await get_tree().create_timer(1.5).timeout
+	var sill: float = (bx * Vector3(5.2, 0.0, -3.7) - ground).dot(up)
+	Input.action_press("forward")
+	await get_tree().create_timer(4.0).timeout
+	Input.action_release("forward")
+	await get_tree().create_timer(0.5).timeout
+	var local := bx.affine_inverse() * player.global_position
+	var inside := local.x < 4.6 and local.x > -5.0 and local.z < 0.0 and local.z > -9.0
+	Report.line("HATCHTEST sill %.2f m over the ground, walker at x %.2f, %.2f m over the deck, inside %s" % [sill, local.x, local.y, inside])
+	await _hush()
+	get_tree().quit()
+
 func _ash_test() -> void:
 	await get_tree().create_timer(3.0).timeout
 	await _go("ashfall")
@@ -4303,6 +4334,26 @@ func _place_view() -> void:
 		var eye := at * (b.radius + Worlds.height(key, at, b.radius) + 1.7)
 		_view_cam.global_position = system.world(key) + eye
 		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
+		return
+	if parts.size() > 2 and parts[1] == "bridge":
+		# view:ashfall:bridge:<loop s>[:<bearing>]: inside the Aster's bridge,
+		# standing at its aft entry, looking forward to the window band
+		# (turned <bearing> degrees).
+		system.t = float(parts[2])
+		system.running = false
+		system.switch(key)
+		system.place()
+		var ashb: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+		var bx: Transform3D = ashb.global_transform * ashb.bridge_xf
+		var bup := bx.basis.y.normalized()
+		var bfw := (-bx.basis.z).normalized().rotated(bup, deg_to_rad(float(parts[3]) if parts.size() > 3 else 0.0))
+		_view_cam.fov = 75.0
+		_view_cam.global_position = bx * Vector3(0.0, 1.65, -0.9)
+		_view_cam.look_at(_view_cam.global_position + bfw - bup * 0.12, bup)
+		if parts.size() > 4 and parts[4] == "out":
+			# :out: on the ground off her starboard hatch, looking at it.
+			_view_cam.global_position = bx * Vector3(9.5, 1.9, -1.2)
+			_view_cam.look_at(bx * Vector3(5.2, 0.9, -3.7), bup)
 		return
 	if parts.size() > 3 and parts[1] == "drone":
 		# view:ashfall:drone:<index>:<loop s>[:<metres>]: off one of Rook's
