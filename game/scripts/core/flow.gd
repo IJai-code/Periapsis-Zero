@@ -566,8 +566,12 @@ func _adapt(dt: float) -> void:
 		return
 	_cool -= span
 	# Smooth is the point (a flight game at 35 fps reads as lag), so the
-	# floor is high: under 48 for two seconds steps the quality down.
-	var floor_fps := 46.0
+	# floor is high. On a 60 Hz screen anything short of 60 lands frames on
+	# uneven refreshes: at 50 every fifth one is shown twice, which reads as
+	# lag ("a bit laggy", 2026-12-19, when the floor was 46 and a machine at
+	# 47 to 57 kept its quality and its judder). Under 54 for three seconds
+	# steps the quality down.
+	var floor_fps := 54.0
 	_low_t = _low_t + span if fps < floor_fps else 0.0
 	_high_t = _high_t + span if fps > 57.0 else 0.0
 	# A real crawl on the web (not a load): straight to the lightest, rather
@@ -581,8 +585,10 @@ func _adapt(dt: float) -> void:
 		_low_t = 0.0
 		_cool = 20.0
 	# Three seconds under the floor is a slideshow, not a moment: relieve it
-	# then, and not again for twenty (each step is itself a hitch, so steps
-	# must be rare), and only climb back after thirty smooth ones.
+	# then, and not again for twelve (each step is itself a hitch, so steps
+	# must be rare; at twenty a slow machine took 80 s to reach a steady 60,
+	# and the step it lands on is kept for the next start), and only climb
+	# back after thirty smooth ones.
 	if _low_t >= 3.0 and _cool <= 0.0 and tier < _tiers().size() - 1:
 		_fails[tier] = int(_fails.get(tier, 0)) + 1
 		if _fails[tier] >= 2:
@@ -591,7 +597,7 @@ func _adapt(dt: float) -> void:
 		settings[_tier_key()] = tier
 		apply_settings()
 		_low_t = 0.0
-		_cool = 20.0
+		_cool = 12.0
 	elif _high_t >= 30.0 and tier > _floor_tier and _cool <= 0.0:
 		set_tier(tier - 1)
 		_high_t = 0.0

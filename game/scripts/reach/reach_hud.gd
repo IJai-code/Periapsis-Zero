@@ -646,11 +646,14 @@ func _pin(vp: Vector2, c: Vector2, cam: Camera3D, at: Vector3, label: String, co
 	var k := 1.0 / sqrt((dir.x * dir.x) / (half.x * half.x) + (dir.y * dir.y) / (half.y * half.y))
 	var tip := c + dir * k
 	var side := dir.orthogonal()
-	var tri := PackedVector2Array([tip + dir * 14.0, tip - dir * 6.0 + side * 13.0, tip - dir * 6.0 - side * 13.0])
-	var tri_o := PackedVector2Array([tip + dir * 18.0, tip - dir * 9.0 + side * 17.0, tip - dir * 9.0 - side * 17.0])
-	_draw.draw_colored_polygon(tri_o, ink)
-	_draw.draw_colored_polygon(tri, col)
-	var tp := tip - dir * 34.0 + Vector2(-150, 5)
+	# A dart, not a triangle: a long point, swept-back barbs and a notch
+	# behind, so it reads one way only. (A near-equilateral triangle could
+	# be pointing any of three ways, 2026-12-19.)
+	var dart := PackedVector2Array([tip + dir * 16.0, tip - dir * 12.0 + side * 11.0, tip - dir * 4.0, tip - dir * 12.0 - side * 11.0])
+	var dart_o := PackedVector2Array([tip + dir * 21.0, tip - dir * 15.5 + side * 14.5, tip - dir * 7.5, tip - dir * 15.5 - side * 14.5])
+	_draw.draw_colored_polygon(dart_o, ink)
+	_draw.draw_colored_polygon(dart, col)
+	var tp := tip - dir * 40.0 + Vector2(-150, 5)
 	_draw.draw_string_outline(ReachStyle.round_bold, tp, label + "  " + dist, HORIZONTAL_ALIGNMENT_CENTER, 300, 14, 6, ink)
 	_draw.draw_string(ReachStyle.round_bold, tp, label + "  " + dist, HORIZONTAL_ALIGNMENT_CENTER, 300, 14, col)
 
