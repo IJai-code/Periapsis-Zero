@@ -82,8 +82,9 @@ func _kestrel(at: Vector3, rot: Vector3, power: float) -> void:
 	_view.add_child(k)
 	k.position = at
 	k.rotation_degrees = rot
+	_plume(k, Vector3(0.0, 0.27, 9.05), 0.62, 7.0, Color(0.75, 0.9, 1.0), Color(0.2, 0.45, 1.0), power)
 	for x in [-1.62, 1.62]:
-		_plume(k, Vector3(x, 0.0, 7.3), 0.42, 5.0, Color(0.75, 0.9, 1.0), Color(0.2, 0.45, 1.0), power)
+		_plume(k, Vector3(x, -0.12, 7.4), 0.3, 4.0, Color(0.75, 0.9, 1.0), Color(0.2, 0.45, 1.0), power)
 
 func _freighter(kind: String, at: Vector3, rot: Vector3) -> void:
 	var f := Hull.model(kind)

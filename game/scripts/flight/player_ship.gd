@@ -112,10 +112,11 @@ func _ready() -> void:
 	# wait for the physics ticks that drive the hull underneath it.
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)
-	# Engine plumes from both bells (art/godot/ships.py: x = 0.52, z = 0.28, exits at 7.7).
-	for x in [-0.52, 0.52]:
+	# Engine plumes from her three bells (art/godot/ships.py: the main bell
+	# at z 0.27, exit 9.0; the pods' at x 1.62, z -0.12, exit 7.35).
+	for spec in [[Vector3(0.0, 0.27, 9.05), 0.66], [Vector3(-1.62, -0.12, 7.4), 0.32], [Vector3(1.62, -0.12, 7.4), 0.32]]:
 		var c := CylinderMesh.new()
-		c.top_radius = 0.4
+		c.top_radius = spec[1]
 		c.bottom_radius = 0.05
 		c.height = 1.0
 		c.radial_segments = 16
@@ -128,7 +129,7 @@ func _ready() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The cylinder's top (the nozzle end) faces forward, its length aft.
 		mi.rotation_degrees = Vector3(-90, 0, 0)
-		mi.position = Vector3(x, 0.28, 7.75)
+		mi.position = spec[0]
 		_model.add_child(mi)
 		_plumes.append(pm)
 		mi.set_meta("plume", true)

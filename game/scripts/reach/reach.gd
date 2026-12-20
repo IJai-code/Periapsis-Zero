@@ -275,6 +275,11 @@ func _next_goal() -> String:
 ## 20 s; the views drawn with the hour's own sky left 11 shaders to compile
 ## in the waking, against 2.)
 var warming := false
+## Through the warm-up's views: their first frame drawn in the air's fog.
+## A shader is two with fog and without; the views came out without it, so
+## the waking compiled the fog's version of all it saw in its first frames
+## (2026-12-19: fourteen compiles in 0.15 s as the eyes opened).
+var warm_fog := false
 
 ## A few frames from the tower, behind the black of the morning, so every
 ## material the lift-off will show (the valley, the sky, the air of the
@@ -287,7 +292,7 @@ func _prewarm() -> void:
 	var up := xf.basis.y.normalized()
 	var fwd := xf.basis.z.normalized()
 	var side := xf.basis.x.normalized()
-	var fx := LaunchFx.make(self, xf.origin - up * 1.85, up, 0.3)
+	var fx: LaunchFx = null
 	var cam := Camera3D.new()
 	cam.fov = 45.0
 	cam.near = 0.1
@@ -328,8 +333,20 @@ func _prewarm() -> void:
 		course.rehearsing = true
 	await get_tree().process_frame
 	Flow.step("prewarm: setup")
+	# The falling stones, drawn tiny before the eye: here without the air's
+	# fog (the zoo's), and again in the first view, with it (see
+	# MeteorStorm.warm_from_load).
+	var storms := (planets["hearthstone"] as Planet).find_children("*", "MeteorStorm", false, false)
+	var storm: MeteorStorm = storms[0] if not storms.is_empty() else null
+	if storm:
+		storm.warm_from_load(cam)
 	await _material_zoo(cam)
 	Flow.step("prewarm: zoo")
+	# The lift-off's dust, made now and not before the zoo: the zoo can take
+	# longer than the dust lives (LaunchFx.LIFE), and it was gone by the
+	# first view, so the real lift-off compiled its grains' shaders (the
+	# omni-lit, instanced ones) 0.16 s after Space.
+	fx = LaunchFx.make(self, xf.origin - up * 1.85, up, 0.3)
 	Flow.load_note("Last touches…")
 	for view in views:
 		# A machine this slow keeps the rest for first sight: a small stutter
@@ -337,12 +354,16 @@ func _prewarm() -> void:
 		if Time.get_ticks_msec() - t_warm > WARM_BUDGET_MS:
 			break
 		cam.global_transform = Transform3D(Basis.looking_at((view[1] as Vector3) - (view[0] as Vector3), view[2] as Vector3), view[0] as Vector3)
+		if storm and views.find(view) == 0:
+			storm.warm_from_load(cam)
 		for i in 2:
+			warm_fog = i == 0
 			var t := Time.get_ticks_msec()
 			await get_tree().process_frame
 			if _zlog:
 				_zlines.append("%d [view %d, frame %d]" % [Time.get_ticks_msec() - t, views.find(view), i])
 		Flow.step("prewarm: view")
+	warm_fog = false
 	for key in planets:
 		(planets[key] as Planet).prepare()
 	ship.rehearse(false)
@@ -1025,6 +1046,8 @@ func _process(_dt: float) -> void:
 			if key != system.ref:
 				(planets[key] as Planet).light(star, power)
 	_air(cam)
+	if warming and warm_fog:
+		env.fog_enabled = true
 	if weather:
 		weather.step(cam, _dt)
 	# Only the lamps near the camera burn; the rest are a lit dot. A village

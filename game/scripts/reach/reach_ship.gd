@@ -48,6 +48,9 @@ var _mouse := Vector2.ZERO
 var _canopy: Node3D
 var _canopy_frame: Node3D
 var _plumes: Array[ShaderMaterial] = []
+# The hot throats inside the bells, facing aft: what the chase camera sees
+# of a burn, since a plume's cone fades edge-on from straight behind.
+var _cores: Array[ShaderMaterial] = []
 var _rumble: AudioStreamPlayer
 var _thrust := Vector3.ZERO
 var _last_v := Vector3.ZERO
@@ -243,7 +246,7 @@ func _ready() -> void:
 	_engine_light.light_energy = 0.0
 	_engine_light.omni_range = 26.0
 	_engine_light.shadow_enabled = false
-	_engine_light.position = Vector3(0.0, -1.1, 4.8)
+	_engine_light.position = Vector3(0.0, -0.7, 7.6)
 	add_child(_engine_light)
 
 ## Hearth repainted her when they patched her up: cream panels where she
@@ -273,15 +276,24 @@ func season_changed() -> void:
 func wants_mouse() -> bool:
 	return piloted and not _moving
 
+## Her feet: the nose leg, and one under each booster pod.
+const GEAR := [Vector3(0.0, -1.55, -6.2), Vector3(-1.62, -1.55, 2.2), Vector3(1.62, -1.55, 2.2)]
+
 ## A hull of boxes and three feet (spheres) the size of the model.
 func _shapes() -> void:
-	# Godot axes: art/godot/ships.py's (x, y, z) is (x, z, -y) here.
+	# Godot axes: art/godot/ships.py's (x, y, z) is (x, z, -y) here. The
+	# body nose to base, the cabin, the main bell, the two pods with their
+	# bells, the wings, the spine's fin and the two under the pods.
 	for spec in [
-		[Vector3(0.0, 0.28, -0.38), Vector3(2.56, 1.56, 16.1)],
+		[Vector3(0.0, 0.28, -1.9), Vector3(2.5, 1.56, 18.0)],
 		[Vector3(0.0, 1.3, -3.38), Vector3(1.6, 0.96, 5.05)],
-		[Vector3(0.0, -0.03, 1.4), Vector3(8.9, 0.5, 8.0)],
-		[Vector3(-4.5, 0.75, 4.0), Vector3(0.3, 1.3, 2.4)],
-		[Vector3(4.5, 0.75, 4.0), Vector3(0.3, 1.3, 2.4)],
+		[Vector3(0.0, 0.27, 8.05), Vector3(1.45, 1.45, 1.9)],
+		[Vector3(-1.62, -0.12, 1.3), Vector3(0.84, 0.84, 12.1)],
+		[Vector3(1.62, -0.12, 1.3), Vector3(0.84, 0.84, 12.1)],
+		[Vector3(0.0, -0.1, 2.3), Vector3(9.2, 0.36, 6.6)],
+		[Vector3(0.0, 1.85, 6.0), Vector3(0.16, 1.75, 2.4)],
+		[Vector3(-2.05, -0.8, 5.3), Vector3(0.7, 0.75, 2.3)],
+		[Vector3(2.05, -0.8, 5.3), Vector3(0.7, 0.75, 2.3)],
 	]:
 		var cs := CollisionShape3D.new()
 		var b := BoxShape3D.new()
@@ -289,7 +301,7 @@ func _shapes() -> void:
 		cs.shape = b
 		cs.position = spec[0]
 		add_child(cs)
-	for p in [Vector3(0.0, -1.55, -6.2), Vector3(-2.4, -1.55, 2.2), Vector3(2.4, -1.55, 2.2)]:
+	for p in GEAR:
 		var cs := CollisionShape3D.new()
 		var s := SphereShape3D.new()
 		s.radius = 0.32
@@ -304,7 +316,7 @@ func _gear() -> void:
 	# footpad on a ball joint.
 	var m := Surfaces.get_material("metal")
 	var sleeve_m := Surfaces.get_material("metal_dark")
-	for p in [Vector3(0.0, -1.55, -6.2), Vector3(-2.4, -1.55, 2.2), Vector3(2.4, -1.55, 2.2)]:
+	for p in GEAR:
 		var strut := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = 0.12
@@ -360,10 +372,11 @@ func _gear_pose() -> void:
 		pad.scale = Vector3.ONE * lerpf(0.55, 1.0, _gear_k)
 
 func _plumes_make() -> void:
-	# Two bells on the base (ships.py: x = 0.52, z = 0.28, exits at 7.7).
-	for x in [-0.52, 0.52]:
+	# The main bell (ships.py: centre z 0.27, exit radius 0.72 at y -9.0)
+	# and the pods' (x 1.62, z -0.12, radius 0.35 at y -7.35).
+	for spec in [[Vector3(0.0, 0.27, 9.05), 0.66], [Vector3(-1.62, -0.12, 7.4), 0.32], [Vector3(1.62, -0.12, 7.4), 0.32]]:
 		var c := CylinderMesh.new()
-		c.top_radius = 0.4
+		c.top_radius = spec[1]
 		c.bottom_radius = 0.05
 		c.height = 1.0
 		c.radial_segments = 16
@@ -378,13 +391,36 @@ func _plumes_make() -> void:
 		mi.mesh = c
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.rotation_degrees = Vector3(-90, 0, 0)
-		mi.position = Vector3(x, 0.28, 7.75)
+		mi.position = spec[0]
 		mi.set_meta("plume", true)
 		model.add_child(mi)
 		_plumes.append(pm)
+		# A shallow cone, apex up the throat and rim on the exit plane: seen
+		# from behind it is near face-on, bright at the middle. (The same
+		# shader as the plume, so no new compile the first time she burns.)
+		var r: float = spec[1]
+		var cc := CylinderMesh.new()
+		cc.top_radius = 0.0
+		cc.bottom_radius = r * 0.92
+		cc.height = r * 0.75
+		cc.radial_segments = 16
+		cc.rings = 1
+		var cm := ShaderMaterial.new()
+		cm.shader = pm.shader
+		cm.set_shader_parameter("hot", Color(1.0, 0.93, 0.78))
+		cm.set_shader_parameter("cool", Color(1.0, 0.45, 0.12))
+		cm.set_shader_parameter("power", 0.0)
+		cc.material = cm
+		var core := MeshInstance3D.new()
+		core.mesh = cc
+		core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		core.rotation_degrees = Vector3(-90, 0, 0)
+		core.position = (spec[0] as Vector3) - Vector3(0, 0, 0.05 + cc.height * 0.5)
+		model.add_child(core)
+		_cores.append(cm)
 	# The lift jets under her belly: what holds her up and what lifts her
 	# off, firing straight down.
-	for at in [Vector3(-1.6, -0.55, 2.4), Vector3(1.6, -0.55, 2.4), Vector3(0.0, -0.6, -4.6)]:
+	for at in [Vector3(-1.62, -0.55, 2.4), Vector3(1.62, -0.55, 2.4), Vector3(0.0, -0.6, -4.6)]:
 		var c2 := CylinderMesh.new()
 		c2.top_radius = 0.34
 		c2.bottom_radius = 0.06
@@ -1178,9 +1214,16 @@ func rehearse(on: bool) -> void:
 	_engine_light.light_energy = 3.6 if on else 0.0
 	for pm in _plumes:
 		pm.set_shader_parameter("power", 1.9 if on else 0.2)
+	for cm in _cores:
+		cm.set_shader_parameter("power", 1.7 if on else 0.06)
 	for n in model.get_children():
 		if n.has_meta("plume"):
 			(n as Node3D).scale = Vector3(1.32, 7.5, 1.32) if on else Vector3.ONE
+	# The burning air's shell, faint: hidden through the warm-up, it was
+	# drawn only in the zoo (without the air's fog), and the first fast
+	# climb through the valley's air compiled its shader (2026-12-19).
+	if entry:
+		entry.hold = 0.02 if on else 0.0
 	show_cockpit(on)
 
 ## Everything that a lift-off can put on screen (the cockpit from outside,
@@ -1278,6 +1321,8 @@ func _process(dt: float) -> void:
 		p = clampf(_lift_t / 0.8, 0.0, 1.0) * 1.35
 	for pm in _plumes:
 		pm.set_shader_parameter("power", 0.2 + p * 1.7)
+	for cm in _cores:
+		cm.set_shader_parameter("power", 0.06 + p * 1.1 + _surge * 0.6)
 	for n in model.get_children():
 		if n.has_meta("plume"):
 			(n as Node3D).scale = Vector3(1.0 + p * 0.32, 1.0 + p * 6.5, 1.0 + p * 0.32)

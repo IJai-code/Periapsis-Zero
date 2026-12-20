@@ -11,6 +11,13 @@ const LIFE := 7.0
 
 static var _dust: StandardMaterial3D
 static var _hot: StandardMaterial3D
+## The first scorch's material (the warm-up's), kept: each lift-off fades
+## its own, and a material's shader dies with the last one of its kind, so
+## the warm-up's, freed with its rehearsal, compiled again at the real
+## lift-off (2026-12-19: five compiles 0.16 s after Space). It has to be
+## one that was drawn: a material made and kept but never drawn holds no
+## shader (tried: the five compiles stayed).
+static var _scorch: StandardMaterial3D
 
 ## Billboards that catch the light (the deck's, the engine's own): dust is
 ## darker at night, warm in the Lantern's last hour.
@@ -124,6 +131,8 @@ func _build(size: float) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.disable_receive_shadows = true
+	if _scorch == null:
+		_scorch = m
 	q.material = m
 	scorch.mesh = q
 	scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

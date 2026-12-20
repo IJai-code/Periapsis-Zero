@@ -609,6 +609,18 @@ func _warm() -> void:
 		reach.warming = true
 		get_tree().create_timer(0.5).timeout.connect(func(): if is_instance_valid(reach): reach.warming = false)
 
+## The same from the load's warm-up, behind its black, twice: in the
+## material zoo (the air's fog off) and in the views (fog on). A shader is
+## two, with fog and without. Warmed at the waking instead, the stones
+## compiled six shaders as the eyes opened, and the fogless ones waited for
+## the first stone seen from above the air (2026-12-19). Leaves
+## reach.warming to the load (_warm's timer would end it mid-load).
+func warm_from_load(cam: Camera3D) -> void:
+	_warmed = true
+	_shaders()
+	_warm_at(cam, 2.0)
+	_warm_at(cam, 400.0)
+
 func _warm_at(cam: Camera3D, dist: float) -> void:
 	var holder := Node3D.new()
 	add_child(holder)

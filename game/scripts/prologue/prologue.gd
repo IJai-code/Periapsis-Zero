@@ -411,7 +411,8 @@ func _plume() -> Node3D:
 	m.set_shader_parameter("cool", Color(1.0, 0.42, 0.16))
 	m.set_shader_parameter("power", 0.0)
 	n.set_meta("mat", m)
-	for p in [Vector2(-2.2, -3.5), Vector2(2.2, -3.5), Vector2(-2.2, 3.0), Vector2(2.2, 3.0)]:
+	# (From the three lift grilles of the rocket hull: one in the nose, one under each pod.)
+	for p in [Vector2(0.0, -4.6), Vector2(-1.62, 2.4), Vector2(1.62, 2.4)]:
 		var c := CylinderMesh.new()
 		c.top_radius = 0.55
 		c.bottom_radius = 1.6

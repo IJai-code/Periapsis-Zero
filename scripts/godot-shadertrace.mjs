@@ -15,6 +15,7 @@
  * JavaScriptBridge.eval("performance.mark('landing')"): marks are printed
  * too, and each compile says how long after the last one it came.
  * PZ_TRACE_DUMP=<dir> also writes each one's full source there
+ * PZ_TRACE_KEYS="36:Space:down 37.6:Space:up" presses keys on the way
  * (<time>.frag), for when the names are not enough to say whose it is.
  *
  * (Written finding the opening's stalls, 2026-12-19.)
@@ -51,6 +52,17 @@ try {
   ` })
   const start = Date.now()
   await page.goto(`http://127.0.0.1:${server.address().port}/index.html${process.env.PZ_TRACE_QUERY ? `?${process.env.PZ_TRACE_QUERY}` : ""}#${chapter}`, 500)
+  // PZ_TRACE_KEYS="36:Space:down 37.6:Space:up" presses keys as godot-webshot
+  // does, each marked on the trace's clock, so a compile reads "ms after Space:down".
+  const keys = (process.env.PZ_TRACE_KEYS ?? '').split(/\s+/).filter(Boolean).map((k) => k.split(':'))
+  for (const [t, code, dir] of keys) {
+    const left = Number(t) * 1000 - (Date.now() - start)
+    if (left > 0) await wait(left)
+    const SPECIAL = { ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ShiftLeft: 16, Space: 32, Tab: 9, Escape: 27, Enter: 13 }
+    const name = SPECIAL[code] ? (code === 'Space' ? ' ' : code === 'ShiftLeft' ? 'Shift' : code) : code.replace(/^Key/, '').toLowerCase()
+    await page.evaluate(`performance.mark(${JSON.stringify(`${code}:${dir}`)})`)
+    await page.send('Input.dispatchKeyEvent', { type: dir === 'up' ? 'keyUp' : 'keyDown', code, key: name, windowsVirtualKeyCode: SPECIAL[code] ?? name.toUpperCase().charCodeAt(0) })
+  }
   await wait(Number(until) * 1000 - (Date.now() - start))
   const got = await page.evaluate(`(() => JSON.stringify({
     marks: performance.getEntriesByType('mark').map((m) => [m.name, m.startTime]),
