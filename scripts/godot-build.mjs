@@ -60,6 +60,9 @@ const textures = [...walk(join(game, 'assets')), ...walk(join(game, 'art'))].fil
 function webLimit(file, name, big) {
   if (big) return 2048
   const shade = /normal|nor_gl|_arm|rough|_orm|_ao[._]|ambientocclusion|metal(ness|lic)|displacement|height/i.test(name)
+  // The Kestrel's baked paint (art/godot/kestrel_bake.py): one atlas over
+  // all of her, on screen the whole flight, so it keeps its detail.
+  if (/\/art\/kestrel\/hull_/.test(file)) return shade ? 1024 : 2048
   // Scanned cliffs and boulders are big on screen: they stay with the sets.
   const prop = (/\/art\/(ph|people|portraits)\//.test(file) || /\/art\/person-/.test(file)) && !/cliff|rock/i.test(name)
   if (prop) return shade ? 256 : 512

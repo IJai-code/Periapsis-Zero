@@ -256,6 +256,10 @@ func _ready() -> void:
 func _hearth_livery() -> void:
 	add_to_group("season_watch")
 	var paint: Array = Season.LIVERIES[Season.equipped("livery")]
+	if KestrelHull.ready():
+		# Her baked paint (art/godot/kestrel_bake.py), tinted to the livery.
+		KestrelHull.apply(model, paint[1], paint[2])
+		return
 	var swap := {
 		# Thermal paint, clean but flown: the hull's vertex colours carry
 		# each panel's tone and the re-entry scorch (art/godot/ships.py).

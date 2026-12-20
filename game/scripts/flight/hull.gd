@@ -106,6 +106,8 @@ func fractions() -> Vector3:
 static func model(kind: String, running := true) -> Node3D:
 	var n: Node3D = load("res://art/ship-%s.glb" % kind).instantiate()
 	Surfaces.apply(n)
+	if kind == "kestrel":
+		KestrelHull.apply(n)
 	if running and kind.begins_with("freighter"):
 		_drive_plumes(n)
 	return n
