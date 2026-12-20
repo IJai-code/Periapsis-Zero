@@ -606,16 +606,66 @@ def vault_door():
 
 
 def drone():
+    """One of Rook's drones over Ashfall (HollowDrone): a small hopper, as a
+    machine that flies where there is no air has to be, built like the
+    real ones (landers, free-flyers): an octagonal bus in black Kapton
+    insulation, four propellant tanks bulging at its corners, a main engine
+    under it and thruster quads round it, a gimballed searchlight and a
+    short gun at the front (-Y here, +Z in the game), a mast with a dish and
+    the red nav light, a whip antenna, a white radiator at the back. It was
+    a squashed ball with four fins (2026-12-19)."""
     m = Mats()
-    kit.sphere(m('paint_hollow'), (0, 0, 0), 0.7, 16, (1.0, 1.3, 0.6))
-    kit.cylinder(m('metal_dark'), (0, -0.86, 0), (0, -0.98, 0), 0.3, 14)
-    kit.sphere(m('glow_hollow'), (0, -0.96, 0), 0.21, 12)
-    for a in (0.0, math.pi / 2, math.pi, 3 * math.pi / 2):
-        kit.box(m('rust'), (math.cos(a) * 0.72, 0.35, math.sin(a) * 0.4), (0.5, 0.7, 0.06), Matrix.Rotation(a, 3, 'Y'))
-    beam(m('metal_dark'), (0.2, 0.4, 0.38), (0.25, 0.7, 0.85), 0.03)
-    kit.sphere(m('nav_red'), (0.25, 0.7, 0.88), 0.05, 6)
-    kit.box(m('seam'), (0, 0, 0), (1.42, 0.1, 0.1))
+    S = 1.2
+    def P(x, y, z):
+        return (x * S, y * S, z * S)
+    kit.cylinder(m('mli_black'), P(0, 0, -0.17), P(0, 0, 0.17), 0.42 * S, 8)
+    for z0, z1 in ((0.17, 0.2), (-0.2, -0.17)):
+        kit.cylinder(m('metal_dark'), P(0, 0, z0), P(0, 0, z1), 0.435 * S, 8)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        kit.sphere(m('metal'), P(math.cos(a) * 0.36, math.sin(a) * 0.36, -0.01), 0.15 * S, 16)
+        # A strap round each tank where it is bolted to the bus.
+        kit.cylinder(m('seam'), P(math.cos(a) * 0.36, math.sin(a) * 0.36, -0.025), P(math.cos(a) * 0.36, math.sin(a) * 0.36, 0.005), 0.152 * S, 16)
+    # The main engine: its throat and bell.
+    kit.cylinder(m('metal_dark'), P(0, 0, -0.2), P(0, 0, -0.25), 0.09 * S, 16)
+    kit.cylinder(m('nozzle'), P(0, 0, -0.25), P(0, 0, -0.44), 0.06 * S, 20, r2=0.15 * S)
+    # Thruster quads on four faces (the front's raised clear of the lamp):
+    # five little nozzles each, up, down, out and both ways round.
+    for k in range(4):
+        a = k * math.pi / 2
+        c, sn = math.cos(a), math.sin(a)
+        at = V((c * 0.47, sn * 0.47, 0.13 if k == 3 else 0.06))
+        kit.box(m('metal_dark'), tuple(at * S), (0.07 * S, 0.07 * S, 0.07 * S), Matrix.Rotation(a, 3, 'Z'))
+        for d in ((0, 0, 1), (0, 0, -1), (c, sn, 0), (-sn, c, 0), (sn, -c, 0)):
+            d = V(d)
+            kit.cylinder(m('nozzle'), tuple((at + d * 0.035) * S), tuple((at + d * 0.075) * S), 0.008 * S, 8, r2=0.02 * S)
+    # The searchlight: housing, bezel, lens, and the yoke it turns in.
+    kit.cylinder(m('metal_dark'), P(0, -0.40, -0.07), P(0, -0.615, -0.07), 0.11 * S, 20)
+    kit.cylinder(m('seam'), P(0, -0.595, -0.07), P(0, -0.618, -0.07), 0.12 * S, 20)
+    kit.cylinder(m('light'), P(0, -0.615, -0.07), P(0, -0.625, -0.07), 0.095 * S, 20)
+    for x in (-0.135, 0.135):
+        kit.box(m('metal_dark'), P(x, -0.46, -0.07), (0.03 * S, 0.14 * S, 0.07 * S))
+    # The gun under it, and its muzzle.
+    kit.cylinder(m('metal_dark'), P(0, -0.36, -0.2), P(0, -0.6, -0.2), 0.022 * S, 10)
+    kit.cylinder(m('seam'), P(0, -0.6, -0.2), P(0, -0.64, -0.2), 0.03 * S, 10)
+    # The mast, its dish, the nav light; a whip antenna.
+    kit.cylinder(m('seam'), P(0.16, 0.16, 0.2), P(0.16, 0.16, 0.56), 0.012 * S, 8)
+    kit.cylinder(m('radiator'), P(0.16, 0.16, 0.47), P(0.16, 0.16, 0.51), 0.015 * S, 16, r2=0.09 * S)
+    kit.sphere(m('nav_red'), P(0.16, 0.16, 0.575), 0.022 * S, 8)
+    kit.cylinder(m('seam'), P(-0.2, 0.2, 0.2), P(-0.2, 0.2, 0.72), 0.006 * S, 6)
+    # The radiator at the back, on two standoffs.
+    kit.box(m('radiator'), P(0, 0.44, 0.0), (0.42 * S, 0.015 * S, 0.26 * S))
+    for x in (-0.12, 0.12):
+        kit.cylinder(m('metal_dark'), P(x, 0.38, 0.0), P(x, 0.44, 0.0), 0.012 * S, 6)
     m.done('drone')
+    # The round parts shaded smooth (Mats leaves everything faceted).
+    for name in ('drone_metal', 'drone_nozzle', 'drone_light', 'drone_nav_red'):
+        o = bpy.data.objects.get(name)
+        if o:
+            for poly in o.data.polygons:
+                poly.use_smooth = True
+    tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH')
+    print('drone:', tris, 'triangles; lamp at (game)', (0.0, round(-0.07 * S, 3), round(0.625 * S, 3)))
 
 
 def bridge_shell():

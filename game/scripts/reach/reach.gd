@@ -4304,6 +4304,24 @@ func _place_view() -> void:
 		_view_cam.global_position = system.world(key) + eye
 		_view_cam.look_at(system.world(key) + vent + wup * 14.0, eye.normalized())
 		return
+	if parts.size() > 3 and parts[1] == "drone":
+		# view:ashfall:drone:<index>:<loop s>[:<metres>]: off one of Rook's
+		# drones' front quarter, a little below it, the drone held where it is.
+		system.t = float(parts[3])
+		system.running = false
+		system.switch(key)
+		system.place()
+		var ashd: AshfallSite = (planets["ashfall"] as Planet).sites[0]
+		var dr: HollowDrone = ashd.drones[clampi(int(parts[2]), 0, ashd.drones.size() - 1)]
+		dr.set_physics_process(false)
+		var dmm := float(parts[4]) if parts.size() > 4 else 4.0
+		var du := system.up_at(dr.global_position)
+		var dfw: Vector3 = dr._model.global_basis.z
+		var dsd := du.cross(dfw).normalized()
+		_view_cam.fov = 60.0
+		_view_cam.global_position = dr._model.global_position + (dfw * 0.9 + dsd * 0.8 - du * 0.2).normalized() * dmm
+		_view_cam.look_at(dr._model.global_position, du)
+		return
 	if parts.size() > 3 and parts[1] == "pit":
 		# view:ashfall:pit:<index>:<loop s>: at an ash pit's edge on the
 		# side away from the Lantern, looking down into it.

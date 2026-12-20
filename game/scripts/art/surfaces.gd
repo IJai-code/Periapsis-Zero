@@ -104,6 +104,12 @@ static func _make(name: String) -> Material:
 		"hull_seam": return _pbr("Plastic013A", 2.0, Color(0.4, 0.4, 0.41), true)
 		"mli_gold": return _foil(Color(1.0, 0.8, 0.5))
 		"mli_silver": return _foil(Color(0.82, 0.88, 1.25))
+		# Black Kapton: the same crinkled film, a polymer, not a metal
+		# (Rook's drones).
+		"mli_black":
+			var mb := _pbr("Foil002", 1.1, Color(0.11, 0.11, 0.12))
+			mb.set_shader_parameter("metal", 0.0)
+			return mb
 		"nozzle": return _pbr("Metal027", 1.4, Color(0.36, 0.3, 0.27))
 		# The launch tower in steel (art/godot/hearth_valley.py).
 		"girder": return _pbr("Metal027", 1.3, Color(0.6, 0.62, 0.62))

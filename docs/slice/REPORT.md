@@ -268,6 +268,13 @@ The cost is the later pack: 61 MB more to stream. Block-compressing every textur
   - No shader compiles after loading, in either place.
 - **Checks:** a new check walks a whole loop in 10 s steps. There is never a moment without a vent blowing, none blows outside its own dawn, the wreck's fire within 40 s of its sunrise, and the comet's are asleep mid-loop and awake at periapsis. Ashfall's ash pits, stepping out on Ashfall, the first morning, the falling stones, both Wanderer landings and walking all round the Wanderer also pass.
 
+**Rook's drones, rebuilt as hoppers (2026-12-19, night).** The drones over Ashfall were squashed balls with four fins and a glowing eye. Ashfall has no air, so a machine that flies there can only do it on thrusters. They're now built like real landers and free-flyers (`art/godot/reach_sites.py`, `drone()`, 2,528 triangles):
+- an octagonal bus in black Kapton insulation (the same crinkled foil scan as the Aster's gold, as a black polymer film, not a metal), four propellant tanks bulging at its corners, a main engine bell under it and thruster quads round it;
+- a searchlight on a yoke and a short gun at the front, a mast with a dish and the red nav light, a whip antenna and a white radiator at the back.
+
+The searchlight now shines from the lens. At night the black film is nearly invisible behind its lamp, as it would be. In sunlight its crinkles glint. `after/drone-before-after.jpg`: before left, after right, from the same 2.2 m.
+- **Measured** looking over the wreck with all four in view, uncapped: 240 to 241 fps against 225 to 237 with the old ones (no measurable cost; 6 more draws). No compiles: every part uses the shared surface shader. The ash pit check (a called drone hunts) and the Keeper check (it strikes a drone dark) pass.
+
 **Ashfall's ash pits, as fumarole ground (2026-12-19, night).** The pits that swallow a walker who stands still were drawn as glowing spirals of embers: from any distance, rings of orange neon. A real thing behaves as they do: hot gas rising through loose ash fluidises it, so it flows like quicksand and drains to a hollow, as on fumarole fields. They're now drawn that way (`after/ash-pit-before-after.jpg`, before left, after right, by day above and at night below; `after/ash-pit.jpg` close to):
 - **A funnel.** The ground's normal bends toward the middle, steepest part way down (fine ash stands at about 30 degrees), so a low sun lights the near wall and leaves the far wall in black airless shadow.
 - **The fines.** The ash the gas sorts out is paler than the scoria round it, in streaks sliding slowly down, and keeps a third of the scan's grain.
@@ -385,7 +392,7 @@ None of these is a continuous 8 to 12 minute human play of the seven steps. That
   - the same cockpit run in the browser again: worst frame 16 ms, 0 hitches.
 
   So it was most likely a one-time compile that macOS has since cached. A player whose machine hasn't compiled it yet may still see it once.
-- **Ashfall.** The wreck, Vex's camp, the night lighting, the clue and the ash pits are new. The ground, the drones and the bridge interior are the old ones.
+- **Ashfall.** The wreck, Vex's camp, the night lighting, the clue, the ash pits and the drones are new. The ground and the bridge interior are the old ones.
 - **The campfire (2026-12-19).**
   - The logs are cut from Poly Haven's scanned dead tree trunk (CC0) by `_scan_log` in `art/godot/hearth_valley.py`: slabs between two saw cuts, the cuts capped as end grain, about 1,400 triangles each, still charred toward their tops.
   - The bed under them was a flat orange disc. It is now coals: dark char with the fire in its cracks, thinning into the ash (`shaders/ember_bed.gdshader`). See `after/campfire-before-after.jpg`.
@@ -422,6 +429,7 @@ The after folder also has `fire-80s`, `launch-*`, `cruise-*` and `controls-86s`.
 - The cockpit's occlusion: `cockpit-occlusion-before-after.jpg` (before top, after bottom).
 - The Phantom: `phantom-before-after.jpg` (before left, after right). Sunrise on the airless worlds, after only: `airless-sunrise.jpg`.
 - Ashfall's ash pits: `ash-pit-before-after.jpg` (before left, after right; day above, night below) and `ash-pit.jpg`.
+- Rook's drones: `drone-before-after.jpg` (before left, after right).
 - The Kestrel's windscreen: `windscreen-before-after.jpg` (before top, after bottom) and `windscreen-sun.jpg`.
 
 ## Next production step

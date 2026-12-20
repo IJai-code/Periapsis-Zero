@@ -51,7 +51,8 @@ func _ready() -> void:
 	_light.shadow_enabled = false
 	# A spot shines down its -Z; the drone's lamp looks along its +Z.
 	_light.rotation = Vector3(0, PI, 0)
-	_light.position = Vector3(0, 0, 0.9)
+	# At the searchlight's lens (art/godot/reach_sites.py's drone).
+	_light.position = Vector3(0, -0.084, 0.76)
 	_model.add_child(_light)
 	_cone = MeshInstance3D.new()
 	var c := CylinderMesh.new()
@@ -67,7 +68,7 @@ func _ready() -> void:
 	_cone.mesh = c
 	_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Along +Z, its narrow end at the lamp.
-	_cone.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0, 0.9 + RANGE / 2.0))
+	_cone.transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, -0.084, 0.76 + RANGE / 2.0))
 	_model.add_child(_cone)
 	_hum = AudioStreamPlayer3D.new()
 	_hum.stream = ReachSounds.drone_hum()
