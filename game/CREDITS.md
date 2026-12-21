@@ -32,6 +32,10 @@ recorded instruments from MuseScore General 0.2 (MIT): FluidR3 by Frank
 Wen, FluidR3Mono by Michael Cowgill, adapted by S. Christian Collins. The
 licence is in art/audio/samples/LICENSE-MuseScore_General.md.
 
+The site's opening film (public/intro, recorded in the Unity edition) is cut
+to "Aphelion" by Scott Buckley (CC BY 4.0, scottbuckley.com.au), with the
+launch of STS-131 recorded by NASA (public domain).
+
 ## Kenney Nature Kit
 
 Trees, pines, bushes, rocks, stumps, logs, grass and flowers on the Reach's
