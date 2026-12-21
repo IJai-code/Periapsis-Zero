@@ -45,7 +45,8 @@ export async function launch({ width = 1280, height = 800 } = {}) {
     ...(process.platform === 'darwin' && !process.env.PZ_SOFTWARE_GL ? ['--use-angle=metal'] : ['--use-angle=swiftshader']),
     ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     '--enable-unsafe-swiftshader',
-    '--autoplay-policy=no-user-gesture-required',
+    // PZ_AUTOPLAY=document-user-activation-required: as a first visit sees it.
+    `--autoplay-policy=${process.env.PZ_AUTOPLAY ?? 'no-user-gesture-required'}`,
     '--mute-audio',
     // PZ_UNCAPPED=1: no vsync and no frame cap, so the frame rate says how
     // much headroom there is rather than stopping at 60.

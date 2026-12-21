@@ -242,7 +242,7 @@ function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame,
       <div className="lp-left">
         <Logo />
         <p className="lp-tag">Every minute you fly costs Home two months. Wren is waiting.</p>
-        <p className="lp-goal">This is the web introduction: a small, early taste. The full game is coming as a download. <button onClick={onFilm}>Watch its film</button>.</p>
+        <p className="lp-goal">The game here is the introduction: the small, older version where Periapsis Zero started. The full game is being built for download. <button onClick={onFilm}>Watch its film</button>.</p>
         {isPhone
           ? <p className="lp-note">The game needs a keyboard and mouse. Come back on a computer.</p>
           : <div className="lp-cta">

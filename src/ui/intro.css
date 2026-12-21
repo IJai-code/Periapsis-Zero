@@ -33,7 +33,7 @@
 .if-coming { margin: 26px 0 6px; font: 400 clamp(18px, 1.8vw, 24px)/1.4 var(--font-sans); text-wrap: balance; }
 .if-meanwhile { margin: 0 0 30px; font: 300 clamp(15px, 1.3vw, 18px)/1.5 var(--font-sans); opacity: .78; text-wrap: balance; }
 .if-actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.if-primary, .if-quiet, .if-small, .if-sound, .if-start {
+.if-primary, .if-quiet, .if-small {
   border-radius: 999px; cursor: pointer; text-decoration: none; font-family: var(--font-sans);
   transition: background-color .15s, border-color .15s, color .15s, transform .15s;
 }
@@ -46,19 +46,21 @@
 .if-bar { position: absolute; top: calc(18px + env(safe-area-inset-top)); right: calc(18px + env(safe-area-inset-right)); display: flex; gap: 8px; }
 .if-small { padding: 9px 18px; background: rgba(0,0,0,.4); color: #f4ecdc; border: 1px solid rgba(244,236,220,.4); font-size: 15px; }
 .if-small:hover { border-color: #f4ecdc; background: rgba(0,0,0,.6); }
-.if-sound {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  padding: 14px 28px; background: rgba(0,0,0,.5); color: #f4ecdc; border: 1px solid rgba(244,236,220,.7); font-size: 18px;
+.if-gate {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 0; border: 0; background: radial-gradient(ellipse at center, rgba(0,0,0,.15), rgba(0,0,0,.55)); color: #f4ecdc;
+  cursor: pointer; font-family: var(--font-sans); touch-action: manipulation;
 }
-.if-sound:hover { background: rgba(0,0,0,.7); border-color: #fff; }
-.if-start {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 18px 40px; background: #f4ecdc; color: #120b08; border: 0; font-size: 20px; font-weight: 600;
+.if-gate-text {
+  font: 300 clamp(18px, 2.2vw, 28px)/1.2 var(--font-sans); letter-spacing: .28em; text-indent: .28em; text-transform: uppercase;
+  animation: if-breathe 2.8s ease-in-out infinite;
 }
-.if-start small { font-size: 13px; font-weight: 400; opacity: .7; }
+.if-gate small { font-size: 14px; letter-spacing: .06em; opacity: .65; }
+.if-gate:focus-visible { outline: none; }
+.if-gate:focus-visible .if-gate-text { text-decoration: underline; text-underline-offset: 8px; text-decoration-thickness: 1px; }
+@keyframes if-breathe { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
 .if-root :is(a, button):focus-visible { outline: 2px solid #ffd9a0; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .if-root, .if-line span, .if-end { transition: none; animation: none; }
+  .if-root, .if-line span, .if-end, .if-gate-text { transition: none; animation: none; }
 }
