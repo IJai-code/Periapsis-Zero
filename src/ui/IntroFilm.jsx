@@ -153,7 +153,7 @@ export function IntroFilm({ onDone }) {
 
     {ended && <section className="if-end" aria-labelledby="if-title">
       <h1 id="if-title" translate="no">Periapsis Zero</h1>
-      <p className="if-coming">The full game, the one in this film, is coming as a download.</p>
+      <p className="if-coming">The full game, the one in this film, is coming as a download. Its first season, eight episodes, is built and being polished.</p>
       <p className="if-meanwhile">Until then, the introduction plays free in your browser: the small, older version where it all started.</p>
       <div className="if-actions">
         {phone()
