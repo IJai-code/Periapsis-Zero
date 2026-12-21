@@ -33,6 +33,22 @@ function phone() {
   return Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 && !window.matchMedia?.('(pointer: fine)').matches)
 }
 
+/** AV1 is half the size, but a PC without an AV1 decoder in its graphics
+ * chip decodes it on the CPU and can drop frames; H.264 is decoded in
+ * hardware nearly everywhere. Ask the browser which it plays smoothly. */
+async function pickSource() {
+  const av1 = { src: `${BASE}intro/intro-av1.webm`, type: 'video/webm; codecs="av01.0.08M.10, opus"' }
+  const h264 = { src: `${BASE}intro/intro-h264.mp4`, type: 'video/mp4' }
+  try {
+    const info = await navigator.mediaCapabilities?.decodingInfo({
+      type: 'media-source',
+      video: { contentType: 'video/webm; codecs="av01.0.08M.10"', width: 1920, height: 1080, bitrate: 1_200_000, framerate: 30 },
+    })
+    if (info && !(info.supported && info.smooth && info.powerEfficient)) return [h264, av1]
+  } catch { /* no answer: the browser picks by the order below */ }
+  return [av1, h264]
+}
+
 let warmed = false
 /** The web game's engine and first pack, into the HTTP cache. Reads each
  * body through and drops it, so nothing large stays in memory here. */
@@ -55,7 +71,8 @@ async function warmGame() {
 export function IntroFilm({ onDone }) {
   const video = useRef(null)
   const skip = useRef(null)
-  const still = useRef(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const still = useRef(Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData))
+  const [sources, setSources] = useState(null)
   const [t, setT] = useState(0)
   const [muted, setMuted] = useState(false)
   const [paused, setPaused] = useState(still.current)
@@ -68,9 +85,11 @@ export function IntroFilm({ onDone }) {
     setTimeout(onDone, 600)
   }, [onDone])
 
+  useEffect(() => { pickSource().then(setSources) }, [])
+
   useEffect(() => {
     const v = video.current
-    if (!v || still.current) return
+    if (!v || !sources || still.current) return
     v.muted = false
     v.play().catch(() => {
       // No sound before a click: play muted and offer it.
@@ -78,7 +97,7 @@ export function IntroFilm({ onDone }) {
       setMuted(true)
       v.play().catch(() => setPaused(true))
     })
-  }, [])
+  }, [sources])
 
   useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') close() }
@@ -105,7 +124,7 @@ export function IntroFilm({ onDone }) {
       ref={video}
       className="if-video"
       playsInline
-      preload="auto"
+      preload={still.current ? 'none' : 'auto'}
       poster={`${BASE}intro/intro-poster.jpg`}
       onTimeUpdate={onTime}
       onEnded={() => setT(END + 10)}
@@ -113,8 +132,7 @@ export function IntroFilm({ onDone }) {
       onPlay={() => setPaused(false)}
       aria-hidden="true"
     >
-      <source src={`${BASE}intro/intro-av1.webm`} type='video/webm; codecs="av01.0.08M.10, opus"' />
-      <source src={`${BASE}intro/intro-h264.mp4`} type="video/mp4" />
+      {sources?.map((s) => <source key={s.src} src={s.src} type={s.type} />)}
     </video>
     <div className="if-shade" aria-hidden="true" />
 
