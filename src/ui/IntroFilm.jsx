@@ -24,8 +24,9 @@ const LINES = [
   { at: 0.8, until: 5.0, text: 'What you can play on this site is a small, early introduction to Periapsis Zero.' },
   { at: 5.8, until: 9.9, text: 'It isn’t close to the real thing. The full game is being built as a download.' },
   { at: 10.6, until: 15.4, text: 'Everything in this film was recorded in it.' },
-  { at: 36.2, until: 41.3, text: 'Near the black hole, time runs slow. A minute down there costs years at home.' },
-  { at: 42.4, until: 46.5, text: 'How far down would you go?' },
+  { at: 35.1, until: 39.4, text: 'Near the black hole, time runs slow. A minute down there costs years at home.' },
+  { at: 40.2, until: 43.3, text: 'Someone went down before you.' },
+  { at: 44.1, until: 47.2, text: 'How far down would you go?' },
 ]
 const END = 47.8
 
