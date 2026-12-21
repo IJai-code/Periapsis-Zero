@@ -217,8 +217,14 @@ function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame,
   useEffect(() => {
     const v = reel.current
     if (!v) return
-    if (filmPlaying) v.pause()
-    else v.play().catch(() => {})
+    if (filmPlaying) { v.pause(); return }
+    // Started as the film's player is torn down, Chrome can fail the loop's
+    // first frame with a decode error; a fresh load plays it.
+    let tries = 0
+    const again = () => { if (tries++ < 2) { v.load(); v.play().catch(() => {}) } }
+    v.addEventListener('error', again)
+    v.play().catch(() => {})
+    return () => v.removeEventListener('error', again)
   }, [filmPlaying])
   return <main className="tt-root lp-root">
     {help && <HowToPlay onClose={() => setHelp(false)} />}
