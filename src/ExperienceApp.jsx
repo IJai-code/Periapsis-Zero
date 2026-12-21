@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Title } from './ui/Title.jsx'
+import { IntroFilm } from './ui/IntroFilm.jsx'
 import { experienceFromHash } from './sim/experiences.js'
 
 // Each of these carries three.js and arrives as its own download: the title
@@ -13,6 +14,8 @@ const Game = lazy(() => import('./game/GameApp.jsx'))
 const Squadron = lazy(() => import('./game/SquadronApp.jsx'))
 const Terminal = lazy(() => import('./ui/TerminalView.jsx'))
 const NEW_GAME = 'pz-game-new'
+// The opening film plays once per page load, on the front page only (not deep links).
+let introShown = false
 
 /**
  * Warm the modes the visitor is about to open, while the page is idle.
@@ -33,6 +36,8 @@ function warmModes() {
 
 export default function ExperienceApp() {
   const [experience, setExperience] = useState(() => experienceFromHash(window.location.hash))
+  const [intro, setIntro] = useState(() => !introShown && experienceFromHash(window.location.hash).mode === 'home' && !window.location.hash)
+  useEffect(() => { introShown = true }, [])
   useEffect(() => {
     // An old address is rewritten to its new one, so a shared link stays tidy.
     if (['#story', '#campaign'].includes(window.location.hash) || /^#expedition\//.test(window.location.hash)) {
@@ -48,13 +53,14 @@ export default function ExperienceApp() {
     if (experience.mode !== 'home') return
     // requestIdleCallback's timeout is the floor, not the ceiling: a page whose
     // animations never let the browser idle still warms the modes.
+    if (intro) return
     if ('requestIdleCallback' in window) {
       const handle = window.requestIdleCallback(warmModes, { timeout: 4000 })
       return () => window.cancelIdleCallback(handle)
     }
     const timer = setTimeout(warmModes, 2500)
     return () => clearTimeout(timer)
-  }, [experience.mode])
+  }, [experience.mode, intro])
   // The game is a keyboard-and-mouse game. Phones and tablets get the
   // simulator (it works by touch) and are told why the game is not there.
   if ((experience.mode === 'play' || experience.mode === 'squadron') && isTouch()) {
@@ -72,7 +78,7 @@ export default function ExperienceApp() {
   if (experience.mode !== 'home') {
     return <Suspense fallback={<div className="mode-loading">Preparing the solar system…</div>}><Simulator /></Suspense>
   }
-  return <Title key={experience.training ? 'training' : 'home'} training={experience.training} onPlay={() => navigate('#play')} onNew={() => { sessionStorage.setItem(NEW_GAME, '1'); navigate('#play') }} onSimulator={() => navigate('#sim')} onSquadron={() => navigate('#squadron')} onLand={(id) => navigate(`#land/${id}`)} onTerminal={() => navigate('#terminal')} />
+  return <>{intro && <IntroFilm onDone={() => setIntro(false)} />}<Title key={experience.training ? 'training' : 'home'} training={experience.training} filmPlaying={intro} onFilm={() => setIntro(true)} onPlay={() => navigate('#play')} onNew={() => { sessionStorage.setItem(NEW_GAME, '1'); navigate('#play') }} onSimulator={() => navigate('#sim')} onSquadron={() => navigate('#squadron')} onLand={(id) => navigate(`#land/${id}`)} onTerminal={() => navigate('#terminal')} /></>
 }
 
 function DesktopOnly({ onHome, onSchool }) {

@@ -31,7 +31,7 @@ const TRAINING = [
 const WORLDS = ['moon', 'mars', 'europa', 'titan', 'io', 'mercury', 'venus', 'ganymede', 'callisto', 'phobos', 'deimos', 'pluto', 'halley']
 const worldName = (id) => id === 'moon' ? 'The Moon' : id === 'halley' ? "Halley's Comet" : id[0].toUpperCase() + id.slice(1)
 
-export function Title({ onPlay, onNew, onSimulator, onSquadron, onLand, onTerminal, training = false }) {
+export function Title({ onPlay, onNew, onSimulator, onSquadron, onLand, onTerminal, onFilm, filmPlaying = false, training = false }) {
   const save = useMemo(readSave, [])
   const earned = useMemo(() => earnedLicences(), [])
   const isPhone = useMemo(phone, [])
@@ -47,7 +47,7 @@ export function Title({ onPlay, onNew, onSimulator, onSquadron, onLand, onTermin
   }, [])
   const next = TRAINING.find((t) => !earned.has(t.id)) ?? TRAINING[0]
   const newGame = () => save && !confirm ? setConfirm(true) : onNew()
-  if (tab === 'career') return <Landing {...{ save, isPhone, download, flown, confirm, setConfirm, newGame, onPlay, onNew, onSimulator, onSquadron, onTerminal, setTab }} />
+  if (tab === 'career') return <Landing {...{ save, isPhone, download, flown, confirm, setConfirm, newGame, onPlay, onNew, onSimulator, onSquadron, onTerminal, setTab, onFilm, filmPlaying }} />
   return <main className="tt-root">
     <header className="tt-bar">
       <a className="tt-brand" href="#" aria-label="Periapsis Zero home"><Mark size={26} /><span>PERIAPSIS ZERO<small>FLIGHT OPERATIONS</small></span></a>
@@ -207,18 +207,25 @@ function HowToPlay({ onClose }) {
   </div>
 }
 
-function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame, onPlay, onNew, onSimulator, onSquadron, onTerminal, setTab }) {
+function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame, onPlay, onNew, onSimulator, onSquadron, onTerminal, setTab, onFilm, filmPlaying }) {
   const toInstall = (e) => { e.preventDefault(); document.getElementById('install')?.scrollIntoView({ behavior: 'smooth' }) }
   const [help, setHelp] = useState(false)
   // Footage of the game itself (its opening film, recorded in a browser):
   // not for people who asked for less motion, and not on a slow link.
   const still = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData, [])
+  const reel = useRef(null)
+  useEffect(() => {
+    const v = reel.current
+    if (!v) return
+    if (filmPlaying) v.pause()
+    else v.play().catch(() => {})
+  }, [filmPlaying])
   return <main className="tt-root lp-root">
     {help && <HowToPlay onClose={() => setHelp(false)} />}
     <section className="lp-hero lp-cine">
       {still
         ? <img className="lp-reel" src={`${BASE}game/hero-poster.jpg`} alt="" />
-        : <video className="lp-reel" autoPlay muted loop playsInline preload="auto" poster={`${BASE}game/hero-poster.jpg`} aria-hidden>
+        : <video ref={reel} className="lp-reel" muted loop playsInline preload={filmPlaying ? 'none' : 'auto'} poster={`${BASE}game/hero-poster.jpg`} aria-hidden>
           <source src={`${BASE}game/hero-loop.webm`} type="video/webm" />
           <source src={`${BASE}game/hero-loop.mp4`} type="video/mp4" />
         </video>}
@@ -229,12 +236,13 @@ function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame,
       <div className="lp-left">
         <Logo />
         <p className="lp-tag">Every minute you fly costs Home two months. Wren is waiting.</p>
+        <p className="lp-goal">This is the web introduction: a small, early taste. The full game is coming as a download. <button onClick={onFilm}>Watch its film</button>.</p>
         {isPhone
           ? <p className="lp-note">The game needs a keyboard and mouse. Come back on a computer.</p>
           : <div className="lp-cta">
             {/* The game is the Godot build (game/, published to /play/); #reach goes straight in. */}
-            <a className="lp-play" href={`${BASE}play/index.html#reach`}>Play free in your browser</a>
-            <span className="lp-cta-sub">No account, no install · <a href={`${DESKTOP}${download.file}`}>or download for {download.name}</a> (<a href="#install" onClick={toInstall}>how to open it</a>)</span>
+            <a className="lp-play" href={`${BASE}play/index.html#reach`}>Play the Introduction</a>
+            <span className="lp-cta-sub">Free in your browser, no account · <a href={`${DESKTOP}${download.file}`}>or download it for {download.name}</a> (<a href="#install" onClick={toInstall}>how to open it</a>)</span>
           </div>}
       </div>
       <p className="lp-scroll" aria-hidden>Real gameplay footage, recorded in a browser</p>

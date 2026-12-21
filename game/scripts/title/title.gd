@@ -112,9 +112,11 @@ func _ui() -> void:
 	links.offset_bottom = -34
 	links.add_theme_constant_override("separation", 6)
 	root.add_child(links)
-	for text in ["Free in your browser  ·  periapsiszero.dev", "Download for Mac, Windows and Linux"]:
+	# This game is the introduction; the full game is the Unity download.
+	var here := "in your browser" if OS.has_feature("web") else "on this computer"
+	for text in ["You are playing the introduction, %s" % here, "The full game is coming as a download  ·  periapsiszero.dev"]:
 		links.add_child(_small(text, 20))
-	var ver := _small("Periapsis Zero  ·  early build %s" % Time.get_date_string_from_unix_time(Build.STAMP), 17)
+	var ver := _small("Periapsis Zero  ·  the introduction  ·  build %s" % Time.get_date_string_from_unix_time(Build.STAMP), 17)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	ver.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	ver.grow_vertical = Control.GROW_DIRECTION_BEGIN
