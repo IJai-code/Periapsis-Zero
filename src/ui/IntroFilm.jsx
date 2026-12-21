@@ -28,9 +28,11 @@ const LINES = [
   { at: 10.6, until: 15.6, text: 'The game on this site is the introduction: the small, older version where it all started.' },
   { at: 35.1, until: 39.4, text: 'Near the black hole, time runs slow. A minute down there costs years at home.' },
   { at: 40.2, until: 43.3, text: 'Someone went down before you.' },
-  { at: 44.1, until: 47.2, text: 'How far down would you go?' },
+  { at: 44.2, until: 47.3, text: 'Something in the disc is awake.' },
+  { at: 48.3, until: 51.7, text: 'At home, the years go on without you.' },
+  { at: 52.7, until: 55.8, text: 'How far down would you go?' },
 ]
-const END = 47.8
+const END = 56.3
 
 function phone() {
   return Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 && !window.matchMedia?.('(pointer: fine)').matches)
