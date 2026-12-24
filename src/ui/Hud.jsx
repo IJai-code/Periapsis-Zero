@@ -246,7 +246,7 @@ export function Hud({ onLibrary }) {
     return () => { window.removeEventListener('keydown', escape); setUi({ experienceMenu: false }) }
   }, [])
 
-  const modeMenu = menu && <div className="sim-mode-menu" role="dialog" aria-modal="true" aria-label="Simulator menu"><section><span className="eyebrow">Simulator paused</span><h2>Where next?</h2><button autoFocus className="action-button primary" onClick={() => { setUi({ experienceMenu: false, paused: pauseBeforeMenu.current }); setMenu(false) }}>Resume flight</button><button className="action-button" onClick={() => { window.location.hash = '#play' }}>Play the game</button><button className="action-button" onClick={() => { window.location.hash = '' }}>Home</button></section></div>
+  const modeMenu = menu && <div className="sim-mode-menu" role="dialog" aria-modal="true" aria-label="Simulator menu"><section><span className="eyebrow">Simulator paused</span><h2>Where next?</h2><button autoFocus className="action-button primary" onClick={() => { setUi({ experienceMenu: false, paused: pauseBeforeMenu.current }); setMenu(false) }}>Resume flight</button><button className="action-button" onClick={() => { window.location.hash = '#play' }}>Play the game</button><button className="action-button" onClick={() => { window.location.hash = '#web' }}>Home</button></section></div>
 
   /*
     The broadcast replaces the whole instrument layout rather than sitting on

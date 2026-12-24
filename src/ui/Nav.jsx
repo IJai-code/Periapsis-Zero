@@ -34,7 +34,7 @@ export function Nav({ onMap, onLogbook, onLibrary }) {
 
   /* The things people use, and the rest one click away under More. */
   const items = [
-    { id: 'home', label: '← home', on: false, go: () => { window.location.hash = '' } },
+    { id: 'home', label: '← home', on: false, go: () => { window.location.hash = '#web' } },
     { id: 'game', label: 'career · 3091', on: false, go: () => { window.location.hash = '#play' } },
     { id: 'school', label: 'flight school', on: false, go: () => { window.location.hash = '#training' } },
     { id: 'land', label: 'land ▾', on: Boolean(landAt), go: (e) => { setMore(false); const r = e.currentTarget.getBoundingClientRect(); setLandAt((v) => v ? null : r.left) } },

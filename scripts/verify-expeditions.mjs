@@ -330,7 +330,8 @@ check('rendered terrain is the collision surface, its rings meet without cracks,
 })
 
 check('links: #play is the game, #squadron/<code> a squadron, #sim and #flight the simulator, #land/<world> a landing; old campaign and story links go to the game; junk goes home', () => {
-  assert.deepEqual(experienceFromHash(''), { mode: 'home' })
+  assert.deepEqual(experienceFromHash(''), { mode: 'front' })
+  assert.deepEqual(experienceFromHash('#web'), { mode: 'home' })
   assert.deepEqual(experienceFromHash('#play'), { mode: 'play' })
   assert.deepEqual(experienceFromHash('#sim'), { mode: 'simulator' })
   assert.deepEqual(experienceFromHash('#flight'), { mode: 'simulator' })

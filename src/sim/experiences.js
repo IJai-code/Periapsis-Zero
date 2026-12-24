@@ -3,7 +3,8 @@ import { isLandable } from './worlds.js'
 /**
  * Where an address leads.
  *
- *   (nothing)        the title screen: the game
+ *   (nothing)        the landing page for the full game (a Mac download)
+ *   #web             the old web game's title screen
  *   #play            the game
  *   #sim, #flight    the solar system simulator
  *   #land/<world>    the simulator, straight onto that world's surface
@@ -13,6 +14,7 @@ import { isLandable } from './worlds.js'
  * and an expedition link is a landing on the same world.
  */
 export function experienceFromHash(hash) {
+  if (!hash || hash === '#' || hash === '#download') return { mode: 'front' }
   if (hash === '#terminal' || hash === '#reach-terminal' || hash === '#observatory' || hash === '#orrery') return { mode: 'terminal' }
   if (hash === '#play' || hash === '#campaign' || hash === '#story') return { mode: 'play' }
   if (hash === '#training') return { mode: 'home', training: true }

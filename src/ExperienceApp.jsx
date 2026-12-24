@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Title } from './ui/Title.jsx'
+import { Front } from './ui/Front.jsx'
 import { IntroFilm } from './ui/IntroFilm.jsx'
 import { experienceFromHash } from './sim/experiences.js'
 
 // Each of these carries three.js and arrives as its own download: the title
 // paints on React alone.
+const Title = lazy(() => import('./ui/Title.jsx').then((m) => ({ default: m.Title })))
 const Simulator = lazy(() => import('./App.jsx'))
 // The same test as the game's controls (src/game/ui/controls.js), kept here so
 // the home page does not load three.js to ask it. iPads report a Mac with
@@ -14,8 +15,6 @@ const Game = lazy(() => import('./game/GameApp.jsx'))
 const Squadron = lazy(() => import('./game/SquadronApp.jsx'))
 const Terminal = lazy(() => import('./ui/TerminalView.jsx'))
 const NEW_GAME = 'pz-game-new'
-// The opening film plays once per page load, on the front page only (not deep links).
-let introShown = false
 
 /**
  * Warm the modes the visitor is about to open, while the page is idle.
@@ -36,13 +35,12 @@ function warmModes() {
 
 export default function ExperienceApp() {
   const [experience, setExperience] = useState(() => experienceFromHash(window.location.hash))
-  const [intro, setIntro] = useState(() => !introShown && experienceFromHash(window.location.hash).mode === 'home' && !window.location.hash)
-  useEffect(() => { introShown = true }, [])
+  const [intro, setIntro] = useState(false)
   useEffect(() => {
     // An old address is rewritten to its new one, so a shared link stays tidy.
     if (['#story', '#campaign'].includes(window.location.hash) || /^#expedition\//.test(window.location.hash)) {
       const e = experienceFromHash(window.location.hash)
-      history.replaceState(null, '', e.mode === 'play' ? '#play' : e.mode === 'land' ? `#land/${e.id}` : '#')
+      history.replaceState(null, '', e.mode === 'play' ? '#play' : e.mode === 'land' ? `#land/${e.id}` : '#web')
     }
     const onHash = () => setExperience(experienceFromHash(window.location.hash))
     window.addEventListener('hashchange', onHash)
@@ -64,21 +62,24 @@ export default function ExperienceApp() {
   // The game is a keyboard-and-mouse game. Phones and tablets get the
   // simulator (it works by touch) and are told why the game is not there.
   if ((experience.mode === 'play' || experience.mode === 'squadron') && isTouch()) {
-    return <DesktopOnly onHome={() => navigate('')} onSchool={() => navigate('#training')} />
+    return <DesktopOnly onHome={() => navigate('#web')} onSchool={() => navigate('#training')} />
   }
   if (experience.mode === 'play') {
-    return <Suspense fallback={<div className="mode-loading">Periapsis Zero</div>}><Game fresh={sessionStorage.getItem(NEW_GAME) === '1'} onFresh={() => sessionStorage.removeItem(NEW_GAME)} onExit={() => navigate('')} /></Suspense>
+    return <Suspense fallback={<div className="mode-loading">Periapsis Zero</div>}><Game fresh={sessionStorage.getItem(NEW_GAME) === '1'} onFresh={() => sessionStorage.removeItem(NEW_GAME)} onExit={() => navigate('#web')} /></Suspense>
   }
   if (experience.mode === 'terminal') {
-    return <Suspense fallback={<div className="mode-loading">Initializing Terminal 3091…</div>}><Terminal onExit={() => navigate('')} /></Suspense>
+    return <Suspense fallback={<div className="mode-loading">Initializing Terminal 3091…</div>}><Terminal onExit={() => navigate('#web')} /></Suspense>
   }
   if (experience.mode === 'squadron') {
-    return <Suspense fallback={<div className="mode-loading">Squadron</div>}><Squadron joinCode={experience.code} onExit={() => navigate('')} /></Suspense>
+    return <Suspense fallback={<div className="mode-loading">Squadron</div>}><Squadron joinCode={experience.code} onExit={() => navigate('#web')} /></Suspense>
+  }
+  if (experience.mode === 'front') {
+    return <>{intro && <IntroFilm onDone={() => setIntro(false)} />}<Front filmPlaying={intro} onFilm={() => setIntro(true)} /></>
   }
   if (experience.mode !== 'home') {
     return <Suspense fallback={<div className="mode-loading">Preparing the solar system…</div>}><Simulator /></Suspense>
   }
-  return <>{intro && <IntroFilm onDone={() => setIntro(false)} />}<Title key={experience.training ? 'training' : 'home'} training={experience.training} filmPlaying={intro} onFilm={() => setIntro(true)} onPlay={() => navigate('#play')} onNew={() => { sessionStorage.setItem(NEW_GAME, '1'); navigate('#play') }} onSimulator={() => navigate('#sim')} onSquadron={() => navigate('#squadron')} onLand={(id) => navigate(`#land/${id}`)} onTerminal={() => navigate('#terminal')} /></>
+  return <Suspense fallback={<div className="mode-loading">Periapsis Zero</div>}><>{intro && <IntroFilm onDone={() => setIntro(false)} />}<Title key={experience.training ? 'training' : 'home'} training={experience.training} filmPlaying={intro} onFilm={() => setIntro(true)} onPlay={() => navigate('#play')} onNew={() => { sessionStorage.setItem(NEW_GAME, '1'); navigate('#play') }} onSimulator={() => navigate('#sim')} onSquadron={() => navigate('#squadron')} onLand={(id) => navigate(`#land/${id}`)} onTerminal={() => navigate('#terminal')} /></></Suspense>
 }
 
 function DesktopOnly({ onHome, onSchool }) {

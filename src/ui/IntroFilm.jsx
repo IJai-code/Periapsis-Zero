@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { GAME_URL } from './links.js'
 import './intro.css'
 
 const BASE = import.meta.env.BASE_URL
 
 /**
- * The film that opens periapsiszero.dev, once per page load.
+ * The film on periapsiszero.dev, played from the landing page or the old title.
  *
  * About a minute recorded in the full game (the Unity edition in
  * Periapsis-Zero-Unity, Tools/film/site.py), cut to Scott Buckley's
  * "Aphelion". It tells how the story starts, says plainly what you're
- * watching (the full game as it is now, being built for download), and the
- * end card says what the web game is: the introduction, the small, older
- * version where it all started. The words are laid over the video here,
+ * watching (the full game as it plays), and the
+ * end card offers the download. The words are laid over the video here,
  * not burned into it. Re-time LINES and END whenever the cut changes.
  *
  * The film always plays with its sound. Browsers only let a page start
@@ -19,15 +19,12 @@ const BASE = import.meta.env.BASE_URL
  * frame, and a click or key anywhere starts it, with sound. People who
  * asked for less motion (or less data) always start it that way. Skip (or
  * Esc) is always there.
- *
- * While it plays, a desktop browser fetches the web game's engine and
- * first pack into its cache, so "Play" afterwards starts without the wait.
  */
 const LINES = [
   { at: 0.9, until: 4.6, text: 'One night, something took our planet.' },
   { at: 5.3, until: 8.6, text: 'It carried us away from the sun.' },
   { at: 9.3, until: 12.7, text: 'It put us down beside a black hole, next to another stolen world.' },
-  { at: 13.6, until: 17.6, text: 'This is how the full game looks right now. It’s being built for download.' },
+  { at: 13.6, until: 17.6, text: 'This is the game. It looks like this while you play it.' },
   { at: 18.2, until: 21.6, text: 'Everything in this film was recorded in it.' },
   { at: 22.6, until: 26.5, text: 'When the other world passes close, the sea falls into the sky.' },
   { at: 27.4, until: 31.3, text: 'You have a rescue ship, and a tow cable.' },
@@ -56,25 +53,6 @@ async function pickSource() {
     if (info && !(info.supported && info.smooth && info.powerEfficient)) return [h264, av1]
   } catch { /* no answer: the browser picks by the order below */ }
   return [av1, h264]
-}
-
-let warmed = false
-/** The web game's engine and first pack, into the HTTP cache. Reads each
- * body through and drops it, so nothing large stays in memory here. */
-async function warmGame() {
-  if (warmed || phone()) return
-  const conn = navigator.connection
-  if (conn?.saveData || /(^|-)(2g|3g)$/.test(conn?.effectiveType ?? '')) return
-  warmed = true
-  try {
-    const v = await fetch(`${BASE}play/version.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json())
-    for (const url of [`${BASE}play/index.wasm`, `${BASE}play/index.pck?v=${v.build}`, `${BASE}play/index.js`]) {
-      const res = await fetch(url, { priority: 'low' })
-      const reader = res.body?.getReader()
-      if (!reader) continue
-      while (!(await reader.read()).done) { /* into the cache, not memory */ }
-    }
-  } catch { /* the game loads normally if this fails */ }
 }
 
 export function IntroFilm({ onDone }) {
@@ -132,7 +110,6 @@ export function IntroFilm({ onDone }) {
     const v = video.current
     if (!v) return
     setT(v.currentTime)
-    if (v.currentTime > 12) warmGame()
   }
   const toggle = () => { const v = video.current; if (!v) return; if (v.paused) { v.muted = false; v.play(); setPaused(false) } else { v.pause(); setPaused(true) } }
   const again = () => { const v = video.current; if (!v) return; v.muted = false; v.currentTime = 0; setT(0); v.play(); setPaused(false) }
@@ -159,14 +136,13 @@ export function IntroFilm({ onDone }) {
 
     {ended && <section className="if-end" aria-labelledby="if-title">
       <h1 id="if-title" translate="no">Periapsis Zero</h1>
-      <p className="if-coming">The full game, the one in this film, is being built as a download.</p>
-      <p className="if-meanwhile">Until then, the introduction plays free in your browser: the small, older version where it all started.</p>
+      <p className="if-coming">Free for Mac. 1&nbsp;GB, no account.</p>
       <div className="if-actions">
-        {phone()
-          ? <button className="if-primary" onClick={close}>Go to the Site</button>
-          : <a className="if-primary" href={`${BASE}play/index.html#reach`}>Play the Introduction</a>}
+        {/Mac/i.test(navigator.userAgent) && !phone()
+          ? <a className="if-primary" href={GAME_URL}>Download for Mac</a>
+          : <button className="if-primary" onClick={close}>Back to the Site</button>}
         <button className="if-quiet" onClick={again}>Watch Again</button>
-        {!phone() && <button className="if-quiet" onClick={close}>Go to the Site</button>}
+        
       </div>
       <p className="if-credit">Recorded in the full game. Music: “Aphelion” by Scott Buckley (CC&nbsp;BY&nbsp;4.0). Launch sounds: NASA.</p>
     </section>}
@@ -178,7 +154,7 @@ export function IntroFilm({ onDone }) {
 
     <div className="if-bar">
       {!ended && !gate && <button className="if-small" onClick={toggle} aria-label={paused ? 'Play the film' : 'Pause the film'}>{paused ? 'Play' : 'Pause'}</button>}
-      <button ref={skip} className="if-small if-skip" onClick={close}>{ended ? 'Close' : 'Skip Intro'}</button>
+      <button ref={skip} className="if-small if-skip" onClick={close}>{ended ? 'Close' : 'Close Film'}</button>
     </div>
   </div>
 }

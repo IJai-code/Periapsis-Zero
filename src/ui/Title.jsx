@@ -5,7 +5,7 @@ import { logbookLine } from '../sim/logbook.js'
 import { LICENCES, earnedLicences } from '../game/core/pilot.js'
 import './title.css'
 
-export const FEEDBACK_URL = 'https://github.com/IJai-code/Periapsis-Zero/issues/new?template=feedback.md'
+import { FEEDBACK_URL } from './links.js'
 const BASE = import.meta.env.BASE_URL
 // The Godot prologue at full quality, published by scripts/godot-build.mjs desktop.
 const DESKTOP = 'https://github.com/IJai-code/Periapsis-Zero/releases/download/desktop/'
@@ -50,7 +50,7 @@ export function Title({ onPlay, onNew, onSimulator, onSquadron, onLand, onTermin
   if (tab === 'career') return <Landing {...{ save, isPhone, download, flown, confirm, setConfirm, newGame, onPlay, onNew, onSimulator, onSquadron, onTerminal, setTab, onFilm, filmPlaying }} />
   return <main className="tt-root">
     <header className="tt-bar">
-      <a className="tt-brand" href="#" aria-label="Periapsis Zero home"><Mark size={26} /><span>PERIAPSIS ZERO<small>FLIGHT OPERATIONS</small></span></a>
+      <a className="tt-brand" href="#web" aria-label="Periapsis Zero home"><Mark size={26} /><span>PERIAPSIS ZERO<small>FLIGHT OPERATIONS</small></span></a>
       <nav aria-label="Flight operations">
         <button className={tab === 'career' ? 'on' : ''} onClick={() => setTab('career')}>Career</button>
         <button onClick={() => onTerminal ? onTerminal() : (window.location.hash = '#terminal')}>Terminal</button>
@@ -242,7 +242,7 @@ function Landing({ save, isPhone, download, flown, confirm, setConfirm, newGame,
       <div className="lp-left">
         <Logo />
         <p className="lp-tag">Every minute you fly costs Home two months. Wren is waiting.</p>
-        <p className="lp-goal">The game here is the introduction: the small, older version where Periapsis Zero started. The full game is being built for download. <button onClick={onFilm}>Watch its film</button>.</p>
+        <p className="lp-goal">This is the old web game, the small version where Periapsis Zero started. The full game is out now for Mac. <a href="#">See the full game</a>.</p>
         {isPhone
           ? <p className="lp-note">The game needs a keyboard and mouse. Come back on a computer.</p>
           : <div className="lp-cta">

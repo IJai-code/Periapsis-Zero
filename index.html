@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Periapsis Zero · every minute out there costs two months at home</title>
-    <meta name="description" content="You are nine. Tonight the Kestrel flies down toward the Nadir, where a minute costs home two months, and the pilot leaves you a watch set to the ship's clock. Then the pilot is you. Free in your browser." />
+    <title>Periapsis Zero · Something took our planet</title>
+    <meta name="description" content="You have a rescue ship and a tow cable. Fly into the sky after a boat, land anywhere on a world somebody stole, and find your sister. A free game for Mac." />
     <!--
       The tab icon, drawn by scripts/make-favicon.mjs — an orbital arc bending
       through periapsis, the body at the bend, an ember tick beneath naming the
@@ -34,24 +34,43 @@
     -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Periapsis Zero" />
-    <meta property="og:title" content="Periapsis Zero · every minute out there costs two months at home" />
-    <meta property="og:description" content="You are nine. Tonight the Kestrel flies down toward the Nadir, where a minute costs home two months, and the pilot leaves you a watch set to the ship's clock. Then the pilot is you. Free in your browser." />
+    <meta property="og:title" content="Periapsis Zero · Something took our planet" />
+    <meta property="og:description" content="You have a rescue ship and a tow cable. Fly into the sky after a boat, land anywhere on a world somebody stole, and find your sister. A free game for Mac." />
     <meta property="og:url" content="https://periapsiszero.dev/" />
-    <meta property="og:image" content="https://periapsiszero.dev/stills/share.jpg" />
+    <meta property="og:image" content="https://periapsiszero.dev/front/share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Hearth village at midnight, its campfire under a teal and gold nebula, drawn by the game." />
+    <meta property="og:image:alt" content="A small grey ship chasing a trail of red smoke into a lake that floats in space, a whale beside it, a planet overhead." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Periapsis Zero · every minute out there costs two months at home" />
-    <meta name="twitter:description" content="You are nine. Tonight the Kestrel flies down toward the Nadir, where a minute costs home two months, and the pilot leaves you a watch set to the ship's clock. Then the pilot is you. Free in your browser." />
-    <meta name="twitter:image" content="https://periapsiszero.dev/stills/share.jpg" />
+    <meta name="twitter:title" content="Periapsis Zero · Something took our planet" />
+    <meta name="twitter:description" content="You have a rescue ship and a tow cable. Fly into the sky after a boat, land anywhere on a world somebody stole, and find your sister. A free game for Mac." />
+    <meta name="twitter:image" content="https://periapsiszero.dev/front/share.jpg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Three faces, none of them neat. Rubik Dirt is eroded and blotchy and
          owns the display; Bricolage Grotesque is a variable grotesque with a
          wobble in its spine and owns the prose; Space Mono is the figures.
          The serif and the clean sans are gone entirely. -->
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Rubik+Dirt&family=Space+Mono:wght@400;700&family=Lilita+One&family=Fredoka:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script>
+      // The landing page has its own lettering and look (src/ui/front.css). The
+      // old web game's three faces are fetched the first time it is opened.
+      (function () {
+        var front = function () { return !location.hash || location.hash === '#' || location.hash === '#download' }, got = false
+        var fonts = function () {
+          if (got || front()) return
+          got = true
+          var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Rubik+Dirt&family=Space+Mono:wght@400;700&family=Lilita+One&family=Fredoka:wght@400;500;600&display=swap'
+          document.head.appendChild(l)
+        }
+        if (front()) {
+          document.documentElement.classList.add('front')
+          document.querySelector('meta[name=viewport]').content = 'width=device-width, initial-scale=1, viewport-fit=cover'
+          var p = document.createElement('link'); p.rel = 'preload'; p.as = 'image'; p.href = '/front/beach.jpg'; document.head.appendChild(p)
+        }
+        fonts(); addEventListener('hashchange', fonts)
+      })()
+    </script>
+    <style>html.front #boot { background: #080706 !important } html.front #boot .boot-inner { display: none !important }</style>
   </head>
   <body>
 <!-- boot:generated (scripts/make-favicon.mjs owns this block) -->
