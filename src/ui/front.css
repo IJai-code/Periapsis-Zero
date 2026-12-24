@@ -57,9 +57,10 @@ html.front body, html.front #root { height: auto; min-height: 100%; overflow: vi
 .fr-still { height: auto; }
 .fr-still .fr-screen { position: relative; height: auto; overflow: visible; }
 .fr-still .fr-screen > .fr-footage, .fr-still .fr-dash { display: none; }
-.fr-still .fr-hello { position: relative; height: 100svh; }
-.fr-still .fr-saids { position: static; padding: 14vh var(--pad); display: grid; gap: .5em; }
-.fr-root .fr-still .fr-said { position: static; opacity: 1; visibility: visible; translate: none; text-align: left; max-width: none; font-size: clamp(32px, 4vw, 64px); }
+.fr-still .fr-hello { position: relative; height: 100svh; opacity: 1 !important; visibility: visible !important; }
+.fr-still .fr-word > span { transform: none !important; }
+.fr-still .fr-saids { position: static; min-height: 100svh; padding: 14vh var(--pad); display: grid; gap: .5em; align-content: end; background: linear-gradient(20deg, #080706ee 10%, #08070633 75%), url('/front/share.jpg') center / cover; }
+.fr-root .fr-still .fr-said { position: static; opacity: 1 !important; visibility: visible !important; transform: none !important; translate: none; text-align: left; max-width: none; font-size: clamp(32px, 4vw, 64px); }
 
 /* the story */
 .fr-story { position: relative; min-height: 130svh; display: flex; align-items: flex-end; padding: 0 var(--pad) 11vh; }
