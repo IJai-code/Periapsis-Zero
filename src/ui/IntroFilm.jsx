@@ -6,12 +6,13 @@ const BASE = import.meta.env.BASE_URL
 /**
  * The film that opens periapsiszero.dev, once per page load.
  *
- * Fifty-four seconds recorded in the full game (the Unity edition in
- * Periapsis-Zero-Unity, Tools/film/trailer.sh), cut to Scott Buckley's
- * "Aphelion". It says plainly what you're watching (the full game, being
- * built for download) and what the web game is: the introduction, the
- * small, older version where it all started. The words are
- * laid over the video here, not burned into it.
+ * About a minute recorded in the full game (the Unity edition in
+ * Periapsis-Zero-Unity, Tools/film/site.py), cut to Scott Buckley's
+ * "Aphelion". It tells how the story starts, says plainly what you're
+ * watching (the full game as it is now, being built for download), and the
+ * end card says what the web game is: the introduction, the small, older
+ * version where it all started. The words are laid over the video here,
+ * not burned into it. Re-time LINES and END whenever the cut changes.
  *
  * The film always plays with its sound. Browsers only let a page start
  * sound after a click, so when it's refused the film waits on its first
@@ -23,16 +24,19 @@ const BASE = import.meta.env.BASE_URL
  * first pack into its cache, so "Play" afterwards starts without the wait.
  */
 const LINES = [
-  { at: 0.8, until: 5.0, text: 'This is Periapsis Zero as it’s being built now: the full game, made for download.' },
-  { at: 5.8, until: 9.9, text: 'Everything in this film was recorded in it.' },
-  { at: 10.6, until: 15.6, text: 'The game on this site is the introduction: the small, older version where it all started.' },
-  { at: 35.1, until: 39.4, text: 'Near the black hole, time runs slow. A minute down there costs years at home.' },
-  { at: 40.2, until: 43.3, text: 'Someone went down before you.' },
-  { at: 44.2, until: 47.3, text: 'Something in the disc is awake.' },
-  { at: 48.3, until: 51.7, text: 'At home, the years go on without you.' },
-  { at: 52.7, until: 55.8, text: 'How far down would you go?' },
+  { at: 0.9, until: 4.6, text: 'One night, something took our planet.' },
+  { at: 5.3, until: 8.6, text: 'It carried us away from the sun.' },
+  { at: 9.3, until: 12.7, text: 'It put us down beside a black hole, next to another stolen world.' },
+  { at: 13.6, until: 17.6, text: 'This is how the full game looks right now. It’s being built for download.' },
+  { at: 18.2, until: 21.6, text: 'Everything in this film was recorded in it.' },
+  { at: 22.6, until: 26.5, text: 'When the other world passes close, the sea falls into the sky.' },
+  { at: 27.4, until: 31.3, text: 'You have a rescue ship, and a tow cable.' },
+  { at: 32.3, until: 36.0, text: 'Fly to any world you can see, and land anywhere on it.' },
+  { at: 36.8, until: 40.4, text: 'People live out here. Your sister is out here too.' },
+  { at: 42.4, until: 46.6, text: 'The only way home goes past the black hole.' },
+  { at: 50.2, until: 54.6, text: 'Bring them home.' },
 ]
-const END = 56.3
+const END = 55.6
 
 function phone() {
   return Boolean(window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 1 && !window.matchMedia?.('(pointer: fine)').matches)
@@ -155,7 +159,7 @@ export function IntroFilm({ onDone }) {
 
     {ended && <section className="if-end" aria-labelledby="if-title">
       <h1 id="if-title" translate="no">Periapsis Zero</h1>
-      <p className="if-coming">The full game, the one in this film, is coming as a download. Its first season, eight episodes, is built and being polished.</p>
+      <p className="if-coming">The full game, the one in this film, is being built as a download.</p>
       <p className="if-meanwhile">Until then, the introduction plays free in your browser: the small, older version where it all started.</p>
       <div className="if-actions">
         {phone()
@@ -164,12 +168,12 @@ export function IntroFilm({ onDone }) {
         <button className="if-quiet" onClick={again}>Watch Again</button>
         {!phone() && <button className="if-quiet" onClick={close}>Go to the Site</button>}
       </div>
-      <p className="if-credit">Recorded in the full game. Music: “Aphelion” by Scott Buckley (CC&nbsp;BY&nbsp;4.0). Launch sound: NASA.</p>
+      <p className="if-credit">Recorded in the full game. Music: “Aphelion” by Scott Buckley (CC&nbsp;BY&nbsp;4.0). Launch sounds: NASA.</p>
     </section>}
 
     {!ended && gate && <button ref={startRef} className="if-gate" onClick={begin}>
       <span className="if-gate-text">{phone() ? 'Tap anywhere to begin' : 'Click anywhere to begin'}</span>
-      <small>54 seconds, with sound</small>
+      <small>One minute, with sound</small>
     </button>}
 
     <div className="if-bar">
