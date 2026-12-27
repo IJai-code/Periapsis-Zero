@@ -139,7 +139,7 @@ function Radio() {
   return <section className="fr-radio" aria-labelledby="fr-radio-title">
     <div className="fr-radio-head">
       <h2 id="fr-radio-title">They keep calling.</h2>
-      <p>Finish the story and you’re the only ship with a cable. Go and get them, or don’t. Quick and gentle earns three stars.</p>
+      <p>Finish the story and you’re the only ship with a cable. Go and get them, or don’t. The magpies hear the calls too.</p>
     </div>
     <div className="fr-call" aria-live="polite">
       <p className="fr-call-who"><b>{call.who}</b>, {call.to}</p>
@@ -185,6 +185,10 @@ export function Front({ onFilm, filmPlaying }) {
       <section className="fr-cut fr-cut-tow">
         <img className="fr-footage" src={FILE('tow.jpg')} width="1600" height="900" loading="lazy" alt="The game on screen: a red fishing boat hangs under the ship on a cable, high over the coast, among falling rocks. A marker shows where to put it down." />
         <div><h2>It’s heavier than you are.</h2><p>Hook the boat and it swings, drags, and takes twice as long to stop. The game tells you every key when you need it, just like this.</p></div>
+      </section>
+      <section className="fr-cut fr-cut-magpies">
+        <Footage name="magpies" still={quiet} />
+        <div><h2>You haven’t got a gun.</h2><p>The magpies are machines, and they take anything that shines. That includes your ship. What you have is a cable, and a sky full of rocks. Grab one. Throw it. Then meet the thing they’ve been feeding.</p></div>
       </section>
       <section className="fr-cut fr-cut-frost">
         <Footage name="frost" still={quiet} />

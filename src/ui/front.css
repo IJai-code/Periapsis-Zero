@@ -78,6 +78,9 @@ html.front body, html.front #root { height: auto; min-height: 100%; overflow: vi
 .fr-cut::before { content: ''; position: absolute; z-index: 1; inset: 0; }
 .fr-cut-tow { align-items: flex-end; }
 .fr-cut-tow::before { background: linear-gradient(20deg, #080706f0 6%, #08070600 56%); }
+.fr-cut-magpies { align-items: flex-start; }
+.fr-cut-magpies::before { background: linear-gradient(148deg, #04060be0 6%, #04060b00 52%); }
+.fr-cut-magpies > div { max-width: min(36vw, 560px); }
 .fr-cut-frost { align-items: flex-start; justify-content: flex-end; }
 .fr-cut-frost::before { background: linear-gradient(215deg, #04060bdd 4%, #04060b00 58%); }
 .fr-cut-frost > div { max-width: min(42vw, 640px); }
